@@ -103,16 +103,16 @@ export default function InstallPrompt() {
             initial={{ opacity: 0, scale: 0.95, y: 15 }}
             animate={{ opacity: 1, scale: 1, y: 0 }}
             exit={{ opacity: 0, scale: 0.95, y: 15 }}
-            className="relative w-full max-w-sm z-10 bg-white dark:bg-slate-900 rounded-2xl border border-gray-200/80 dark:border-slate-800 shadow-2xl overflow-hidden font-battambang"
+            className="relative w-full max-w-sm z-10 bg-white dark:bg-[#10252C] rounded-2xl border border-[#EAE6DC] dark:border-teal-900/40 shadow-2xl overflow-hidden font-battambang"
           >
-            <div className="p-6 flex flex-col items-center justify-center text-center border-b border-gray-100 dark:border-slate-800">
+            <div className="p-6 flex flex-col items-center justify-center text-center border-b border-[#F0ECE2] dark:border-teal-900/40">
               <button 
                 onClick={handleClose}
                 className="absolute top-3.5 right-3.5 text-gray-400 hover:text-gray-600 dark:hover:text-slate-200 transition-colors"
               >
                 <X className="w-5 h-5" />
               </button>
-              <Globe className="w-10 h-10 text-[#028090] dark:text-teal-400 mb-3" />
+              <Globe className="w-10 h-10 text-[#163F48] dark:text-[#E2BD42] mb-3" />
               <h3 className="text-gray-900 dark:text-white text-base font-semibold">
                 សូមបើកជាមួយ Browser ក្រៅ
               </h3>
@@ -133,7 +133,7 @@ export default function InstallPrompt() {
                 </li>
               </ol>
 
-              <div className="space-y-2 pt-2 border-t border-gray-100 dark:border-slate-800">
+              <div className="space-y-2 pt-2 border-t border-[#F0ECE2] dark:border-teal-900/40">
                 <button 
                   onClick={handleCopyLink}
                   className="w-full py-2.5 px-4 border border-gray-300 dark:border-slate-700 text-gray-800 dark:text-slate-200 hover:bg-gray-50 dark:hover:bg-slate-800 rounded-xl text-sm font-medium transition-colors flex items-center justify-center gap-2"
@@ -173,9 +173,9 @@ export default function InstallPrompt() {
             initial={{ opacity: 0, scale: 0.95, y: 15 }}
             animate={{ opacity: 1, scale: 1, y: 0 }}
             exit={{ opacity: 0, scale: 0.95, y: 15 }}
-            className="relative w-full max-w-sm z-10 bg-white dark:bg-slate-900 rounded-2xl border border-gray-200/80 dark:border-slate-800 shadow-2xl overflow-hidden font-battambang"
+            className="relative w-full max-w-sm z-10 bg-white dark:bg-[#10252C] rounded-2xl border border-[#EAE6DC] dark:border-teal-900/40 shadow-2xl overflow-hidden font-battambang"
           >
-            <div className="p-6 flex flex-col items-center text-center border-b border-gray-100 dark:border-slate-800 relative">
+            <div className="p-6 flex flex-col items-center text-center border-b border-[#F0ECE2] dark:border-teal-900/40 relative">
               <button 
                 onClick={handleClose}
                 aria-label="បិទ"
@@ -188,7 +188,7 @@ export default function InstallPrompt() {
                 <img src="/logo.png" alt="App Icon" className="w-full h-full object-contain" />
               </div>
 
-              <div className="flex items-center gap-1.5 text-[#028090] dark:text-teal-400 text-xs font-semibold mb-1">
+              <div className="flex items-center gap-1.5 text-[#163F48] dark:text-[#E2BD42] text-xs font-semibold mb-1">
                 <span>ដំឡើងលើអេក្រង់ទូរស័ព្ទ</span>
               </div>
 
@@ -209,14 +209,14 @@ export default function InstallPrompt() {
                 <span>{isInstalling ? 'កំពុងរៀបចំ...' : 'ដំឡើងកម្មវិធី'}</span>
               </Button>
 
-              <div className="border border-gray-100 dark:border-slate-800 rounded-xl p-3 text-left">
+              <div className="border border-[#F0ECE2] dark:border-teal-900/40 rounded-xl p-3 text-left">
                 <p className="text-[11.5px] text-gray-500 dark:text-slate-400 mb-1.5 font-medium">
                   វិធីដំឡើងដោយផ្ទាល់ (Google Chrome / Samsung):
                 </p>
                 <ol className="space-y-1 text-[12px] text-gray-600 dark:text-slate-300">
                   <li className="flex items-center gap-1.5">
                     <span className="w-4 h-4 rounded-full border border-gray-300 dark:border-slate-600 text-[10px] flex items-center justify-center shrink-0">1</span>
-                    <span>ចុចសញ្ញាចុចបី <MoreVertical className="w-3.5 h-3.5 inline text-[#028090] dark:text-teal-400" /> នៅជ្រុងខាងស្តាំលើ</span>
+                    <span>ចុចសញ្ញាចុចបី <MoreVertical className="w-3.5 h-3.5 inline text-[#163F48] dark:text-[#E2BD42]" /> នៅជ្រុងខាងស្តាំលើ</span>
                   </li>
                   <li className="flex items-center gap-1.5">
                     <span className="w-4 h-4 rounded-full border border-gray-300 dark:border-slate-600 text-[10px] flex items-center justify-center shrink-0">2</span>
@@ -247,9 +247,9 @@ export default function InstallPrompt() {
             initial={{ opacity: 0, scale: 0.95, y: 15 }}
             animate={{ opacity: 1, scale: 1, y: 0 }}
             exit={{ opacity: 0, scale: 0.95, y: 15 }}
-            className="relative w-full max-w-sm z-10 bg-white dark:bg-slate-900 rounded-2xl border border-gray-200/80 dark:border-slate-800 shadow-2xl overflow-hidden font-battambang"
+            className="relative w-full max-w-sm z-10 bg-white dark:bg-[#10252C] rounded-2xl border border-[#EAE6DC] dark:border-teal-900/40 shadow-2xl overflow-hidden font-battambang"
           >
-            <div className="p-6 flex flex-col items-center text-center border-b border-gray-100 dark:border-slate-800 relative">
+            <div className="p-6 flex flex-col items-center text-center border-b border-[#F0ECE2] dark:border-teal-900/40 relative">
               <button 
                 onClick={handleClose}
                 aria-label="បិទ"
@@ -290,7 +290,7 @@ export default function InstallPrompt() {
                 </li>
               </ol>
 
-              <div className="pt-2 border-t border-gray-100 dark:border-slate-800 space-y-2">
+              <div className="pt-2 border-t border-[#F0ECE2] dark:border-teal-900/40 space-y-2">
                 <button 
                   onClick={handleCopyLink}
                   className="w-full py-2.5 px-4 border border-gray-200 dark:border-slate-700 hover:bg-gray-50 dark:hover:bg-slate-800 text-gray-700 dark:text-slate-300 rounded-xl text-xs font-medium transition-colors flex items-center justify-center gap-2"
@@ -324,7 +324,7 @@ export default function InstallPrompt() {
           animate={{ y: 0, opacity: 1 }}
           exit={{ y: 80, opacity: 0 }}
           transition={{ type: 'spring', stiffness: 300, damping: 25 }}
-          className="fixed bottom-20 left-4 right-4 z-50 bg-white dark:bg-slate-900 rounded-2xl border border-gray-200/80 dark:border-slate-800 shadow-xl overflow-hidden font-battambang max-w-lg mx-auto"
+          className="fixed bottom-20 left-4 right-4 z-50 bg-white dark:bg-[#10252C] rounded-2xl border border-[#EAE6DC] dark:border-teal-900/40 shadow-xl overflow-hidden font-battambang max-w-lg mx-auto"
         >
           <div className="p-4 flex items-center gap-3.5">
             <div className="w-12 h-12 rounded-xl overflow-hidden border border-gray-200 dark:border-slate-700 shrink-0 flex items-center justify-center p-1 bg-white dark:bg-slate-800">
@@ -344,7 +344,7 @@ export default function InstallPrompt() {
               <button
                 onClick={handleInstallClick}
                 disabled={isInstalling}
-                className="bg-[#028090] hover:bg-[#005F73] text-white text-[13px] font-semibold px-3.5 py-2 rounded-xl transition-colors flex items-center gap-1.5 shadow-sm shadow-[#028090]/25"
+                className="bg-[#163F48] hover:bg-[#12323A] text-white text-[13px] font-semibold px-3.5 py-2 rounded-xl transition-colors flex items-center gap-1.5 shadow-sm shadow-[#163F48]/25"
               >
                 <Download className="w-4 h-4" />
                 <span>ដំឡើង</span>

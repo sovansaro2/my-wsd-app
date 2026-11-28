@@ -303,9 +303,9 @@ export default function CeremonyExpenseReportModal({
       `}</style>
 
       {/* Modal Card - Floating exactly like screenshot IMG_2855.png */}
-      <div className="relative w-full max-w-[620px] max-h-[96vh] flex flex-col bg-white dark:bg-slate-900 rounded-2xl sm:rounded-3xl border border-gray-200 dark:border-slate-800 shadow-2xl overflow-hidden z-10 font-battambang">
+      <div className="relative w-full max-w-[620px] max-h-[96vh] flex flex-col bg-white dark:bg-[#10252C] rounded-2xl sm:rounded-3xl border border-[#EAE6DC] dark:border-teal-900/40 shadow-2xl overflow-hidden z-10 font-battambang">
         {/* Top Navbar Header matching IMG_2855.png */}
-        <div className="flex items-center justify-between px-4 sm:px-6 py-3.5 border-b border-gray-200 dark:border-slate-800 shrink-0 bg-white dark:bg-slate-900">
+        <div className="flex items-center justify-between px-4 sm:px-6 py-3.5 border-b border-[#EAE6DC] dark:border-teal-900/40 shrink-0 bg-white dark:bg-[#10252C]">
           {/* Left: Blue Document Icon + Title + Timestamp */}
           <div className="flex items-center gap-3 min-w-0 pr-3">
             <div className="shrink-0 text-sky-500">
@@ -368,7 +368,7 @@ export default function CeremonyExpenseReportModal({
         </div>
 
         {/* Secondary Toolstrip for PDF / Excel / Share */}
-        <div className="flex items-center justify-between px-4 sm:px-6 py-2 bg-slate-50 dark:bg-slate-800/60 border-b border-gray-200 dark:border-slate-800 text-xs no-print">
+        <div className="flex items-center justify-between px-4 sm:px-6 py-2 bg-slate-50 dark:bg-slate-800/60 border-b border-[#EAE6DC] dark:border-teal-900/40 text-xs no-print">
           <span className="text-gray-500 dark:text-slate-400 font-rajdhani font-semibold">
             ទម្រង់ស្លឹក A5 ({records.length} មុខ • ៛ {totalExpense.toLocaleString()})
           </span>
@@ -410,7 +410,7 @@ export default function CeremonyExpenseReportModal({
                   type="text"
                   value={pagodaName}
                   onChange={e => setPagodaName(e.target.value)}
-                  className="w-full px-2.5 py-1.5 rounded border border-gray-300 dark:border-slate-600 bg-white dark:bg-slate-900 text-gray-900 dark:text-white"
+                  className="w-full px-2.5 py-1.5 rounded border border-gray-300 dark:border-slate-600 bg-white dark:bg-[#10252C] text-gray-900 dark:text-white"
                 />
               </div>
               <div>
@@ -419,7 +419,7 @@ export default function CeremonyExpenseReportModal({
                   type="text"
                   value={reportTitle}
                   onChange={e => setReportTitle(e.target.value)}
-                  className="w-full px-2.5 py-1.5 rounded border border-gray-300 dark:border-slate-600 bg-white dark:bg-slate-900 text-gray-900 dark:text-white"
+                  className="w-full px-2.5 py-1.5 rounded border border-gray-300 dark:border-slate-600 bg-white dark:bg-[#10252C] text-gray-900 dark:text-white"
                 />
               </div>
               <div>
@@ -428,7 +428,7 @@ export default function CeremonyExpenseReportModal({
                   type="text"
                   value={subtitleText}
                   onChange={e => setSubtitleText(e.target.value)}
-                  className="w-full px-2.5 py-1.5 rounded border border-gray-300 dark:border-slate-600 bg-white dark:bg-slate-900 text-gray-900 dark:text-white"
+                  className="w-full px-2.5 py-1.5 rounded border border-gray-300 dark:border-slate-600 bg-white dark:bg-[#10252C] text-gray-900 dark:text-white"
                 />
               </div>
               <div>
@@ -438,7 +438,7 @@ export default function CeremonyExpenseReportModal({
                   placeholder="ឧ. 1000000"
                   value={initialBudget}
                   onChange={e => setInitialBudget(e.target.value)}
-                  className="w-full px-2.5 py-1.5 rounded border border-gray-300 dark:border-slate-600 bg-white dark:bg-slate-900 text-gray-900 dark:text-white font-rajdhani"
+                  className="w-full px-2.5 py-1.5 rounded border border-gray-300 dark:border-slate-600 bg-white dark:bg-[#10252C] text-gray-900 dark:text-white font-rajdhani"
                 />
               </div>
               <div>
@@ -447,7 +447,7 @@ export default function CeremonyExpenseReportModal({
                   type="text"
                   value={signatureDateText}
                   onChange={e => setSignatureDateText(e.target.value)}
-                  className="w-full px-2.5 py-1.5 rounded border border-gray-300 dark:border-slate-600 bg-white dark:bg-slate-900 text-gray-900 dark:text-white"
+                  className="w-full px-2.5 py-1.5 rounded border border-gray-300 dark:border-slate-600 bg-white dark:bg-[#10252C] text-gray-900 dark:text-white"
                 />
               </div>
               <div>
@@ -457,13 +457,13 @@ export default function CeremonyExpenseReportModal({
                     type="text"
                     value={signerRole}
                     onChange={e => setSignerRole(e.target.value)}
-                    className="w-1/2 px-2 py-1.5 rounded border border-gray-300 dark:border-slate-600 bg-white dark:bg-slate-900 text-gray-900 dark:text-white"
+                    className="w-1/2 px-2 py-1.5 rounded border border-gray-300 dark:border-slate-600 bg-white dark:bg-[#10252C] text-gray-900 dark:text-white"
                   />
                   <input
                     type="text"
                     value={signerName}
                     onChange={e => setSignerName(e.target.value)}
-                    className="w-1/2 px-2 py-1.5 rounded border border-gray-300 dark:border-slate-600 bg-white dark:bg-slate-900 text-gray-900 dark:text-white"
+                    className="w-1/2 px-2 py-1.5 rounded border border-gray-300 dark:border-slate-600 bg-white dark:bg-[#10252C] text-gray-900 dark:text-white"
                   />
                 </div>
               </div>
@@ -474,7 +474,7 @@ export default function CeremonyExpenseReportModal({
                   type="checkbox"
                   checked={includeSignatureImage}
                   onChange={e => setIncludeSignatureImage(e.target.checked)}
-                  className="w-4 h-4 rounded text-[#028090] focus:ring-[#028090]"
+                  className="w-4 h-4 rounded text-[#163F48] focus:ring-[#163F48]"
                 />
                 <span>បង្ហាញរូបហត្ថលេខា (/Sign.png)</span>
               </label>
@@ -483,12 +483,12 @@ export default function CeremonyExpenseReportModal({
         )}
 
         {/* Scrollable View Area holding the A5 Document Sheet */}
-        <div className="flex-1 overflow-y-auto p-3 sm:p-6 flex justify-center bg-gray-50/70 dark:bg-slate-950/50">
+        <div className="flex-1 overflow-y-auto p-3 sm:p-6 flex justify-center bg-gray-50/70 dark:bg-[#0B171B]/50">
           {/* A5 Printable Document Container - Matching IMG_2855.png exactly */}
           <div
             ref={reportRef}
             id="ceremony-expense-a5-sheet"
-            className="bg-white text-gray-900 w-full max-w-[540px] shadow-sm rounded-2xl sm:rounded-3xl p-6 sm:p-8 font-battambang relative border border-gray-200/80"
+            className="bg-white text-gray-900 w-full max-w-[540px] shadow-sm rounded-2xl sm:rounded-3xl p-6 sm:p-8 font-battambang relative border border-[#EAE6DC]"
             style={{
               backgroundColor: '#ffffff',
               color: '#111827',
@@ -503,7 +503,7 @@ export default function CeremonyExpenseReportModal({
               >
                 {pagodaName}
               </h1>
-              <h2 className="text-2xl sm:text-3xl font-moul mb-2 text-[#028090]">
+              <h2 className="text-2xl sm:text-3xl font-moul mb-2 text-[#163F48]">
                 {reportTitle}
               </h2>
               <p className="text-xs sm:text-sm text-gray-700 font-battambang">
@@ -616,11 +616,11 @@ export default function CeremonyExpenseReportModal({
             </div>
 
             {/* Bottom Teal Banner Box matching IMG_2855.png */}
-            <div className="flex justify-between items-center bg-teal-50/70 border-2 border-[#028090] p-4 sm:p-5 rounded-2xl mb-6">
-              <span className="text-sm sm:text-base text-[#005F73] font-bold font-battambang">
+            <div className="flex justify-between items-center bg-[#F8F6F0] border-2 border-[#163F48] p-4 sm:p-5 rounded-2xl mb-6">
+              <span className="text-sm sm:text-base text-[#12323A] font-bold font-battambang">
                 {parsedInitialBudget > 0 ? 'បច្ច័យសល់ជាក់ស្ដែង៖' : 'សរុបការចំណាយជាក់ស្ដែង៖'}
               </span>
-              <span className="text-lg sm:text-2xl text-[#028090] font-bold font-rajdhani">
+              <span className="text-lg sm:text-2xl text-[#163F48] font-bold font-rajdhani">
                 {currentBalance.toLocaleString()}៛
               </span>
             </div>

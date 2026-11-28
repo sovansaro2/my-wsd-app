@@ -65,14 +65,14 @@ export default function Certificates({ onBack, userRole = 'user' }: Certificates
   if (isLoading) {
     return (
       <div className="flex flex-col items-center justify-center py-20">
-        <Loader2 className="w-8 h-8 animate-spin text-[#028090] dark:text-teal-400 mb-4" />
+        <Loader2 className="w-8 h-8 animate-spin text-[#163F48] dark:text-[#E2BD42] mb-4" />
       </div>
     );
   }
 
   return (
-    <div className="flex flex-col h-full bg-white dark:bg-slate-950 pb-20 font-battambang">
-      <div className="px-4 pt-4 pb-3 sm:px-6 sticky top-0 z-10 bg-white dark:bg-slate-950 border-b border-gray-100 dark:border-slate-800">
+    <div className="flex flex-col h-full bg-white dark:bg-[#0B171B] pb-20 font-battambang">
+      <div className="px-4 pt-4 pb-3 sm:px-6 sticky top-0 z-10 bg-white dark:bg-[#0B171B] border-b border-[#F0ECE2] dark:border-teal-900/40">
         <div className="flex items-center justify-between gap-3 mb-3">
           <div className="flex items-center gap-2.5">
             {onBack && (
@@ -98,7 +98,7 @@ export default function Certificates({ onBack, userRole = 'user' }: Certificates
             value={searchQuery}
             onChange={(e) => setSearchQuery(e.target.value)}
             placeholder={t('cert_search_ph')}
-            className="w-full bg-gray-100/80 dark:bg-slate-800/80 text-gray-900 dark:text-white placeholder-gray-400 dark:placeholder-slate-500 rounded-xl pl-9 pr-9 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-[#028090] font-battambang transition-colors"
+            className="w-full bg-gray-100/80 dark:bg-slate-800/80 text-gray-900 dark:text-white placeholder-gray-400 dark:placeholder-slate-500 rounded-xl pl-9 pr-9 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-[#163F48] font-battambang transition-colors"
           />
           {searchQuery && (
             <button
@@ -127,7 +127,7 @@ export default function Certificates({ onBack, userRole = 'user' }: Certificates
                 initial={{ opacity: 0, y: 10 }}
                 animate={{ opacity: 1, y: 0 }}
                 exit={{ opacity: 0, scale: 0.95 }}
-                className="bg-white dark:bg-slate-900 rounded-2xl p-3 sm:p-4 border border-gray-200/80 dark:border-slate-800 shadow-sm flex flex-col justify-between gap-2.5 hover:border-blue-200 dark:hover:border-slate-700 transition-colors"
+                className="bg-white dark:bg-[#10252C] rounded-2xl p-3 sm:p-4 border border-[#EAE6DC] dark:border-teal-900/40 shadow-sm flex flex-col justify-between gap-2.5 hover:border-[#163F48]/40 dark:hover:border-[#E2BD42]/45 transition-colors"
               >
                 {cert.blob && (
                   <div 
@@ -157,10 +157,10 @@ export default function Certificates({ onBack, userRole = 'user' }: Certificates
                   </p>
                 </div>
 
-                <div className="flex items-center justify-between gap-1.5 pt-1 border-t border-gray-100 dark:border-slate-800/80">
+                <div className="flex items-center justify-between gap-1.5 pt-1 border-t border-[#F0ECE2] dark:border-teal-900/40">
                   <button
                     onClick={() => setPreviewCert(cert)}
-                    className="flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium text-blue-600 dark:text-blue-400 bg-blue-50 hover:bg-blue-100 dark:bg-blue-500/10 dark:hover:bg-blue-500/20 rounded-xl transition-colors font-battambang active:scale-95"
+                    className="flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium text-[#163F48] dark:text-[#E2BD42] hover:bg-[#F8F6F0] dark:hover:bg-[#163F48]/40 border border-[#EAE6DC] dark:border-teal-900/40 rounded-xl transition-colors font-battambang active:scale-95"
                     title={t('cert_btn_view')}
                   >
                     <Eye className="w-3.5 h-3.5" />
@@ -204,9 +204,9 @@ export default function Certificates({ onBack, userRole = 'user' }: Certificates
               exit={{ opacity: 0, scale: 0.92, y: 10 }}
               transition={{ type: "spring", damping: 25, stiffness: 300 }}
               onClick={(e) => e.stopPropagation()}
-              className="bg-white dark:bg-slate-900 border border-gray-100 dark:border-slate-800 text-gray-900 dark:text-white rounded-3xl w-full max-w-3xl overflow-hidden shadow-2xl flex flex-col max-h-[90vh]"
+              className="bg-white dark:bg-[#10252C] border border-[#F0ECE2] dark:border-teal-900/40 text-gray-900 dark:text-white rounded-3xl w-full max-w-3xl overflow-hidden shadow-2xl flex flex-col max-h-[90vh]"
             >
-              <div className="flex items-center justify-between px-4 sm:px-6 py-3.5 border-b border-gray-100 dark:border-slate-800 bg-white dark:bg-slate-900 flex-shrink-0">
+              <div className="flex items-center justify-between px-4 sm:px-6 py-3.5 border-b border-[#F0ECE2] dark:border-teal-900/40 bg-white dark:bg-[#10252C] flex-shrink-0">
                 <div className="min-w-0 flex-1 pr-3">
                   <h3 className="text-base sm:text-lg font-semibold text-gray-900 dark:text-white font-battambang truncate" title={previewCert.title}>
                     {previewCert.title}
@@ -220,7 +220,7 @@ export default function Certificates({ onBack, userRole = 'user' }: Certificates
                   {isAdmin && (
                     <button
                       onClick={() => handleDownload(previewCert)}
-                      className="flex items-center gap-1.5 px-3.5 py-1.5 text-xs font-medium text-white bg-blue-600 hover:bg-blue-700 rounded-xl transition-colors shadow-sm font-battambang active:scale-95"
+                      className="flex items-center gap-1.5 px-3.5 py-1.5 text-xs font-medium text-white bg-[#163F48] hover:bg-[#12323A] rounded-xl transition-colors shadow-sm font-battambang active:scale-95"
                       title={t('cert_btn_download')}
                     >
                       <Download className="w-3.5 h-3.5" />
@@ -236,11 +236,11 @@ export default function Certificates({ onBack, userRole = 'user' }: Certificates
                 </div>
               </div>
 
-              <div className="p-3 sm:p-6 overflow-auto flex items-center justify-center bg-gray-50/70 dark:bg-slate-950/60 min-h-[250px] max-h-[calc(90vh-70px)]">
+              <div className="p-3 sm:p-6 overflow-auto flex items-center justify-center bg-gray-50/70 dark:bg-[#0B171B]/60 min-h-[250px] max-h-[calc(90vh-70px)]">
                 <img
                   src={URL.createObjectURL(previewCert.blob)}
                   alt={previewCert.title}
-                  className="w-auto h-auto max-h-[72vh] max-w-full object-contain rounded-xl shadow-lg border border-gray-200/80 dark:border-slate-800"
+                  className="w-auto h-auto max-h-[72vh] max-w-full object-contain rounded-xl shadow-lg border border-[#EAE6DC] dark:border-teal-900/40"
                 />
               </div>
             </motion.div>
@@ -255,7 +255,7 @@ export default function Certificates({ onBack, userRole = 'user' }: Certificates
               initial={{ opacity: 0, scale: 0.95 }}
               animate={{ opacity: 1, scale: 1 }}
               exit={{ opacity: 0, scale: 0.95 }}
-              className="bg-white dark:bg-slate-900 rounded-2xl w-full max-w-sm overflow-hidden shadow-xl border border-gray-100 dark:border-slate-800"
+              className="bg-white dark:bg-[#10252C] rounded-2xl w-full max-w-sm overflow-hidden shadow-xl border border-[#F0ECE2] dark:border-teal-900/40"
             >
               <div className="p-6 text-center">
                 <div className="w-12 h-12 rounded-full bg-rose-100 dark:bg-rose-500/20 flex items-center justify-center mx-auto mb-4">
@@ -268,14 +268,14 @@ export default function Certificates({ onBack, userRole = 'user' }: Certificates
                   {t('cert_delete_confirm_desc')}
                 </p>
               </div>
-              <div className="flex border-t border-gray-100 dark:border-slate-800">
+              <div className="flex border-t border-[#F0ECE2] dark:border-teal-900/40">
                 <button
                   onClick={() => setCertToDelete(null)}
                   className="flex-1 px-4 py-3.5 text-sm font-medium text-gray-600 dark:text-slate-300 hover:bg-gray-50 dark:hover:bg-slate-800 transition-colors font-battambang"
                 >
                   {t('list_cancel')}
                 </button>
-                <div className="w-[1px] bg-gray-100 dark:border-slate-800" />
+                <div className="w-[1px] bg-gray-100 dark:border-teal-900/40" />
                 <button
                   onClick={() => handleDelete(certToDelete)}
                   className="flex-1 px-4 py-3.5 text-sm text-rose-600 dark:text-rose-400 hover:bg-rose-50 dark:hover:bg-rose-500/10 transition-colors font-battambang"

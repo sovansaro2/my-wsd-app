@@ -108,8 +108,8 @@ export default function Reports({ userRole, onBack }: { userRole: 'admin' | 'use
   if (userRole !== 'admin') {
     return (
       <div className="max-w-xl mx-auto py-12 px-4 text-center">
-        <div className="p-8 bg-white dark:bg-slate-900 rounded-2xl border border-gray-200 dark:border-slate-800 flex flex-col items-center">
-          <AlertTriangle className="w-11 h-11 text-[#028090] dark:text-teal-400 mb-3.5 stroke-[1.6]" />
+        <div className="p-8 bg-white dark:bg-[#10252C] rounded-2xl border border-[#EAE6DC] dark:border-teal-900/40 flex flex-col items-center">
+          <AlertTriangle className="w-11 h-11 text-[#163F48] dark:text-[#E2BD42] mb-3.5 stroke-[1.6]" />
           <h2 className="text-lg font-bold font-title text-gray-900 dark:text-white mb-1.5">
             {language === 'en' ? 'Admin Only' : 'សម្រាប់តែអ្នកគ្រប់គ្រង'}
           </h2>
@@ -122,7 +122,7 @@ export default function Reports({ userRole, onBack }: { userRole: 'admin' | 'use
             <button
               type="button"
               onClick={onBack}
-              className="mt-5 inline-flex items-center gap-1.5 px-4 py-2 text-sm font-medium text-gray-700 dark:text-slate-200 border border-gray-200 dark:border-slate-700 hover:border-[#028090] rounded-xl transition-colors font-battambang cursor-pointer"
+              className="mt-5 inline-flex items-center gap-1.5 px-4 py-2 text-sm font-medium text-gray-700 dark:text-slate-200 border border-gray-200 dark:border-slate-700 hover:border-[#163F48] rounded-xl transition-colors font-battambang cursor-pointer"
             >
               <ArrowLeft className="w-4 h-4" />
               <span>{language === 'en' ? 'Back' : 'ត្រឡប់ក្រោយ'}</span>
@@ -135,7 +135,7 @@ export default function Reports({ userRole, onBack }: { userRole: 'admin' | 'use
 
   return (
     <div className="w-full p-2 sm:p-4 md:p-0 space-y-3 sm:space-y-4">
-      <div className="flex items-center justify-between gap-2 pb-1 sm:pb-2 border-b border-gray-100 dark:border-slate-800">
+      <div className="flex items-center justify-between gap-2 pb-1 sm:pb-2 border-b border-[#F0ECE2] dark:border-teal-900/40">
         <div className="flex items-center gap-1 sm:gap-4 overflow-x-auto scrollbar-none">
           {onBack && (
             <button
@@ -152,7 +152,7 @@ export default function Reports({ userRole, onBack }: { userRole: 'admin' | 'use
             onClick={() => setActiveTab('summary')}
             className={`flex items-center gap-1.5 sm:gap-2 pb-2 text-xs sm:text-base font-title transition-colors border-b-2 whitespace-nowrap cursor-pointer ${
               activeTab === 'summary'
-                ? 'border-[#028090] text-[#028090] dark:text-teal-400 font-semibold'
+                ? 'border-[#163F48] text-[#163F48] dark:text-[#E2BD42] font-semibold'
                 : 'border-transparent text-gray-400 hover:text-gray-600 dark:hover:text-slate-300'
             }`}
           >
@@ -164,7 +164,7 @@ export default function Reports({ userRole, onBack }: { userRole: 'admin' | 'use
             onClick={() => setActiveTab('saved')}
             className={`flex items-center gap-1.5 sm:gap-2 pb-2 text-xs sm:text-base font-title transition-colors border-b-2 whitespace-nowrap cursor-pointer ml-2 sm:ml-4 ${
               activeTab === 'saved'
-                ? 'border-[#028090] text-[#028090] dark:text-teal-400 font-semibold'
+                ? 'border-[#163F48] text-[#163F48] dark:text-[#E2BD42] font-semibold'
                 : 'border-transparent text-gray-400 hover:text-gray-600 dark:hover:text-slate-300'
             }`}
           >
@@ -181,7 +181,7 @@ export default function Reports({ userRole, onBack }: { userRole: 'admin' | 'use
         {userRole === 'admin' && (
           <button
             onClick={() => setShowBackupModal(true)}
-            className="flex items-center gap-1.5 px-2.5 sm:px-3.5 py-1.5 text-xs sm:text-sm font-medium font-battambang text-[#028090] dark:text-teal-400 border border-teal-200 dark:border-teal-900/50 hover:border-[#028090] rounded-xl transition-colors cursor-pointer shrink-0 whitespace-nowrap"
+            className="flex items-center gap-1.5 px-2.5 sm:px-3.5 py-1.5 text-xs sm:text-sm font-medium font-battambang text-[#163F48] dark:text-[#E2BD42] border border-teal-200 dark:border-teal-900/50 hover:border-[#163F48] rounded-xl transition-colors cursor-pointer shrink-0 whitespace-nowrap"
           >
             <Database className="w-3.5 h-3.5 sm:w-4 sm:h-4 shrink-0" />
             <span>{language === 'en' ? 'Data Backup' : 'បម្រុងទុកទិន្នន័យ'}</span>
@@ -204,7 +204,7 @@ export default function Reports({ userRole, onBack }: { userRole: 'admin' | 'use
           
           <div className={userRole !== 'admin' ? 'opacity-50 pointer-events-none select-none filter grayscale-[30%]' : ''}>
             {reports.length === 0 ? (
-              <div className="text-center py-12 text-gray-500 bg-white dark:bg-slate-900 rounded-2xl border border-gray-200 dark:border-slate-800 font-battambang">
+              <div className="text-center py-12 text-gray-500 bg-white dark:bg-[#10252C] rounded-2xl border border-[#EAE6DC] dark:border-teal-900/40 font-battambang">
                 {t('reports_empty')}
               </div>
             ) : (
@@ -213,12 +213,12 @@ export default function Reports({ userRole, onBack }: { userRole: 'admin' | 'use
                   <div 
                     key={report.id}
                     onClick={() => handlePreviewReport(report)}
-                    className="flex items-center justify-between p-4 bg-white dark:bg-slate-900 rounded-2xl border border-gray-200 dark:border-slate-800 hover:border-blue-400 dark:hover:border-blue-500 transition-colors cursor-pointer group"
+                    className="flex items-center justify-between p-4 bg-white dark:bg-[#10252C] rounded-2xl border border-[#EAE6DC] dark:border-teal-900/40 hover:border-blue-400 dark:hover:border-blue-500 transition-colors cursor-pointer group"
                   >
                     <div className="flex items-center gap-3.5 min-w-0 flex-1 pr-2">
                       <div className="shrink-0">{getIcon(report.type)}</div>
                       <div className="min-w-0 flex-1">
-                        <h3 className="font-normal text-[15px] text-gray-900 dark:text-white font-battambang truncate group-hover:text-blue-600 dark:group-hover:text-blue-400 transition-colors" title={report.title}>
+                        <h3 className="font-normal text-[15px] text-gray-900 dark:text-white font-battambang truncate group-hover:text-[#163F48] dark:group-hover:text-[#E2BD42] transition-colors" title={report.title}>
                           {report.title}
                         </h3>
                         <p className="text-xs text-gray-500 dark:text-slate-400 mt-0.5 font-rajdhani tracking-wide">
@@ -270,9 +270,9 @@ export default function Reports({ userRole, onBack }: { userRole: 'admin' | 'use
               initial={{ opacity: 0, scale: 0.96 }}
               animate={{ opacity: 1, scale: 1 }}
               exit={{ opacity: 0, scale: 0.96 }}
-              className="relative w-full max-w-4xl max-h-[92vh] flex flex-col bg-white dark:bg-slate-900 rounded-2xl border border-gray-200 dark:border-slate-800 overflow-hidden z-10"
+              className="relative w-full max-w-4xl max-h-[92vh] flex flex-col bg-white dark:bg-[#10252C] rounded-2xl border border-[#EAE6DC] dark:border-teal-900/40 overflow-hidden z-10"
             >
-              <div className="flex items-center justify-between px-4 sm:px-6 py-3.5 border-b border-gray-200 dark:border-slate-800 shrink-0">
+              <div className="flex items-center justify-between px-4 sm:px-6 py-3.5 border-b border-[#EAE6DC] dark:border-teal-900/40 shrink-0">
                 <div className="flex items-center gap-3 min-w-0 pr-3">
                   <div className="shrink-0">{getIcon(previewReport.type)}</div>
                   <div className="min-w-0">
@@ -303,7 +303,7 @@ export default function Reports({ userRole, onBack }: { userRole: 'admin' | 'use
                 </div>
               </div>
 
-              <div className="flex-1 overflow-auto p-3 sm:p-6 flex items-center justify-center bg-gray-50/50 dark:bg-slate-950/50 min-h-[250px]">
+              <div className="flex-1 overflow-auto p-3 sm:p-6 flex items-center justify-center bg-gray-50/50 dark:bg-[#0B171B]/50 min-h-[250px]">
                 {previewImageUrl ? (
                   <img
                     src={previewImageUrl}
@@ -345,17 +345,17 @@ export default function Reports({ userRole, onBack }: { userRole: 'admin' | 'use
               initial={{ opacity: 0, scale: 0.95, y: 10 }}
               animate={{ opacity: 1, scale: 1, y: 0 }}
               exit={{ opacity: 0, scale: 0.95, y: 10 }}
-              className="relative w-full max-w-sm z-10 bg-white dark:bg-slate-900 rounded-2xl border border-gray-200 dark:border-slate-800 p-6"
+              className="relative w-full max-w-sm z-10 bg-white dark:bg-[#10252C] rounded-2xl border border-[#EAE6DC] dark:border-teal-900/40 p-6"
             >
               <div className="flex flex-col items-center text-center">
-                <AlertTriangle className="w-10 h-10 text-[#028090] dark:text-teal-400 mb-3" />
+                <AlertTriangle className="w-10 h-10 text-[#163F48] dark:text-[#E2BD42] mb-3" />
                 <h3 className="text-lg text-gray-900 dark:text-white mb-2 font-battambang">មិនមានសិទ្ធិអនុញ្ញាត</h3>
                 <p className="text-sm text-gray-500 dark:text-gray-400 mb-6 font-battambang leading-relaxed">
                   ទំព័រនេះសម្រាប់តែអ្នកគ្រប់គ្រងតែប៉ុណ្ណោះ។
                 </p>
                 <button
                   onClick={() => setShowAccessDenied(false)}
-                  className="w-full py-2.5 px-4 rounded-xl text-white bg-[#028090] hover:bg-[#005F73] transition-colors font-battambang shadow-sm shadow-[#028090]/25"
+                  className="w-full py-2.5 px-4 rounded-xl text-white bg-[#163F48] hover:bg-[#12323A] transition-colors font-battambang shadow-sm shadow-[#163F48]/25"
                 >
                   យល់ព្រម
                 </button>
@@ -379,7 +379,7 @@ export default function Reports({ userRole, onBack }: { userRole: 'admin' | 'use
               initial={{ opacity: 0, scale: 0.95, y: 10 }}
               animate={{ opacity: 1, scale: 1, y: 0 }}
               exit={{ opacity: 0, scale: 0.95, y: 10 }}
-              className="relative w-full max-w-sm z-10 bg-white dark:bg-slate-900 rounded-2xl border border-gray-200 dark:border-slate-800 p-6"
+              className="relative w-full max-w-sm z-10 bg-white dark:bg-[#10252C] rounded-2xl border border-[#EAE6DC] dark:border-teal-900/40 p-6"
             >
               <div className="flex flex-col items-center text-center">
                 <AlertTriangle className="w-10 h-10 text-red-500 mb-3" />

@@ -125,9 +125,9 @@ export default function Dashboard({
         </div>
 
         {/* Section 2: មុខងារសំខាន់ៗ (5-Card Quick Grid) */}
-        <section aria-label={isKm ? 'មុខងារសំខាន់ៗ' : 'Key Features'} className="space-y-3">
+        <section aria-label={isKm ? 'មុខងារសំខាន់ៗ' : 'Key Features'} className="space-y-2.5">
           <div className="flex items-center justify-between px-1">
-            <h3 className="font-title text-xl sm:text-2xl text-[#12323A] dark:text-white">
+            <h3 className="font-title text-[15px] sm:text-lg text-[#12323A] dark:text-white">
               {isKm ? 'មុខងារសំខាន់ៗ' : 'Key Features'}
             </h3>
           </div>
@@ -140,10 +140,10 @@ export default function Dashboard({
                   key={action.id}
                   type="button"
                   onClick={action.onClick}
-                  className="group bg-white dark:bg-[#10252C] rounded-[18px] sm:rounded-[22px] border border-[#EAE6DC] dark:border-teal-900/40 shadow-[0_2px_10px_rgba(18,50,58,0.03)] py-3.5 px-1 sm:py-5 sm:px-3 flex flex-col items-center justify-center gap-2 sm:gap-2.5 active:scale-[0.97] hover:border-[#12323A]/30 dark:hover:border-[#E2BD42]/50 transition-all cursor-pointer"
+                  className="group bg-white dark:bg-[#10252C] rounded-[16px] sm:rounded-[20px] border border-[#EAE6DC] dark:border-teal-900/40 shadow-[0_2px_10px_rgba(18,50,58,0.03)] py-3 px-1 sm:py-4 sm:px-3 flex flex-col items-center justify-center gap-1.5 sm:gap-2 active:scale-[0.97] hover:border-[#12323A]/30 dark:hover:border-[#E2BD42]/50 transition-all cursor-pointer"
                 >
-                  <Icon className="w-[22px] h-[22px] sm:w-7 sm:h-7 text-[#12323A] dark:text-[#E2BD42] stroke-[1.7] group-hover:scale-105 transition-transform shrink-0" />
-                  <span className="text-[11px] sm:text-sm font-semibold text-[#12323A] dark:text-slate-100 whitespace-nowrap leading-tight">
+                  <Icon className="w-[20px] h-[20px] sm:w-6 sm:h-6 text-[#12323A] dark:text-[#E2BD42] stroke-[1.7] group-hover:scale-105 transition-transform shrink-0" />
+                  <span className="text-[10.5px] sm:text-xs font-normal text-[#12323A] dark:text-slate-100 whitespace-nowrap leading-tight">
                     {action.label}
                   </span>
                 </button>

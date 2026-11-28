@@ -224,11 +224,11 @@ export default function AuthComponent({ onLogin }: { onLogin: (role: 'admin' | '
   const currentSlideData = ONBOARDING_SLIDES[currentSlide];
 
   return (
-    <main id="main-content" className="min-h-[100dvh] w-full bg-[#F8FAFC] font-battambang text-zinc-900 flex flex-col justify-center pt-safe pb-safe">
+    <main id="main-content" className="min-h-[100dvh] w-full bg-[#F8F6F0] font-battambang text-[#12323A] flex flex-col justify-center pt-safe pb-safe">
       {showMobileOnboarding && (
-        <div className="md:hidden fixed inset-0 z-50 flex flex-col bg-[#028090] text-white overflow-hidden">
-          <div className="relative flex-1 flex flex-col justify-between px-6 pb-6 pt-[max(1.25rem,env(safe-area-inset-top))] bg-gradient-to-b from-[#005F73] via-[#028090] to-[#0A9396] select-none">
-            <div className="absolute top-0 right-0 w-72 h-72 bg-white/10 rounded-full blur-3xl pointer-events-none -mr-20 -mt-20" />
+        <div className="md:hidden fixed inset-0 z-50 flex flex-col bg-[#163F48] text-white overflow-hidden">
+          <div className="relative flex-1 flex flex-col justify-between px-6 pb-6 pt-[max(1.25rem,env(safe-area-inset-top))] bg-gradient-to-b from-[#0F2A31] via-[#12323A] to-[#163F48] select-none">
+            <div className="absolute top-0 right-0 w-72 h-72 bg-[#E2BD42]/10 rounded-full blur-3xl pointer-events-none -mr-20 -mt-20" />
             
             <div className="relative z-10 flex items-center justify-between pt-2">
               {currentSlide > 0 ? (
@@ -262,16 +262,16 @@ export default function AuthComponent({ onLogin }: { onLogin: (role: 'admin' | '
             <div className="h-2" />
           </div>
 
-          <div className="relative z-20 bg-white text-zinc-900 rounded-t-[32px] px-6 pt-6 pb-[max(1.5rem,env(safe-area-inset-bottom))] sm:p-8 flex flex-col justify-between shadow-[0_-10px_30px_rgba(0,0,0,0.12)]">
+          <div className="relative z-20 bg-white text-[#12323A] rounded-t-[32px] px-6 pt-6 pb-[max(1.5rem,env(safe-area-inset-bottom))] sm:p-8 flex flex-col justify-between shadow-[0_-10px_30px_rgba(0,0,0,0.12)]">
             <div>
-              <h2 className="font-title text-[22px] leading-tight text-zinc-900 text-center mb-1 tracking-tight" style={{ fontFamily: 'Koulen, cursive' }}>
+              <h2 className="font-title text-[22px] leading-tight text-[#12323A] text-center mb-1 tracking-tight">
                 {currentSlideData.title}
               </h2>
-              <p className="text-[#028090] text-center text-[13.5px] font-medium mb-3 font-battambang">
+              <p className="text-[#9A7B1C] text-center text-[13.5px] font-medium mb-3 font-battambang">
                 {currentSlideData.tagline}
               </p>
 
-              <p className="text-zinc-600 text-center text-[14px] leading-relaxed font-battambang max-w-sm mx-auto mb-6">
+              <p className="text-slate-600 text-center text-[14px] leading-relaxed font-battambang max-w-sm mx-auto mb-6">
                 {currentSlideData.description}
               </p>
             </div>
@@ -285,8 +285,8 @@ export default function AuthComponent({ onLogin }: { onLogin: (role: 'admin' | '
                     aria-label={`Go to slide ${idx + 1}`}
                     className={`h-2 transition-all duration-300 rounded-full ${
                       currentSlide === idx 
-                        ? 'w-7 bg-[#028090]' 
-                        : 'w-2 bg-zinc-200 hover:bg-zinc-300'
+                        ? 'w-7 bg-[#163F48]' 
+                        : 'w-2 bg-[#EAE6DC] hover:bg-[#D5CFC2]'
                     }`}
                   />
                 ))}
@@ -295,7 +295,7 @@ export default function AuthComponent({ onLogin }: { onLogin: (role: 'admin' | '
               <button
                 type="button"
                 onClick={handleNextSlide}
-                className="w-full py-4 px-6 rounded-2xl bg-[#028090] hover:bg-[#026b78] active:scale-[0.98] text-white font-battambang text-[16px] font-medium shadow-sm transition-all flex items-center justify-center gap-2"
+                className="w-full py-4 px-6 rounded-2xl bg-[#163F48] hover:bg-[#12323A] active:scale-[0.98] text-white font-battambang text-[16px] font-medium shadow-sm transition-all flex items-center justify-center gap-2"
               >
                 <span>{currentSlide === ONBOARDING_SLIDES.length - 1 ? 'ចាប់ផ្តើមឥឡូវនេះ' : 'បន្ទាប់'}</span>
                 <ChevronRight className="w-5 h-5 stroke-[2.5]" />
@@ -306,11 +306,11 @@ export default function AuthComponent({ onLogin }: { onLogin: (role: 'admin' | '
       )}
 
       <div className="w-full max-w-6xl mx-auto md:p-6 lg:p-8 min-h-[100dvh] md:min-h-0 flex items-center justify-center">
-        <div className="w-full bg-white md:rounded-[32px] md:shadow-sm md:border md:border-zinc-200/80 overflow-hidden grid grid-cols-1 md:grid-cols-12 min-h-[100dvh] md:min-h-[640px]">
+        <div className="w-full bg-white md:rounded-[32px] md:shadow-sm md:border md:border-[#EAE6DC] overflow-hidden grid grid-cols-1 md:grid-cols-12 min-h-[100dvh] md:min-h-[640px]">
           
-          <div className="hidden md:flex md:col-span-6 lg:col-span-7 bg-gradient-to-br from-[#005F73] via-[#028090] to-[#014F5A] text-white p-8 lg:p-12 flex-col justify-between relative overflow-hidden select-none">
-            <div className="absolute -top-24 -right-24 w-96 h-96 bg-white/10 rounded-full blur-3xl pointer-events-none" />
-            <div className="absolute -bottom-24 -left-24 w-96 h-96 bg-[#00E5FF]/10 rounded-full blur-3xl pointer-events-none" />
+          <div className="hidden md:flex md:col-span-6 lg:col-span-7 bg-gradient-to-br from-[#0F2A31] via-[#12323A] to-[#163F48] text-white p-8 lg:p-12 flex-col justify-between relative overflow-hidden select-none">
+            <div className="absolute -top-24 -right-24 w-96 h-96 bg-white/8 rounded-full blur-3xl pointer-events-none" />
+            <div className="absolute -bottom-24 -left-24 w-96 h-96 bg-[#E2BD42]/12 rounded-full blur-3xl pointer-events-none" />
 
             <div className="relative z-10 flex items-center justify-between">
               <div className="flex items-center gap-3.5">
@@ -320,7 +320,7 @@ export default function AuthComponent({ onLogin }: { onLogin: (role: 'admin' | '
                   className="w-16 h-16 sm:w-[72px] sm:h-[72px] object-contain drop-shadow-md"
                 />
                 <div>
-                  <h1 className="font-title text-[22px] sm:text-[24px] leading-none text-white tracking-wide mb-1" style={{ fontFamily: 'Koulen, cursive' }}>
+                  <h1 className="font-title text-[22px] sm:text-[24px] leading-none text-white tracking-wide mb-1">
                     វត្តស្នាយដួច
                   </h1>
                   <span className="text-white/80 text-[13.5px] font-battambang">
@@ -329,7 +329,7 @@ export default function AuthComponent({ onLogin }: { onLogin: (role: 'admin' | '
                 </div>
               </div>
 
-              <div className="text-white/70 text-[13px] font-rajdhani tracking-wider">
+              <div className="text-[#E2BD42]/85 text-[13px] font-rajdhani tracking-wider">
                 <span>v1.2.0</span>
               </div>
             </div>
@@ -340,10 +340,10 @@ export default function AuthComponent({ onLogin }: { onLogin: (role: 'admin' | '
               </div>
 
               <div className="text-center max-w-md mx-auto">
-                <h2 className="font-title text-2xl lg:text-3xl text-white mb-2 leading-tight tracking-tight" style={{ fontFamily: 'Koulen, cursive' }}>
+                <h2 className="font-title text-2xl lg:text-3xl text-white mb-2 leading-tight tracking-tight">
                   {currentSlideData.title}
                 </h2>
-                <p className="text-cyan-200 text-sm font-medium mb-3 font-battambang">
+                <p className="text-[#E2BD42] text-sm font-medium mb-3 font-battambang">
                   {currentSlideData.tagline}
                 </p>
                 <p className="text-white/80 text-[14px] leading-relaxed font-battambang mb-6">
@@ -354,7 +354,7 @@ export default function AuthComponent({ onLogin }: { onLogin: (role: 'admin' | '
                   {currentSlideData.highlights.map((item, i) => (
                     <span 
                       key={i}
-                      className="text-xs text-white/90 border border-white/25 rounded-full px-3 py-1 font-battambang"
+                      className="text-xs text-white/90 border border-[#E2BD42]/35 rounded-full px-3 py-1 font-battambang"
                     >
                       • {item}
                     </span>
@@ -372,8 +372,8 @@ export default function AuthComponent({ onLogin }: { onLogin: (role: 'admin' | '
                     aria-label={`Show slide ${idx + 1}`}
                     className={`h-2 transition-all duration-300 rounded-full ${
                       currentSlide === idx 
-                        ? 'w-8 bg-white shadow-sm' 
-                        : 'w-2 bg-white/40 hover:bg-white/70'
+                        ? 'w-8 bg-[#E2BD42] shadow-sm' 
+                        : 'w-2 bg-white/35 hover:bg-white/65'
                     }`}
                   />
                 ))}
@@ -406,7 +406,7 @@ export default function AuthComponent({ onLogin }: { onLogin: (role: 'admin' | '
             <div className="flex items-center justify-between md:justify-end pb-2">
               <div className="md:hidden flex items-center gap-2">
                 <img src="/logo.png" alt="វត្តស្នាយដួច" className="w-8 h-8 object-contain" />
-                <span className="font-title text-base text-zinc-900" style={{ fontFamily: 'Koulen, cursive' }}>
+                <span className="font-title text-base text-[#12323A]">
                   វត្តស្នាយដួច
                 </span>
               </div>
@@ -414,7 +414,7 @@ export default function AuthComponent({ onLogin }: { onLogin: (role: 'admin' | '
               <button
                 type="button"
                 onClick={handleReopenOnboarding}
-                className="text-xs text-[#028090] hover:text-[#005F73] transition-colors font-battambang inline-flex items-center py-1 px-3 rounded-full border border-[#028090]/20 hover:border-[#028090]/40"
+                className="text-xs text-[#163F48] hover:text-[#12323A] transition-colors font-battambang inline-flex items-center py-1 px-3 rounded-full border border-[#163F48]/25 hover:border-[#163F48]/50"
               >
                 <span>មើលការណែនាំ</span>
               </button>
@@ -431,22 +431,22 @@ export default function AuthComponent({ onLogin }: { onLogin: (role: 'admin' | '
                   />
                 </div>
                 
-                <h2 className="font-title text-2xl sm:text-[26px] text-zinc-900 tracking-tight mb-1" style={{ fontFamily: 'Koulen, cursive' }}>
+                <h2 className="font-title text-2xl sm:text-[26px] text-[#12323A] tracking-tight mb-1">
                   {isLogin ? 'ចូលប្រើប្រាស់ប្រព័ន្ធ' : 'បង្កើតគណនីថ្មី'}
                 </h2>
-                <p className="text-zinc-500 text-[13.5px] font-battambang">
+                <p className="text-slate-500 text-[13.5px] font-battambang">
                   {isLogin ? 'សូមបញ្ចូលព័ត៌មានគណនីដើម្បីបន្ត' : 'បំពេញព័ត៌មានដើម្បីចុះឈ្មោះក្នុងប្រព័ន្ធ'}
                 </p>
               </div>
 
-              <div className="p-1 bg-zinc-100 rounded-2xl flex items-center mb-6">
+              <div className="p-1 bg-[#F8F6F0] border border-[#EAE6DC] rounded-2xl flex items-center mb-6">
                 <button
                   type="button"
                   onClick={() => { setIsLogin(true); setError(null); setSuccess(null); }}
                   className={`flex-1 py-2.5 text-center text-[14px] font-medium rounded-xl transition-all font-battambang ${
                     isLogin 
-                      ? 'bg-white text-[#028090] shadow-sm' 
-                      : 'text-zinc-600 hover:text-zinc-900'
+                      ? 'bg-[#163F48] text-white shadow-sm' 
+                      : 'text-slate-600 hover:text-[#12323A]'
                   }`}
                 >
                   ចូលគណនី
@@ -456,8 +456,8 @@ export default function AuthComponent({ onLogin }: { onLogin: (role: 'admin' | '
                   onClick={() => { setIsLogin(false); setError(null); setSuccess(null); }}
                   className={`flex-1 py-2.5 text-center text-[14px] font-medium rounded-xl transition-all font-battambang ${
                     !isLogin 
-                      ? 'bg-white text-[#028090] shadow-sm' 
-                      : 'text-zinc-600 hover:text-zinc-900'
+                      ? 'bg-[#163F48] text-white shadow-sm' 
+                      : 'text-slate-600 hover:text-[#12323A]'
                   }`}
                 >
                   ចុះឈ្មោះ
@@ -491,7 +491,7 @@ export default function AuthComponent({ onLogin }: { onLogin: (role: 'admin' | '
                 {isLogin ? (
                   <>
                     <div>
-                      <label className="block text-[13.5px] font-medium text-zinc-700 mb-1.5 font-battambang">
+                      <label className="block text-[13.5px] font-medium text-[#12323A] mb-1.5 font-battambang">
                         អ៊ីម៉ែល ឬ ឈ្មោះអ្នកប្រើប្រាស់
                       </label>
                       <div className="relative">
@@ -501,13 +501,13 @@ export default function AuthComponent({ onLogin }: { onLogin: (role: 'admin' | '
                           value={loginIdentifier}
                           onChange={(e) => setLoginIdentifier(e.target.value)}
                           placeholder="បញ្ចូលអ៊ីម៉ែល ឬឈ្មោះគណនី"
-                          className="w-full rounded-2xl border border-zinc-200 bg-white px-4 py-3.5 text-[15px] text-zinc-900 placeholder:text-zinc-400 focus:border-[#028090] focus:outline-none focus:ring-2 focus:ring-[#028090]/10 transition-all font-battambang"
+                          className="w-full rounded-2xl border border-[#EAE6DC] bg-white px-4 py-3.5 text-[15px] text-[#12323A] placeholder:text-slate-400 focus:border-[#163F48] focus:outline-none focus:ring-2 focus:ring-[#163F48]/15 transition-all font-battambang"
                         />
                       </div>
                     </div>
 
                     <div>
-                      <label className="block text-[13.5px] font-medium text-zinc-700 mb-1.5 font-battambang">
+                      <label className="block text-[13.5px] font-medium text-[#12323A] mb-1.5 font-battambang">
                         ពាក្យសម្ងាត់
                       </label>
                       <div className="relative">
@@ -517,13 +517,13 @@ export default function AuthComponent({ onLogin }: { onLogin: (role: 'admin' | '
                           value={password}
                           onChange={(e) => setPassword(e.target.value)}
                           placeholder="បញ្ចូលពាក្យសម្ងាត់"
-                          className="w-full rounded-2xl border border-zinc-200 bg-white pl-4 pr-11 py-3.5 text-[15px] text-zinc-900 placeholder:text-zinc-400 focus:border-[#028090] focus:outline-none focus:ring-2 focus:ring-[#028090]/10 transition-all font-rajdhani"
+                          className="w-full rounded-2xl border border-[#EAE6DC] bg-white pl-4 pr-11 py-3.5 text-[15px] text-[#12323A] placeholder:text-slate-400 focus:border-[#163F48] focus:outline-none focus:ring-2 focus:ring-[#163F48]/15 transition-all font-rajdhani"
                         />
                         <button
                           type="button"
                           onClick={() => setShowPassword(!showPassword)}
                           aria-label={showPassword ? 'លាក់ពាក្យសម្ងាត់' : 'បង្ហាញពាក្យសម្ងាត់'}
-                          className="absolute right-3.5 top-1/2 -translate-y-1/2 text-zinc-400 hover:text-zinc-600 p-1"
+                          className="absolute right-3.5 top-1/2 -translate-y-1/2 text-slate-400 hover:text-[#163F48] p-1"
                         >
                           {showPassword ? <EyeOff className="w-5 h-5" /> : <Eye className="w-5 h-5" />}
                         </button>
@@ -536,16 +536,16 @@ export default function AuthComponent({ onLogin }: { onLogin: (role: 'admin' | '
                           type="checkbox"
                           checked={rememberMe}
                           onChange={(e) => setRememberMe(e.target.checked)}
-                          className="w-4 h-4 rounded text-[#028090] focus:ring-[#028090] border-zinc-300 accent-[#028090]"
+                          className="w-4 h-4 rounded text-[#163F48] focus:ring-[#163F48] border-[#D5CFC2] accent-[#163F48]"
                         />
-                        <span className="text-[13px] text-zinc-600 font-battambang">ចងចាំខ្ញុំ</span>
+                        <span className="text-[13px] text-slate-600 font-battambang">ចងចាំខ្ញុំ</span>
                       </label>
 
                       <a
                         href="https://t.me/sovansaro"
                         target="_blank"
                         rel="noopener noreferrer"
-                        className="text-[13px] text-[#028090] hover:underline font-battambang"
+                        className="text-[13px] text-[#163F48] hover:text-[#9A7B1C] hover:underline font-battambang"
                       >
                         ភ្លេចលេខសម្ងាត់?
                       </a>
@@ -554,7 +554,7 @@ export default function AuthComponent({ onLogin }: { onLogin: (role: 'admin' | '
                 ) : (
                   <>
                     <div>
-                      <label className="block text-[13.5px] font-medium text-zinc-700 mb-1.5 font-battambang">
+                      <label className="block text-[13.5px] font-medium text-[#12323A] mb-1.5 font-battambang">
                         ឈ្មោះខ្មែរ
                       </label>
                       <input
@@ -563,12 +563,12 @@ export default function AuthComponent({ onLogin }: { onLogin: (role: 'admin' | '
                         value={khmerName}
                         onChange={(e) => setKhmerName(e.target.value)}
                         placeholder="បញ្ចូលឈ្មោះខ្មែរ"
-                        className="w-full rounded-2xl border border-zinc-200 bg-white px-4 py-3.5 text-[15px] text-zinc-900 placeholder:text-zinc-400 focus:border-[#028090] focus:outline-none focus:ring-2 focus:ring-[#028090]/10 transition-all font-battambang"
+                        className="w-full rounded-2xl border border-[#EAE6DC] bg-white px-4 py-3.5 text-[15px] text-[#12323A] placeholder:text-slate-400 focus:border-[#163F48] focus:outline-none focus:ring-2 focus:ring-[#163F48]/15 transition-all font-battambang"
                       />
                     </div>
 
                     <div>
-                      <label className="block text-[13.5px] font-medium text-zinc-700 mb-1.5 font-battambang">
+                      <label className="block text-[13.5px] font-medium text-[#12323A] mb-1.5 font-battambang">
                         ឈ្មោះឡាតាំង (Latin Name)
                       </label>
                       <input
@@ -577,12 +577,12 @@ export default function AuthComponent({ onLogin }: { onLogin: (role: 'admin' | '
                         value={latinName}
                         onChange={(e) => setLatinName(e.target.value)}
                         placeholder="បញ្ចូលឈ្មោះឡាតាំង"
-                        className="w-full rounded-2xl border border-zinc-200 bg-white px-4 py-3.5 text-[15px] text-zinc-900 placeholder:text-zinc-400 focus:border-[#028090] focus:outline-none focus:ring-2 focus:ring-[#028090]/10 transition-all font-rajdhani"
+                        className="w-full rounded-2xl border border-[#EAE6DC] bg-white px-4 py-3.5 text-[15px] text-[#12323A] placeholder:text-slate-400 focus:border-[#163F48] focus:outline-none focus:ring-2 focus:ring-[#163F48]/15 transition-all font-rajdhani"
                       />
                     </div>
 
                     <div>
-                      <label className="block text-[13.5px] font-medium text-zinc-700 mb-1.5 font-battambang">
+                      <label className="block text-[13.5px] font-medium text-[#12323A] mb-1.5 font-battambang">
                         អ៊ីម៉ែល
                       </label>
                       <input
@@ -591,12 +591,12 @@ export default function AuthComponent({ onLogin }: { onLogin: (role: 'admin' | '
                         value={email}
                         onChange={(e) => setEmail(e.target.value)}
                         placeholder="បញ្ចូលអ៊ីម៉ែល"
-                        className="w-full rounded-2xl border border-zinc-200 bg-white px-4 py-3.5 text-[15px] text-zinc-900 placeholder:text-zinc-400 focus:border-[#028090] focus:outline-none focus:ring-2 focus:ring-[#028090]/10 transition-all font-rajdhani"
+                        className="w-full rounded-2xl border border-[#EAE6DC] bg-white px-4 py-3.5 text-[15px] text-[#12323A] placeholder:text-slate-400 focus:border-[#163F48] focus:outline-none focus:ring-2 focus:ring-[#163F48]/15 transition-all font-rajdhani"
                       />
                     </div>
 
                     <div>
-                      <label className="block text-[13.5px] font-medium text-zinc-700 mb-1.5 font-battambang">
+                      <label className="block text-[13.5px] font-medium text-[#12323A] mb-1.5 font-battambang">
                         ពាក្យសម្ងាត់
                       </label>
                       <div className="relative">
@@ -606,13 +606,13 @@ export default function AuthComponent({ onLogin }: { onLogin: (role: 'admin' | '
                           value={password}
                           onChange={(e) => setPassword(e.target.value)}
                           placeholder="បញ្ចូលពាក្យសម្ងាត់"
-                          className="w-full rounded-2xl border border-zinc-200 bg-white pl-4 pr-11 py-3.5 text-[15px] text-zinc-900 placeholder:text-zinc-400 focus:border-[#028090] focus:outline-none focus:ring-2 focus:ring-[#028090]/10 transition-all font-rajdhani"
+                          className="w-full rounded-2xl border border-[#EAE6DC] bg-white pl-4 pr-11 py-3.5 text-[15px] text-[#12323A] placeholder:text-slate-400 focus:border-[#163F48] focus:outline-none focus:ring-2 focus:ring-[#163F48]/15 transition-all font-rajdhani"
                         />
                         <button
                           type="button"
                           onClick={() => setShowPassword(!showPassword)}
                           aria-label={showPassword ? 'លាក់ពាក្យសម្ងាត់' : 'បង្ហាញពាក្យសម្ងាត់'}
-                          className="absolute right-3.5 top-1/2 -translate-y-1/2 text-zinc-400 hover:text-zinc-600 p-1"
+                          className="absolute right-3.5 top-1/2 -translate-y-1/2 text-slate-400 hover:text-[#163F48] p-1"
                         >
                           {showPassword ? <EyeOff className="w-5 h-5" /> : <Eye className="w-5 h-5" />}
                         </button>
@@ -624,7 +624,7 @@ export default function AuthComponent({ onLogin }: { onLogin: (role: 'admin' | '
                 <button
                   type="submit"
                   disabled={isLoading}
-                  className="w-full mt-2 py-4 px-6 rounded-2xl bg-[#028090] hover:bg-[#026b78] active:scale-[0.98] text-white font-battambang text-[15.5px] font-medium shadow-sm transition-all disabled:opacity-60 disabled:cursor-not-allowed flex items-center justify-center gap-2"
+                  className="w-full mt-2 py-4 px-6 rounded-2xl bg-[#163F48] hover:bg-[#12323A] active:scale-[0.98] text-white font-battambang text-[15.5px] font-medium shadow-sm transition-all disabled:opacity-60 disabled:cursor-not-allowed flex items-center justify-center gap-2"
                 >
                   {isLoading ? (
                     <span>កំពុងដំណើរការ...</span>
@@ -642,15 +642,15 @@ export default function AuthComponent({ onLogin }: { onLogin: (role: 'admin' | '
                   href="https://t.me/sovansaro" 
                   target="_blank" 
                   rel="noopener noreferrer"
-                  className="text-[13px] text-zinc-500 hover:text-[#028090] transition-colors inline-flex items-center justify-center gap-1.5 font-battambang"
+                  className="text-[13px] text-slate-500 hover:text-[#163F48] transition-colors inline-flex items-center justify-center gap-1.5 font-battambang"
                 >
                   <span>ជំនួយបច្ចេកទេស ៖</span>
-                  <span className="text-[#2AABEE] font-medium hover:underline">ទាក់ទងអ្នកគ្រប់គ្រងតាម Telegram</span>
+                  <span className="text-[#163F48] font-medium hover:underline">ទាក់ទងអ្នកគ្រប់គ្រងតាម Telegram</span>
                 </a>
               </div>
             </div>
 
-            <div className="pt-4 border-t border-zinc-100 text-center text-xs text-zinc-400 font-battambang leading-relaxed">
+            <div className="pt-4 border-t border-[#F0ECE2] text-center text-xs text-slate-400 font-battambang leading-relaxed">
               ប្រព័ន្ធគ្រប់គ្រងផ្ទៃក្នុង វត្តស្នាយដួច · សម្រាប់តែអ្នកទទួលសិទ្ធិប្រើប្រាស់
             </div>
           </div>

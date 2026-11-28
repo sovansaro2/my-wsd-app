@@ -123,7 +123,7 @@ export const OfflineOutboxModal: React.FC<OfflineOutboxModalProps> = ({
   const getCategoryIcon = (category: string) => {
     switch (category) {
       case 'financial_record':
-        return <CircleDollarSign className="w-5 h-5 text-teal-600 dark:text-teal-400 shrink-0" />;
+        return <CircleDollarSign className="w-5 h-5 text-[#163F48] dark:text-[#E2BD42] shrink-0" />;
       case 'seil_period':
         return <CalendarDays className="w-5 h-5 text-sky-600 dark:text-sky-400 shrink-0" />;
       case 'namelist':
@@ -139,11 +139,11 @@ export const OfflineOutboxModal: React.FC<OfflineOutboxModalProps> = ({
       className="fixed inset-0 z-50 flex items-center justify-center px-4 pt-[max(1rem,env(safe-area-inset-top))] pb-[max(1rem,env(safe-area-inset-bottom))] bg-black/50"
     >
       <div 
-        className="w-full max-w-lg bg-white dark:bg-slate-900 rounded-2xl shadow-2xl border border-gray-200 dark:border-slate-800 flex flex-col max-h-[calc(100dvh-env(safe-area-inset-top)-env(safe-area-inset-bottom)-2rem)] overflow-hidden"
+        className="w-full max-w-lg bg-white dark:bg-[#10252C] rounded-2xl shadow-2xl border border-[#EAE6DC] dark:border-teal-900/40 flex flex-col max-h-[calc(100dvh-env(safe-area-inset-top)-env(safe-area-inset-bottom)-2rem)] overflow-hidden"
         onClick={(e) => e.stopPropagation()}
       >
         {/* Modal Header */}
-        <div className="px-5 py-4 border-b border-gray-100 dark:border-slate-800 flex items-center justify-between">
+        <div className="px-5 py-4 border-b border-[#F0ECE2] dark:border-teal-900/40 flex items-center justify-between">
           <div className="flex items-center gap-2.5">
             <CloudOff className="w-5 h-5 text-amber-500" />
             <div>
@@ -185,7 +185,7 @@ export const OfflineOutboxModal: React.FC<OfflineOutboxModalProps> = ({
             items.map((item) => (
               <div
                 key={item.id}
-                className="p-3 border border-gray-100 dark:border-slate-800 rounded-xl transition-all duration-150 flex items-start justify-between gap-3 hover:border-gray-200 dark:hover:border-slate-700"
+                className="p-3 border border-[#F0ECE2] dark:border-teal-900/40 rounded-xl transition-all duration-150 flex items-start justify-between gap-3 hover:border-gray-200 dark:hover:border-slate-700"
               >
                 <div className="flex items-start gap-3 min-w-0 flex-1">
                   {getCategoryIcon(item.category)}
@@ -243,7 +243,7 @@ export const OfflineOutboxModal: React.FC<OfflineOutboxModalProps> = ({
         </div>
 
         {/* Modal Footer */}
-        <div className="px-5 py-3 border-t border-gray-100 dark:border-slate-800 flex items-center justify-between gap-3">
+        <div className="px-5 py-3 border-t border-[#F0ECE2] dark:border-teal-900/40 flex items-center justify-between gap-3">
           <div className="flex items-center gap-2">
             {items.length > 0 && (
               confirmClearAll ? (
@@ -292,7 +292,7 @@ export const OfflineOutboxModal: React.FC<OfflineOutboxModalProps> = ({
                 await loadItems();
               }}
               disabled={isSyncing || pendingCount === 0 || !online}
-              className="inline-flex items-center gap-1.5 px-4 py-1.5 text-xs font-medium text-white bg-[#028090] hover:bg-[#026c7a] disabled:opacity-50 disabled:cursor-not-allowed rounded-lg transition-colors font-battambang cursor-pointer shadow-sm"
+              className="inline-flex items-center gap-1.5 px-4 py-1.5 text-xs font-medium text-white bg-[#163F48] hover:bg-[#12323A] disabled:opacity-50 disabled:cursor-not-allowed rounded-lg transition-colors font-battambang cursor-pointer shadow-sm"
               title={!online ? (language === 'en' ? 'Connect to internet to sync' : 'សូមភ្ជាប់អ៊ីនធឺណិតដើម្បីបញ្ជូន') : undefined}
             >
               <RefreshCw className={`w-3.5 h-3.5 ${isSyncing ? 'animate-spin' : ''}`} />

@@ -446,6 +446,16 @@ export async function queueOfflineMutation(
         await setCache(cacheKey, updated);
       }
       synthesizedResponse = { id: periodId, ...body, _isOffline: true };
+    } else if (method === 'DELETE') {
+      const periodId = url.split('/').pop() || '';
+      description = 'លុបបញ្ជីចំណូល-ចំណាយ';
+
+      const cached = await getCache<any[]>(cacheKey);
+      if (Array.isArray(cached)) {
+        await setCache(cacheKey, cached.filter((p) => p.id !== periodId));
+      }
+      await setCache(`/api/financial-records?seil_id=${periodId}`, []);
+      synthesizedResponse = { id: periodId, deleted: true, _isOffline: true };
     }
   }
 

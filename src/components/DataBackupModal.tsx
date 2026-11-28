@@ -105,12 +105,12 @@ export default function DataBackupModal({ isOpen, onClose }: DataBackupModalProp
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-6 bg-slate-900/55 font-battambang">
       <div 
-        className="w-full max-w-lg bg-white dark:bg-slate-900 rounded-2xl border border-gray-200 dark:border-slate-800 shadow-2xl overflow-hidden flex flex-col"
+        className="w-full max-w-lg bg-white dark:bg-[#10252C] rounded-2xl border border-[#EAE6DC] dark:border-teal-900/40 shadow-2xl overflow-hidden flex flex-col"
         onClick={e => e.stopPropagation()}
       >
-        <div className="p-4 sm:p-5 border-b border-gray-100 dark:border-slate-800 flex items-center justify-between">
+        <div className="p-4 sm:p-5 border-b border-[#F0ECE2] dark:border-teal-900/40 flex items-center justify-between">
           <div className="flex items-center gap-2.5">
-            <Database className="w-5 h-5 text-[#028090] dark:text-teal-400 shrink-0" />
+            <Database className="w-5 h-5 text-[#163F48] dark:text-[#E2BD42] shrink-0" />
             <h3 className="text-base sm:text-lg font-semibold text-gray-900 dark:text-white">
               {language === 'en' ? 'System Data Backup' : 'ការបម្រុងទុកទិន្នន័យប្រព័ន្ធ'}
             </h3>
@@ -139,7 +139,7 @@ export default function DataBackupModal({ isOpen, onClose }: DataBackupModalProp
           )}
 
           <div className="space-y-3 pt-2">
-            <div className="p-4 rounded-xl border border-gray-200 dark:border-slate-800 hover:border-emerald-500 dark:hover:border-emerald-500 transition-colors flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+            <div className="p-4 rounded-xl border border-[#EAE6DC] dark:border-teal-900/40 hover:border-emerald-500 dark:hover:border-emerald-500 transition-colors flex flex-col sm:flex-row sm:items-center justify-between gap-3">
               <div className="flex items-start gap-3 min-w-0">
                 <FileSpreadsheet className="w-6 h-6 text-emerald-600 dark:text-emerald-400 shrink-0 mt-0.5" />
                 <div>
@@ -173,9 +173,9 @@ export default function DataBackupModal({ isOpen, onClose }: DataBackupModalProp
               </button>
             </div>
 
-            <div className="p-4 rounded-xl border border-gray-200 dark:border-slate-800 hover:border-blue-500 dark:hover:border-blue-500 transition-colors flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+            <div className="p-4 rounded-xl border border-[#EAE6DC] dark:border-teal-900/40 hover:border-blue-500 dark:hover:border-blue-500 transition-colors flex flex-col sm:flex-row sm:items-center justify-between gap-3">
               <div className="flex items-start gap-3 min-w-0">
-                <FileCode className="w-6 h-6 text-blue-600 dark:text-blue-400 shrink-0 mt-0.5" />
+                <FileCode className="w-6 h-6 text-[#163F48] dark:text-[#E2BD42] shrink-0 mt-0.5" />
                 <div>
                   <h4 className="text-sm sm:text-base font-semibold text-gray-900 dark:text-white">
                     {language === 'en' ? 'Raw Database Backup (.json)' : 'ទិន្នន័យដើម JSON'}
@@ -191,7 +191,7 @@ export default function DataBackupModal({ isOpen, onClose }: DataBackupModalProp
               <button
                 onClick={handleDownloadJson}
                 disabled={downloadingJson}
-                className="flex items-center justify-center gap-2 px-3.5 py-2 text-xs sm:text-sm font-medium text-white bg-blue-600 hover:bg-blue-700 active:scale-98 rounded-lg transition-all disabled:opacity-50 cursor-pointer shrink-0"
+                className="flex items-center justify-center gap-2 px-3.5 py-2 text-xs sm:text-sm font-medium text-white bg-[#163F48] hover:bg-[#12323A] active:scale-98 rounded-lg transition-all disabled:opacity-50 cursor-pointer shrink-0"
               >
                 {downloadingJson ? (
                   <>
@@ -207,9 +207,9 @@ export default function DataBackupModal({ isOpen, onClose }: DataBackupModalProp
               </button>
             </div>
 
-            <div className="p-3.5 rounded-xl border border-gray-200 dark:border-slate-800 hover:border-[#028090] dark:hover:border-teal-500 transition-colors flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+            <div className="p-3.5 rounded-xl border border-[#EAE6DC] dark:border-teal-900/40 hover:border-[#163F48] dark:hover:border-[#E2BD42]/60 transition-colors flex flex-col sm:flex-row sm:items-center justify-between gap-3">
               <div className="flex items-center gap-3 min-w-0">
-                <Upload className="w-5 h-5 text-[#028090] dark:text-teal-400 shrink-0" />
+                <Upload className="w-5 h-5 text-[#163F48] dark:text-[#E2BD42] shrink-0" />
                 <div className="min-w-0">
                   <h4 className="text-sm font-semibold text-gray-900 dark:text-white">
                     {language === 'en' ? 'Import Excel' : 'នាំចូលពី Excel'}
@@ -225,7 +225,7 @@ export default function DataBackupModal({ isOpen, onClose }: DataBackupModalProp
                   setOpenWithReset(false);
                   setShowExcelImport(true);
                 }}
-                className="flex items-center justify-center gap-2 px-3.5 py-2 text-xs sm:text-sm font-medium text-white bg-[#028090] hover:bg-[#005F73] active:scale-98 rounded-lg transition-all cursor-pointer shrink-0"
+                className="flex items-center justify-center gap-2 px-3.5 py-2 text-xs sm:text-sm font-medium text-white bg-[#163F48] hover:bg-[#12323A] active:scale-98 rounded-lg transition-all cursor-pointer shrink-0"
               >
                 <FileSpreadsheet className="w-4 h-4" />
                 <span>{language === 'en' ? 'Import' : 'នាំចូល'}</span>
@@ -259,7 +259,7 @@ export default function DataBackupModal({ isOpen, onClose }: DataBackupModalProp
           </div>
         </div>
 
-        <div className="p-4 border-t border-gray-100 dark:border-slate-800 flex justify-end">
+        <div className="p-4 border-t border-[#F0ECE2] dark:border-teal-900/40 flex justify-end">
           <button
             onClick={onClose}
             className="px-4 py-2 text-xs sm:text-sm font-medium text-gray-700 dark:text-slate-300 hover:text-gray-900 dark:hover:text-white cursor-pointer"

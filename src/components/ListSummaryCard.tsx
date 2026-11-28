@@ -111,10 +111,10 @@ export const ListSummaryCard: React.FC<ListSummaryCardProps> = ({
     >
       {/* Airy Section Header */}
       <div className="flex items-center justify-between px-1">
-        <h3 className="font-title text-xl sm:text-2xl text-[#12323A] dark:text-white">
+        <h3 className="font-title text-[15px] sm:text-lg text-[#12323A] dark:text-white">
           {isKm ? 'ទិដ្ឋភាពទូទៅនៃបញ្ជី' : 'Lists Overview'}
         </h3>
-        <span className="text-xs sm:text-sm text-[#6B7477] dark:text-slate-400">
+        <span className="text-[11px] sm:text-xs text-[#6B7477] dark:text-slate-400">
           {isKm ? 'សរុប ' : 'Total '}
           <strong className="font-rajdhani font-bold tabular-nums text-[#12323A] dark:text-[#E2BD42]">
             {formatNum(totalAll)}
@@ -124,31 +124,31 @@ export const ListSummaryCard: React.FC<ListSummaryCardProps> = ({
       </div>
 
       {/* Primary Sacred Deep Teal Summary Card */}
-      <div className="bg-[#163F48] dark:bg-[#0F2A31] rounded-[24px] p-5 sm:p-6 text-white border border-[#1E4F5A]/60 dark:border-teal-900/50 shadow-[0_6px_20px_rgba(18,50,58,0.1)]">
+      <div className="bg-[#163F48] dark:bg-[#0F2A31] rounded-[20px] sm:rounded-[24px] p-4 sm:p-6 text-white border border-[#1E4F5A]/60 dark:border-teal-900/50 shadow-[0_6px_20px_rgba(18,50,58,0.1)]">
         <div className="grid grid-cols-3 divide-x divide-white/15 text-center">
           <div className="px-2">
-            <div className="text-2xl sm:text-3xl font-bold text-white font-rajdhani tabular-nums leading-tight">
+            <div className="text-xl sm:text-2xl font-bold text-white font-rajdhani tabular-nums leading-tight">
               {formatNum(totalAll)}
             </div>
-            <div className="text-xs text-teal-100/75 mt-1">
+            <div className="text-[11px] sm:text-xs text-teal-100/75 mt-1">
               {isKm ? 'សរុបទាំងអស់' : 'Total Lists'}
             </div>
           </div>
 
           <div className="px-2">
-            <div className="text-2xl sm:text-3xl font-bold text-[#E2BD42] font-rajdhani tabular-nums leading-tight">
+            <div className="text-xl sm:text-2xl font-bold text-[#E2BD42] font-rajdhani tabular-nums leading-tight">
               {formatNum(totalOpen)}
             </div>
-            <div className="text-xs text-[#E2BD42]/90 mt-1">
+            <div className="text-[11px] sm:text-xs text-[#E2BD42]/90 mt-1">
               {isKm ? 'កំពុងបើក' : 'Active'}
             </div>
           </div>
 
           <div className="px-2">
-            <div className="text-2xl sm:text-3xl font-bold text-teal-100/85 font-rajdhani tabular-nums leading-tight">
+            <div className="text-xl sm:text-2xl font-bold text-teal-100/85 font-rajdhani tabular-nums leading-tight">
               {formatNum(totalClosed)}
             </div>
-            <div className="text-xs text-teal-100/70 mt-1">
+            <div className="text-[11px] sm:text-xs text-teal-100/70 mt-1">
               {isKm ? 'បានបិទ' : 'Closed'}
             </div>
           </div>
@@ -184,10 +184,10 @@ export const ListSummaryCard: React.FC<ListSummaryCardProps> = ({
                 <div className="flex items-start gap-3 min-w-0">
                   <div className="pt-0.5">{item.icon}</div>
                   <div className="min-w-0">
-                    <h4 className="font-title text-base sm:text-lg text-[#12323A] dark:text-white group-hover:text-[#1E5663] dark:group-hover:text-[#E2BD42] transition-colors leading-snug truncate">
+                    <h4 className="font-title text-[14px] sm:text-base text-[#12323A] dark:text-white group-hover:text-[#1E5663] dark:group-hover:text-[#E2BD42] transition-colors leading-snug truncate">
                       {item.title}
                     </h4>
-                    <p className="text-xs text-[#6B7477] dark:text-slate-400 mt-0.5 truncate">
+                    <p className="text-[11px] sm:text-xs text-[#6B7477] dark:text-slate-400 mt-0.5 truncate">
                       {item.subtitle}
                     </p>
                   </div>
@@ -200,10 +200,10 @@ export const ListSummaryCard: React.FC<ListSummaryCardProps> = ({
               <div className="space-y-2.5">
                 <div className="flex items-baseline justify-between gap-2">
                   <div className="flex items-baseline gap-1.5">
-                    <span className="text-2xl font-bold text-[#12323A] dark:text-white font-rajdhani tabular-nums leading-none">
+                    <span className="text-xl font-bold text-[#12323A] dark:text-white font-rajdhani tabular-nums leading-none">
                       {formatNum(item.total)}
                     </span>
-                    <span className="text-xs text-[#6B7477] dark:text-slate-400">
+                    <span className="text-[11px] sm:text-xs text-[#6B7477] dark:text-slate-400">
                       {isKm ? 'បញ្ជី' : 'lists'}
                     </span>
                   </div>

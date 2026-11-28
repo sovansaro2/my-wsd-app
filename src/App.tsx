@@ -644,7 +644,7 @@ export default function App() {
               {showDesktopMenu && (
                 <div
                   role="menu"
-                  className="absolute right-0 mt-2 w-60 bg-white dark:bg-slate-900 border border-gray-200 dark:border-slate-800 rounded-xl shadow-lg py-1.5 z-50 font-battambang"
+                  className="absolute right-0 mt-2 w-60 bg-white dark:bg-[#10252C] border border-[#EAE6DC] dark:border-teal-900/40 rounded-2xl shadow-lg py-1.5 z-50 font-battambang"
                 >
                   <button
                     type="button"
@@ -655,8 +655,8 @@ export default function App() {
                     }}
                     className={`w-full flex items-center gap-2.5 px-4 py-2.5 text-sm text-left transition-colors cursor-pointer ${
                       activeTab === 'account'
-                        ? 'text-[#028090] dark:text-teal-400 font-semibold'
-                        : 'text-gray-700 dark:text-slate-200 hover:bg-gray-50 dark:hover:bg-slate-800/60'
+                        ? 'text-[#163F48] dark:text-[#E2BD42] font-semibold'
+                        : 'text-[#12323A] dark:text-slate-200 hover:bg-[#F8F6F0] dark:hover:bg-teal-950/50'
                     }`}
                   >
                     <User className="w-4 h-4 shrink-0" />
@@ -672,8 +672,8 @@ export default function App() {
                     }}
                     className={`w-full flex items-center gap-2.5 px-4 py-2.5 text-sm text-left transition-colors cursor-pointer ${
                       activeTab === 'reports'
-                        ? 'text-[#028090] dark:text-teal-400 font-semibold'
-                        : 'text-gray-700 dark:text-slate-200 hover:bg-gray-50 dark:hover:bg-slate-800/60'
+                        ? 'text-[#163F48] dark:text-[#E2BD42] font-semibold'
+                        : 'text-[#12323A] dark:text-slate-200 hover:bg-[#F8F6F0] dark:hover:bg-teal-950/50'
                     }`}
                   >
                     <FileText className="w-4 h-4 shrink-0" />
@@ -689,8 +689,8 @@ export default function App() {
                     }}
                     className={`w-full flex items-center gap-2.5 px-4 py-2.5 text-sm text-left transition-colors cursor-pointer ${
                       activeTab === 'certificates'
-                        ? 'text-[#028090] dark:text-teal-400 font-semibold'
-                        : 'text-gray-700 dark:text-slate-200 hover:bg-gray-50 dark:hover:bg-slate-800/60'
+                        ? 'text-[#163F48] dark:text-[#E2BD42] font-semibold'
+                        : 'text-[#12323A] dark:text-slate-200 hover:bg-[#F8F6F0] dark:hover:bg-teal-950/50'
                     }`}
                   >
                     <Award className="w-4 h-4 shrink-0" />
@@ -707,8 +707,8 @@ export default function App() {
                       }}
                       className={`w-full flex items-center gap-2.5 px-4 py-2.5 text-sm text-left transition-colors cursor-pointer ${
                         activeTab === 'admin_panel' || activeTab === 'users'
-                          ? 'text-[#028090] dark:text-teal-400 font-semibold'
-                          : 'text-gray-700 dark:text-slate-200 hover:bg-gray-50 dark:hover:bg-slate-800/60'
+                          ? 'text-[#163F48] dark:text-[#E2BD42] font-semibold'
+                          : 'text-[#12323A] dark:text-slate-200 hover:bg-[#F8F6F0] dark:hover:bg-teal-950/50'
                       }`}
                     >
                       <ShieldCheck className="w-4 h-4 shrink-0" />
@@ -716,7 +716,7 @@ export default function App() {
                     </button>
                   )}
 
-                  <div className="my-1.5 border-t border-gray-100 dark:border-slate-800" />
+                  <div className="my-1.5 border-t border-[#F0ECE2] dark:border-teal-900/40" />
 
                   <button
                     type="button"
@@ -725,13 +725,13 @@ export default function App() {
                       toggleLanguage();
                       setShowDesktopMenu(false);
                     }}
-                    className="w-full flex items-center justify-between px-4 py-2 text-sm text-left text-gray-700 dark:text-slate-200 hover:bg-gray-50 dark:hover:bg-slate-800/60 transition-colors cursor-pointer"
+                    className="w-full flex items-center justify-between px-4 py-2 text-sm text-left text-[#12323A] dark:text-slate-200 hover:bg-[#F8F6F0] dark:hover:bg-teal-950/50 transition-colors cursor-pointer"
                   >
                     <span className="flex items-center gap-2.5">
                       <Globe className="w-4 h-4 shrink-0" />
                       <span>{t('profile_change_lang')}</span>
                     </span>
-                    <span className="text-xs font-rajdhani font-semibold text-[#028090] dark:text-teal-400">
+                    <span className="text-xs font-rajdhani font-semibold text-[#9A7B1C] dark:text-[#E2BD42]">
                       {language === 'km' ? 'KM' : 'EN'}
                     </span>
                   </button>
@@ -743,7 +743,7 @@ export default function App() {
                       toggleTheme();
                       setShowDesktopMenu(false);
                     }}
-                    className="w-full flex items-center justify-between px-4 py-2 text-sm text-left text-gray-700 dark:text-slate-200 hover:bg-gray-50 dark:hover:bg-slate-800/60 transition-colors cursor-pointer"
+                    className="w-full flex items-center justify-between px-4 py-2 text-sm text-left text-[#12323A] dark:text-slate-200 hover:bg-[#F8F6F0] dark:hover:bg-teal-950/50 transition-colors cursor-pointer"
                   >
                     <span className="flex items-center gap-2.5">
                       {theme === 'dark' ? <Sun className="w-4 h-4 shrink-0" /> : <Moon className="w-4 h-4 shrink-0" />}
@@ -751,7 +751,7 @@ export default function App() {
                     </span>
                   </button>
 
-                  <div className="my-1.5 border-t border-gray-100 dark:border-slate-800" />
+                  <div className="my-1.5 border-t border-[#F0ECE2] dark:border-teal-900/40" />
 
                   <button
                     type="button"
@@ -776,16 +776,16 @@ export default function App() {
         <div className="min-h-[4.25rem] py-2 pl-[max(1.15rem,env(safe-area-inset-left))] pr-[max(0.65rem,env(safe-area-inset-right))] flex items-center justify-between gap-2">
           <div className="min-w-0 flex-1">
             <div className="flex items-center gap-2 min-w-0">
-              <h1 className={`text-white select-none truncate leading-tight ${
+              <h1 className={`text-white select-none truncate leading-snug ${
                 language === 'en'
-                  ? 'font-rajdhani font-bold text-xl tracking-wide'
-                  : 'font-title font-normal text-[22px] tracking-normal'
+                  ? 'font-rajdhani font-bold text-lg tracking-wide'
+                  : 'font-title text-[16px] tracking-normal'
               }`}>
                 {mobileHeaderTitle}
               </h1>
               <NetworkStatusBadge className="text-[#E2BD42]" onClick={() => setShowOutboxModal(true)} />
             </div>
-            <p className="text-[11px] text-teal-100/75 font-battambang truncate mt-0.5">
+            <p className="text-[10.5px] text-teal-100/75 font-battambang truncate mt-0.5">
               {language === 'en' ? 'Wat Veary Bakaram · Wat Snay Duoc' : 'វត្តវារីបាការាម · វត្តស្នាយដួច'}
             </p>
           </div>
@@ -820,13 +820,13 @@ export default function App() {
               initial={{ opacity: 0, scale: 0.95, y: -20 }} 
               animate={{ opacity: 1, scale: 1, y: 0 }} 
               exit={{ opacity: 0, scale: 0.95, y: -20 }}
-              className="fixed left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 w-[92%] max-w-md max-h-[calc(100dvh-env(safe-area-inset-top)-env(safe-area-inset-bottom)-2rem)] bg-white dark:bg-slate-950 z-[70] shadow-2xl rounded-2xl flex flex-col overflow-hidden"
+              className="fixed left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 w-[92%] max-w-md max-h-[calc(100dvh-env(safe-area-inset-top)-env(safe-area-inset-bottom)-2rem)] bg-white dark:bg-[#10252C] border border-[#EAE6DC] dark:border-teal-900/40 z-[70] shadow-2xl rounded-[24px] flex flex-col overflow-hidden"
             >
-              <div className="flex items-center justify-between p-5 border-b border-gray-100 dark:border-white/5">
-                <h3 className="font-battambang text-lg text-gray-900 dark:text-white flex items-center gap-2">
+              <div className="flex items-center justify-between p-5 border-b border-[#F0ECE2] dark:border-teal-900/40">
+                <h3 className="font-title text-lg text-[#12323A] dark:text-white flex items-center gap-2">
                   ការជូនដំណឹង
                   {unreadCount > 0 && (
-                    <span className="text-red-500 text-xs font-bold font-rajdhani tabular-nums">
+                    <span className="text-rose-500 text-xs font-bold font-rajdhani tabular-nums">
                       ({unreadCount})
                     </span>
                   )}
@@ -835,7 +835,7 @@ export default function App() {
                   {notifications.length > 0 && (
                     <button 
                       onClick={handleClearAllNotifications}
-                      className="p-2 hover:bg-red-50 dark:hover:bg-red-900/30 text-gray-400 hover:text-red-500 rounded-full transition-colors flex items-center justify-center mr-1"
+                      className="p-2 hover:text-rose-500 text-[#7D878A] rounded-full transition-colors flex items-center justify-center mr-1 cursor-pointer"
                       title="លុបទាំងអស់"
                       aria-label="លុបទាំងអស់"
                     >
@@ -845,30 +845,30 @@ export default function App() {
                   <button 
                     onClick={() => setShowNotifications(false)}
                     aria-label="បិទ"
-                    className="p-2 hover:bg-gray-100 dark:hover:bg-slate-800 rounded-full text-gray-500 dark:text-gray-400 transition-colors"
+                    className="p-2 text-[#6B7477] hover:text-[#12323A] dark:text-slate-400 dark:hover:text-white transition-colors cursor-pointer"
                   >
                     <X className="w-5 h-5" />
                   </button>
                 </div>
               </div>
 
-              <div className="flex-1 overflow-y-auto bg-gray-50/50 dark:bg-slate-900/20">
-                <div className="divide-y divide-gray-100 dark:divide-white/5">
+              <div className="flex-1 overflow-y-auto bg-[#F8F6F0]/50 dark:bg-[#0B171B]/40">
+                <div className="divide-y divide-[#F0ECE2] dark:divide-teal-900/40">
                   {notifications.length > 0 ? (
                     notifications.map((notif: any) => (
                       <div 
                         key={notif.id}
                         onClick={() => handleNotificationClick(notif)}
-                        className="p-4 hover:bg-teal-50/60 dark:hover:bg-slate-800/50 transition-colors cursor-pointer bg-white dark:bg-transparent"
+                        className="p-4 hover:bg-[#F8F6F0] dark:hover:bg-teal-950/40 transition-colors cursor-pointer bg-white dark:bg-transparent"
                       >
                         <div className="flex items-start gap-3">
-                          <div className="p-2 text-[#028090] dark:text-teal-400 rounded-xl shrink-0 mt-0.5">
+                          <div className="p-1 text-[#163F48] dark:text-[#E2BD42] shrink-0 mt-0.5">
                             <Bell className="w-4 h-4" />
                           </div>
                           <div className="flex-1 min-w-0">
-                            <p className="text-[14px] text-gray-900 dark:text-white font-battambang leading-normal mb-1">{notif.title}</p>
-                            <p className="text-[13px] text-gray-600 dark:text-slate-400 font-battambang leading-relaxed">{notif.message}</p>
-                            <p className="text-[11px] text-gray-400 dark:text-slate-500 mt-2.5 flex items-center gap-1.5">
+                            <p className="text-[14px] text-[#12323A] dark:text-white font-battambang leading-normal mb-1">{notif.title}</p>
+                            <p className="text-[13px] text-[#5C6669] dark:text-slate-400 font-battambang leading-relaxed">{notif.message}</p>
+                            <p className="text-[11px] text-[#8A9497] dark:text-slate-500 mt-2.5 flex items-center gap-1.5">
                               <span>{new Date(notif.created_at).toLocaleDateString('km-KH')}</span>
                               <span>•</span>
                               <span>{new Date(notif.created_at).toLocaleTimeString('km-KH', {hour: '2-digit', minute:'2-digit'})}</span>
@@ -879,10 +879,8 @@ export default function App() {
                     ))
                   ) : (
                     <div className="py-12 px-4 text-center">
-                      <div className="w-16 h-16 bg-gray-100 dark:bg-slate-800 rounded-full flex items-center justify-center mb-4 mx-auto">
-                        <Bell className="w-8 h-8 text-gray-400 dark:text-slate-500" />
-                      </div>
-                      <p className="text-gray-500 dark:text-slate-400 text-[14px] font-battambang">មិនមានការជូនដំណឹងថ្មីទេ</p>
+                      <Bell className="w-8 h-8 text-[#B4BCBE] dark:text-slate-500 mx-auto mb-3" />
+                      <p className="text-[#6B7477] dark:text-slate-400 text-[14px] font-battambang">មិនមានការជូនដំណឹងថ្មីទេ</p>
                     </div>
                   )}
                 </div>
@@ -906,40 +904,34 @@ export default function App() {
               initial={{ opacity: 0, scale: 0.9, y: 20 }} 
               animate={{ opacity: 1, scale: 1, y: 0 }} 
               exit={{ opacity: 0, scale: 0.9, y: 20 }}
-              className="fixed left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 w-[90%] max-w-sm bg-white dark:bg-slate-900 z-[90] shadow-2xl rounded-3xl overflow-hidden flex flex-col"
+              className="fixed left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 w-[90%] max-w-sm bg-white dark:bg-[#10252C] border border-[#EAE6DC] dark:border-teal-900/40 z-[90] shadow-2xl rounded-[24px] overflow-hidden flex flex-col"
             >
-              <div className={`p-6 pb-5 border-b border-gray-100 dark:border-slate-800 flex items-center justify-between ${
-                selectedNotification.type === 'income' ? 'bg-emerald-50 dark:bg-emerald-900/20' : 
-                selectedNotification.type === 'expense' ? 'bg-rose-50 dark:bg-rose-900/20' : 
-                'bg-blue-50 dark:bg-blue-900/20'
-              }`}>
-                <div className="flex items-center gap-3">
-                  <div className={`p-2 rounded-xl ${
-                    selectedNotification.type === 'income' ? 'bg-emerald-100 text-emerald-600 dark:bg-emerald-500/20 dark:text-emerald-400' : 
-                    selectedNotification.type === 'expense' ? 'bg-rose-100 text-rose-600 dark:bg-rose-500/20 dark:text-rose-400' : 
-                    'bg-blue-100 text-blue-600 dark:bg-blue-500/20 dark:text-blue-400'
-                  }`}>
-                    <Bell className="w-5 h-5" />
-                  </div>
-                  <h3 className="font-battambang text-gray-900 dark:text-white text-lg">
+              <div className="p-6 pb-5 border-b border-[#F0ECE2] dark:border-teal-900/40 flex items-center justify-between">
+                <div className="flex items-center gap-2.5">
+                  <Bell className={`w-5 h-5 shrink-0 ${
+                    selectedNotification.type === 'income' ? 'text-emerald-600 dark:text-emerald-400' : 
+                    selectedNotification.type === 'expense' ? 'text-rose-600 dark:text-rose-400' : 
+                    'text-[#163F48] dark:text-[#E2BD42]'
+                  }`} />
+                  <h3 className="font-title text-[#12323A] dark:text-white text-lg">
                     {selectedNotification.title}
                   </h3>
                 </div>
                 <button 
                   onClick={() => setSelectedNotification(null)}
-                  className="p-2 hover:bg-black/5 dark:hover:bg-white/10 rounded-full text-gray-500 dark:text-gray-400 transition-colors"
+                  className="p-2 text-[#6B7477] hover:text-[#12323A] dark:text-slate-400 dark:hover:text-white transition-colors cursor-pointer"
                 >
                   <X className="w-5 h-5" />
                 </button>
               </div>
               
               <div className="p-6">
-                <p className="text-[15px] text-gray-700 dark:text-slate-300 font-battambang leading-relaxed mb-6">
+                <p className="text-[15px] text-[#4C5659] dark:text-slate-300 font-battambang leading-relaxed mb-6">
                   {selectedNotification.message}
                 </p>
                 
                 <div className="flex flex-col gap-2">
-                  <p className="text-xs text-gray-400 dark:text-slate-500 flex items-center gap-2">
+                  <p className="text-xs text-[#8A9497] dark:text-slate-500 flex items-center gap-2">
                     ពេលវេលា៖ {new Date(selectedNotification.created_at).toLocaleDateString('km-KH')} {new Date(selectedNotification.created_at).toLocaleTimeString('km-KH', {hour: '2-digit', minute:'2-digit'})}
                   </p>
                 </div>
@@ -947,7 +939,7 @@ export default function App() {
                 <div className="mt-8 flex gap-3">
                   <button
                     onClick={() => setSelectedNotification(null)}
-                    className="flex-1 py-3 px-4 rounded-xl text-gray-700 dark:text-gray-300 bg-gray-100 dark:bg-slate-800 hover:bg-gray-200 dark:hover:bg-slate-700 transition-colors"
+                    className="flex-1 py-3 px-4 rounded-xl text-[#5C6669] dark:text-slate-300 border border-[#EAE6DC] dark:border-teal-900/40 hover:bg-[#F8F6F0] dark:hover:bg-teal-950/40 transition-colors cursor-pointer"
                   >
                     បិទ
                   </button>
@@ -962,7 +954,7 @@ export default function App() {
                       setShowNotifications(false);
                       setSelectedNotification(null);
                     }}
-                    className="flex-1 py-3 px-4 rounded-xl text-white bg-[#028090] hover:bg-[#005F73] transition-colors shadow-lg shadow-[#028090]/25"
+                    className="flex-1 py-3 px-4 rounded-xl text-white bg-[#163F48] hover:bg-[#12323A] transition-colors shadow-sm cursor-pointer"
                   >
                     ទៅកាន់ទំព័រ
                   </button>
@@ -1073,12 +1065,12 @@ export default function App() {
                   onBack={() => setActiveTab('account')}
                 />
               ) : (
-                <div className="bg-white dark:bg-slate-900 rounded-2xl p-8 sm:p-12 text-center max-w-lg mx-auto shadow-sm border border-gray-100 dark:border-slate-800 my-8">
-                  <Shield className="w-12 h-12 text-amber-600 dark:text-amber-400 mx-auto mb-3.5" />
-                  <h3 className="font-title text-xl text-gray-900 dark:text-white mb-2">
+                <div className="bg-white dark:bg-[#10252C] rounded-[24px] p-8 sm:p-12 text-center max-w-lg mx-auto shadow-sm border border-[#EAE6DC] dark:border-teal-900/40 my-8">
+                  <Shield className="w-12 h-12 text-[#9A7B1C] dark:text-[#E2BD42] mx-auto mb-3.5" />
+                  <h3 className="font-title text-xl text-[#12323A] dark:text-white mb-2">
                     {language === 'en' ? 'Administrator Access Only' : 'សម្រាប់តែអ្នកគ្រប់គ្រង'}
                   </h3>
-                  <p className="text-gray-600 dark:text-slate-400 text-sm font-battambang mb-6 leading-relaxed">
+                  <p className="text-[#5C6669] dark:text-slate-400 text-sm font-battambang mb-6 leading-relaxed">
                     {language === 'en'
                       ? 'You do not have administrative permissions to view or manage this section. Please sign in with an administrator account.'
                       : 'គណនីនេះគ្មានសិទ្ធិអ្នកគ្រប់គ្រងទេ។ សូមចូលប្រើដោយគណនីអ្នកគ្រប់គ្រង។'}
@@ -1086,13 +1078,13 @@ export default function App() {
                   <div className="flex gap-3 justify-center">
                     <button
                       onClick={() => setActiveTab('home')}
-                      className="px-5 py-2.5 rounded-xl bg-gray-100 hover:bg-gray-200 dark:bg-slate-800 dark:hover:bg-slate-700 text-gray-700 dark:text-slate-300 font-battambang text-sm transition-colors"
+                      className="px-5 py-2.5 rounded-xl border border-[#EAE6DC] dark:border-teal-900/40 text-[#5C6669] dark:text-slate-300 hover:bg-[#F8F6F0] dark:hover:bg-teal-950/40 font-battambang text-sm transition-colors cursor-pointer"
                     >
                       {language === 'en' ? 'Back to Home' : 'ត្រឡប់ទៅទំព័រដើម'}
                     </button>
                     <button
                       onClick={() => setActiveTab('account')}
-                      className="px-5 py-2.5 rounded-xl bg-[#028090] hover:bg-[#005F73] text-white font-battambang text-sm transition-colors shadow-sm"
+                      className="px-5 py-2.5 rounded-xl bg-[#163F48] hover:bg-[#12323A] text-white font-battambang text-sm transition-colors shadow-sm cursor-pointer"
                     >
                       {language === 'en' ? 'Go to Account' : 'ទៅកាន់គណនី'}
                     </button>
@@ -1295,7 +1287,7 @@ export default function App() {
       />
 
       {syncToast && (
-        <div className="fixed bottom-[calc(4.75rem+env(safe-area-inset-bottom))] md:bottom-6 right-4 sm:right-6 z-50 flex items-center gap-2.5 px-4 py-2.5 rounded-xl bg-white dark:bg-slate-900 shadow-xl border border-gray-200 dark:border-slate-800 animate-slide-up text-xs font-battambang select-none">
+        <div className="fixed bottom-[calc(4.75rem+env(safe-area-inset-bottom))] md:bottom-6 right-4 sm:right-6 z-50 flex items-center gap-2.5 px-4 py-2.5 rounded-xl bg-white dark:bg-[#10252C] shadow-xl border border-[#EAE6DC] dark:border-teal-900/40 animate-slide-up text-xs font-battambang select-none">
           {syncToast.type === 'success' ? (
             <CheckCircle2 className="w-4 h-4 text-emerald-500 shrink-0" />
           ) : (

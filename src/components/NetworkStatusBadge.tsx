@@ -127,7 +127,7 @@ export const NetworkStatusBadge: React.FC<NetworkStatusBadgeProps> = ({
   return (
     <div 
       onClick={onClick}
-      className={`inline-flex items-center gap-1.5 text-xs text-teal-600 dark:text-teal-400 font-battambang select-none ${onClick ? 'cursor-pointer' : ''} ${className}`}
+      className={`inline-flex items-center gap-1.5 text-xs text-[#163F48] dark:text-[#E2BD42] font-battambang select-none ${onClick ? 'cursor-pointer' : ''} ${className}`}
       title={language === 'en' ? 'Connected Online' : 'ភ្ជាប់អ៊ីនធឺណិត'}
     >
       <span className="h-2 w-2 rounded-full bg-emerald-500"></span>

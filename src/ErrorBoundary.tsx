@@ -57,12 +57,12 @@ export class ErrorBoundary extends Component<Props, State> {
     if (this.state.error) {
       const chunkError = isModuleFetchError(this.state.error);
       return (
-        <div className="min-h-screen flex items-center justify-center p-6 bg-slate-50 dark:bg-slate-950 text-slate-900 dark:text-slate-100">
-          <div className="w-full max-w-md rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-6 shadow-sm space-y-4 text-center">
+        <div className="min-h-screen flex items-center justify-center p-6 bg-[#F8F6F0] dark:bg-[#0B171B] text-[#12323A] dark:text-slate-100">
+          <div className="w-full max-w-md rounded-2xl border border-[#EAE6DC] dark:border-teal-900/40 bg-white dark:bg-[#10252C] p-6 shadow-sm space-y-4 text-center">
             <div className="flex justify-center">
-              <AlertTriangle className="w-10 h-10 text-amber-500" />
+              <AlertTriangle className="w-10 h-10 text-[#9A7B1C] dark:text-[#E2BD42]" />
             </div>
-            <h1 className="font-title text-xl text-slate-900 dark:text-white">
+            <h1 className="font-title text-xl text-[#12323A] dark:text-white">
               {chunkError ? 'ត្រូវការផ្ទុកទំព័រឡើងវិញ' : 'មានបញ្ហាបច្ចេកទេសបណ្តោះអាសន្ន'}
             </h1>
             <p className="text-sm text-slate-600 dark:text-slate-300 leading-relaxed">
@@ -74,14 +74,14 @@ export class ErrorBoundary extends Component<Props, State> {
               <button
                 type="button"
                 onClick={this.handleRetry}
-                className="px-4 py-2 rounded-xl border border-slate-300 dark:border-slate-700 text-sm font-medium text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors cursor-pointer"
+                className="px-4 py-2 rounded-xl border border-[#EAE6DC] dark:border-teal-900/40 text-sm font-medium text-[#12323A] dark:text-slate-200 hover:bg-[#F8F6F0] dark:hover:bg-[#163F48]/40 transition-colors cursor-pointer"
               >
                 សាកល្បងម្តងទៀត
               </button>
               <button
                 type="button"
                 onClick={this.handleReload}
-                className="inline-flex items-center gap-2 px-4 py-2 rounded-xl bg-teal-600 hover:bg-teal-700 text-white text-sm font-medium transition-colors cursor-pointer"
+                className="inline-flex items-center gap-2 px-4 py-2 rounded-xl bg-[#163F48] hover:bg-[#12323A] text-white text-sm font-medium transition-colors cursor-pointer"
               >
                 <RefreshCw className="w-4 h-4" />
                 <span>ផ្ទុកឡើងវិញ</span>

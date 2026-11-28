@@ -534,7 +534,7 @@ export default function BuddhistCalendar({ onBack, onYearChange, userRole }: Bud
                       {hasEvents && (
                         <span
                           className={`w-1.5 h-1.5 rounded-full ${
-                            isSelected ? 'bg-white' : 'bg-[#163F48] dark:bg-teal-400'
+                            isSelected ? 'bg-white' : 'bg-[#163F48] dark:bg-[#E2BD42]'
                           }`}
                         />
                       )}

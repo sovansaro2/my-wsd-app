@@ -47,11 +47,11 @@ export default function PinPad({ title, subtitle, error, onComplete, onCancel, o
   return (
     <div className="flex flex-col items-center justify-center w-full max-w-sm mx-auto relative">
       <div className="text-center mb-8 relative w-full flex flex-col items-center">
-        <h2 className="text-2xl  text-gray-900 dark:text-white mb-2 font-battambang">{title}</h2>
+        <h2 className="text-2xl text-[#12323A] dark:text-white mb-2 font-battambang">{title}</h2>
         {onForgotPin && (
           <button 
             onClick={onForgotPin}
-            className="absolute top-4 right-4 text-sm font-medium text-indigo-600 dark:text-indigo-400 hover:underline font-battambang"
+            className="absolute top-4 right-4 text-sm font-medium text-[#163F48] dark:text-[#E2BD42] hover:underline font-battambang"
           >
             {language === 'km' ? 'ភ្លេច PIN?' : 'Forgot PIN?'}
           </button>
@@ -69,8 +69,8 @@ export default function PinPad({ title, subtitle, error, onComplete, onCancel, o
             key={index}
             className={`w-4 h-4 rounded-full border-2 transition-all duration-200 ${
               index < pin.length 
-                ? 'bg-[#028090] border-[#028090] scale-110' 
-                : 'border-gray-300 dark:border-slate-600 bg-transparent'
+                ? 'bg-[#163F48] border-[#163F48] dark:bg-[#E2BD42] dark:border-[#E2BD42] scale-110' 
+                : 'border-[#D5CFC2] dark:border-teal-800 bg-transparent'
             }`}
           />
         ))}
@@ -86,7 +86,7 @@ export default function PinPad({ title, subtitle, error, onComplete, onCancel, o
             key={num}
             onClick={() => handleKeyPress(num.toString())}
             disabled={isLoading}
-            className="w-16 h-16 rounded-full flex items-center justify-center text-3xl font-medium text-gray-900 dark:text-white bg-gray-50 dark:bg-slate-800 hover:bg-gray-200 dark:hover:bg-slate-700 active:bg-gray-300 dark:active:bg-slate-600 transition-colors mx-auto"
+            className="w-16 h-16 rounded-full flex items-center justify-center text-3xl font-medium text-[#12323A] dark:text-white bg-[#F8F6F0] dark:bg-[#0B171B] hover:bg-[#EAE6DC] dark:hover:bg-[#163F48]/60 active:bg-[#DDD7C9] dark:active:bg-[#163F48] transition-colors mx-auto"
           >
             {num}
           </button>
@@ -96,7 +96,7 @@ export default function PinPad({ title, subtitle, error, onComplete, onCancel, o
           <button
             onClick={onCancel}
             disabled={isLoading}
-            className="w-16 h-16 rounded-full flex items-center justify-center text-sm font-medium text-gray-500 dark:text-slate-400 hover:text-gray-900 dark:hover:text-white transition-colors mx-auto font-battambang"
+            className="w-16 h-16 rounded-full flex items-center justify-center text-sm font-medium text-gray-500 dark:text-slate-400 hover:text-[#12323A] dark:hover:text-white transition-colors mx-auto font-battambang"
           >
             {language === 'km' ? 'បោះបង់' : 'Cancel'}
           </button>
@@ -107,7 +107,7 @@ export default function PinPad({ title, subtitle, error, onComplete, onCancel, o
         <button
           onClick={() => handleKeyPress('0')}
           disabled={isLoading}
-          className="w-16 h-16 rounded-full flex items-center justify-center text-3xl font-medium text-gray-900 dark:text-white bg-gray-50 dark:bg-slate-800 hover:bg-gray-200 dark:hover:bg-slate-700 active:bg-gray-300 dark:active:bg-slate-600 transition-colors mx-auto"
+          className="w-16 h-16 rounded-full flex items-center justify-center text-3xl font-medium text-[#12323A] dark:text-white bg-[#F8F6F0] dark:bg-[#0B171B] hover:bg-[#EAE6DC] dark:hover:bg-[#163F48]/60 active:bg-[#DDD7C9] dark:active:bg-[#163F48] transition-colors mx-auto"
         >
           0
         </button>
@@ -115,7 +115,7 @@ export default function PinPad({ title, subtitle, error, onComplete, onCancel, o
         <button
           onClick={() => handleKeyPress('backspace')}
           disabled={isLoading || pin.length === 0}
-          className="w-16 h-16 rounded-full flex items-center justify-center text-gray-500 dark:text-slate-400 hover:text-gray-900 dark:hover:text-white active:bg-gray-200 dark:active:bg-slate-700 transition-colors mx-auto"
+          className="w-16 h-16 rounded-full flex items-center justify-center text-gray-500 dark:text-slate-400 hover:text-[#12323A] dark:hover:text-white active:bg-[#EAE6DC] dark:active:bg-[#163F48]/60 transition-colors mx-auto"
         >
           <Delete className="w-8 h-8" />
         </button>

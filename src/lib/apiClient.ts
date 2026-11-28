@@ -217,6 +217,7 @@ export const api = {
   deleteFinancialRecord: (id: string) => apiFetch(`/api/financial-records/${id}`, { method: 'DELETE' }),
   updateFinancialRecord: (id: string, data: any) => apiFetch(`/api/financial-records/${id}`, { method: 'PUT', body: JSON.stringify(data) }),
   updateSeilPeriod: (id: string, data: any) => apiFetch(`/api/seil-periods/${id}`, { method: 'PUT', body: JSON.stringify(data) }),
+  deleteSeilPeriod: (id: string) => apiFetch(`/api/seil-periods/${id}`, { method: 'DELETE' }),
 
   get100kDonors: () => apiFetch('/api/name-lists/donors-100k'),
   getTopBenefactors: () => apiFetch('/api/name-lists/top-benefactors'),

@@ -88,7 +88,8 @@ export default defineConfig({
         'logo.png', 
         'Sign.png',
         'push-sw.js',
-        'fonts/KhmerOS_muollight.ttf'
+        'fonts/KhmerOS_muollight.ttf',
+        'fonts/Tacteing.ttf'
       ],
       workbox: {
         importScripts: ['/push-sw.js'],
@@ -99,9 +100,9 @@ export default defineConfig({
         runtimeCaching: [
           {
             urlPattern: /^https:\/\/fonts\.googleapis\.com\/.*/i,
-            handler: 'CacheFirst',
+            handler: 'StaleWhileRevalidate',
             options: {
-              cacheName: 'google-fonts-cache',
+              cacheName: 'google-fonts-stylesheets-v2',
               expiration: {
                 maxEntries: 15,
                 maxAgeSeconds: 60 * 60 * 24 * 365, // 1 year
@@ -115,7 +116,7 @@ export default defineConfig({
             urlPattern: /^https:\/\/fonts\.gstatic\.com\/.*/i,
             handler: 'CacheFirst',
             options: {
-              cacheName: 'gstatic-fonts-cache',
+              cacheName: 'gstatic-fonts-v2',
               expiration: {
                 maxEntries: 30,
                 maxAgeSeconds: 60 * 60 * 24 * 365, // 1 year
@@ -147,8 +148,8 @@ export default defineConfig({
         name: 'វត្តស្នាយដួច',
         short_name: 'វត្តស្នាយដួច',
         description: 'កម្មវិធីគ្រប់គ្រងទិន្នន័យវត្តស្នាយដួច',
-        theme_color: '#028090',
-        background_color: '#ffffff',
+        theme_color: '#12323A',
+        background_color: '#F8F6F0',
         display: 'standalone',
         start_url: '/',
         scope: '/',

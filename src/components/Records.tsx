@@ -70,13 +70,13 @@ const PeriodCard = React.memo(function PeriodCard({
   return (
     <div 
       onClick={() => onClick(period)}
-      style={{ contentVisibility: 'auto', containIntrinsicSize: '0 190px' }}
-      className="relative flex flex-col items-center justify-between p-4 sm:p-5 bg-white dark:bg-slate-900 rounded-2xl border border-gray-200/80 dark:border-slate-800 hover:border-sky-300 dark:hover:border-sky-700/60 hover:shadow-md transition-all duration-200 cursor-pointer group text-center overflow-hidden"
+      style={{ contentVisibility: 'auto', containIntrinsicSize: '0 140px' }}
+      className="relative flex flex-col items-center justify-between p-2.5 sm:p-4 bg-white dark:bg-[#10252C] rounded-xl sm:rounded-2xl border border-[#EAE6DC] dark:border-teal-900/40 hover:border-[#163F48]/45 dark:hover:border-[#E2BD42]/50 hover:shadow-sm transition-all duration-200 active:scale-95 cursor-pointer group text-center overflow-hidden"
     >
       {!isAdmin && (
-        <div className="absolute inset-0 z-20 bg-slate-900/45 dark:bg-black/60 flex flex-col items-center justify-center pointer-events-none transition-all">
-          <div className="w-10 h-10 sm:w-11 sm:h-11 rounded-full bg-black/35 flex items-center justify-center border border-white/35">
-            <Lock className="w-5 h-5 sm:w-6 sm:h-6 text-white drop-shadow-md" />
+        <div className="absolute inset-0 z-20 bg-[#0B171B]/50 dark:bg-black/60 flex flex-col items-center justify-center pointer-events-none transition-all">
+          <div className="w-8 h-8 sm:w-10 sm:h-10 rounded-full bg-black/35 flex items-center justify-center border border-white/35">
+            <Lock className="w-4 h-4 sm:w-5 sm:h-5 text-white drop-shadow-md" />
           </div>
         </div>
       )}
@@ -87,27 +87,27 @@ const PeriodCard = React.memo(function PeriodCard({
             e.stopPropagation();
             onEdit(period, e);
           }}
-          className="absolute top-2.5 right-2.5 p-1.5 text-gray-400 hover:text-[#028090] rounded-lg transition-colors z-10 cursor-pointer"
-          title="កែប្រែ"
+          className="absolute top-1.5 right-1.5 sm:top-2.5 sm:right-2.5 p-1 sm:p-1.5 text-[#7A8F94] hover:text-[#163F48] dark:text-slate-400 dark:hover:text-[#E2BD42] rounded-lg transition-colors z-10 cursor-pointer"
+          title="កែប្រែ ឬលុប"
         >
-          <Pencil className="w-3.5 h-3.5" />
+          <Pencil className="w-3 h-3 sm:w-3.5 sm:h-3.5" />
         </button>
       )}
 
       <div className="pt-2 pb-1 sm:pt-3 sm:pb-2 flex items-center justify-center">
         <IOSFolder 
-          className="w-20 h-16 sm:w-24 sm:h-20 transition-transform duration-300 group-hover:scale-105" 
-          variant="blue" 
+          className="w-12 h-10 sm:w-20 sm:h-16 transition-transform duration-300 group-hover:scale-105" 
+          variant="teal" 
         />
       </div>
 
-      <div className="w-full mt-2 flex flex-col items-center min-w-0">
-        <h4 className="w-full font-normal text-gray-900 dark:text-white text-sm sm:text-[15px] leading-snug group-hover:text-sky-600 dark:group-hover:text-sky-400 transition-colors font-battambang text-center truncate whitespace-nowrap" title={period.name}>
+      <div className="w-full mt-1.5 sm:mt-2 flex flex-col items-center min-w-0">
+        <h4 className="w-full font-normal text-[#12323A] dark:text-slate-100 text-[11.5px] sm:text-sm leading-snug group-hover:text-[#163F48] dark:group-hover:text-[#E2BD42] transition-colors font-battambang text-center truncate whitespace-nowrap" title={period.name}>
           {period.name}
         </h4>
         {period.date_range_text && (
-          <div className="w-full flex items-center justify-center gap-1 text-[11px] sm:text-xs text-gray-500 dark:text-slate-400 mt-1.5 min-w-0">
-            <CalendarDays className="w-3 h-3 text-gray-400 dark:text-slate-500 shrink-0" />
+          <div className="w-full flex items-center justify-center gap-1 text-[10px] sm:text-xs text-[#6B7F84] dark:text-slate-400 mt-1 min-w-0">
+            <CalendarDays className="w-2.5 h-2.5 sm:w-3 sm:h-3 text-[#8FA2A6] dark:text-slate-500 shrink-0 hidden sm:block" />
             <span className="font-battambang truncate whitespace-nowrap">{period.date_range_text}</span>
           </div>
         )}
@@ -151,6 +151,8 @@ export default function Records({ userRole, onAddRecord }: RecordsProps = {}) {
   const [seilPreviousBalance, setSeilPreviousBalance] = useState('');
   const [editingSeil, setEditingSeil] = useState<SeilPeriod | null>(null);
   const [isSavingSeil, setIsSavingSeil] = useState(false);
+  const [confirmingSeilDeleteId, setConfirmingSeilDeleteId] = useState<string | null>(null);
+  const [seilErrorMessage, setSeilErrorMessage] = useState('');
 
   const [isAddModalOpen, setIsAddModalOpen] = useState(false);
   
@@ -307,7 +309,7 @@ export default function Records({ userRole, onAddRecord }: RecordsProps = {}) {
         
       
       
-      if (data && data.length > 0) {
+      if (Array.isArray(data)) {
         setPeriods(data);
       }
     } catch (e) {
@@ -407,6 +409,8 @@ export default function Records({ userRole, onAddRecord }: RecordsProps = {}) {
     setSeilName(seil.name);
     setSeilDateRange(seil.date_range_text || '');
     setSeilPreviousBalance(seil.previous_balance ? seil.previous_balance.toString() : '');
+    setConfirmingSeilDeleteId(null);
+    setSeilErrorMessage('');
     setIsEditSeilModalOpen(true);
   }, []);
 
@@ -430,6 +434,7 @@ export default function Records({ userRole, onAddRecord }: RecordsProps = {}) {
     e.preventDefault();
     if (!editingSeil || !seilName) return;
     setIsSavingSeil(true);
+    setSeilErrorMessage('');
     try {
       const data = await api.updateSeilPeriod(editingSeil.id, { 
         name: seilName, 
@@ -437,12 +442,40 @@ export default function Records({ userRole, onAddRecord }: RecordsProps = {}) {
         previous_balance: parseFloat(seilPreviousBalance || '0') 
       });
       setIsEditSeilModalOpen(false);
+      setConfirmingSeilDeleteId(null);
       await fetchPeriods();
       if (data && selectedPeriod?.id === editingSeil.id) {
          setSelectedPeriod(data);
       }
-    } catch (err) {
+    } catch (err: any) {
       console.error('Error updating seil:', err);
+      setSeilErrorMessage(err?.message || 'មានបញ្ហាក្នុងការកែប្រែបញ្ជី');
+    } finally {
+      setIsSavingSeil(false);
+    }
+  };
+
+  const handleDeleteSeil = async () => {
+    if (!editingSeil) return;
+    if (confirmingSeilDeleteId !== editingSeil.id) {
+      setConfirmingSeilDeleteId(editingSeil.id);
+      return;
+    }
+
+    setIsSavingSeil(true);
+    setSeilErrorMessage('');
+    try {
+      await api.deleteSeilPeriod(editingSeil.id);
+      setPeriods(prev => prev.filter(p => p.id !== editingSeil.id));
+      if (selectedPeriod?.id === editingSeil.id) {
+        setSelectedPeriod(null);
+      }
+      setIsEditSeilModalOpen(false);
+      setConfirmingSeilDeleteId(null);
+      await fetchPeriods();
+    } catch (err: any) {
+      console.error('Error deleting seil period:', err);
+      setSeilErrorMessage(err?.message || 'មានបញ្ហាក្នុងការលុបបញ្ជី');
     } finally {
       setIsSavingSeil(false);
     }
@@ -607,24 +640,24 @@ export default function Records({ userRole, onAddRecord }: RecordsProps = {}) {
   };
 
   if (isLoading) {
-    return <LoadingScreen className="h-full bg-[#FAFAFA] dark:bg-slate-950 transition-colors duration-200" />;
+    return <LoadingScreen className="h-full bg-[#F8F6F0] dark:bg-[#0B171B] transition-colors duration-200" />;
   }
 
   if (!selectedPeriod || userRole !== 'admin') {
     return (
       <>
-      <div className="flex flex-col md:bg-transparent bg-slate-50 dark:bg-slate-950 transition-colors duration-200 pb-24 md:pb-4 font-battambang relative">
-        <div className="bg-white dark:bg-slate-900 md:rounded-2xl md:border md:border-gray-200/80 dark:md:border-slate-800 px-4 sm:px-6 pt-4 pb-4 border-b border-gray-100 dark:border-slate-800 z-10 sticky top-0 md:static md:mb-6">
-          <div className="w-full flex items-center justify-between gap-4">
+      <div className="flex flex-col md:bg-transparent bg-[#F8F6F0] dark:bg-[#0B171B] transition-colors duration-200 pb-24 md:pb-4 font-battambang relative">
+        <div className="bg-[#F8F6F0]/95 dark:bg-[#0B171B]/95 backdrop-blur-sm md:bg-white md:dark:bg-[#10252C] md:rounded-2xl md:border md:border-[#EAE6DC] dark:md:border-teal-900/40 px-4 sm:px-6 pt-4 pb-3.5 border-b border-[#EAE6DC] dark:border-teal-900/40 z-10 sticky top-0 md:static md:mb-6">
+          <div className="w-full flex items-center justify-between gap-3">
             <div>
-              <h1 className="text-xl sm:text-2xl font-title text-gray-900 dark:text-white">{t('records_title')}</h1>
-              <p className="text-xs sm:text-sm text-gray-500 dark:text-slate-400 mt-0.5">{t('records_total_periods', { count: periods.length })}</p>
+              <h1 className="text-base sm:text-xl font-title text-[#12323A] dark:text-white">{t('records_title')}</h1>
+              <p className="text-[11px] sm:text-xs text-[#5C7378] dark:text-slate-400 mt-0.5">{t('records_total_periods', { count: periods.length })}</p>
             </div>
             {userRole === 'admin' && (
               <div className="flex items-center gap-2 shrink-0">
                 <button
                   onClick={() => setShowExcelImport(true)}
-                  className="inline-flex items-center gap-1.5 px-3 py-2 text-xs sm:text-sm font-medium text-emerald-700 dark:text-emerald-400 border border-emerald-200 dark:border-emerald-800/60 hover:border-emerald-500 rounded-xl transition-colors cursor-pointer whitespace-nowrap"
+                  className="inline-flex items-center gap-1.5 px-3 py-2 text-xs sm:text-sm font-medium text-[#163F48] dark:text-[#E2BD42] bg-white dark:bg-[#10252C] border border-[#EAE6DC] dark:border-teal-900/50 hover:border-[#163F48] dark:hover:border-[#E2BD42] rounded-xl transition-colors cursor-pointer whitespace-nowrap"
                   title={language === 'en' ? 'Import from Excel (.xlsb / .xlsx / .xls / .csv)' : 'នាំចូលទិន្នន័យពី Excel (.xlsb / .xlsx / .xls)'}
                 >
                   <FileSpreadsheet className="w-4 h-4" />
@@ -632,7 +665,7 @@ export default function Records({ userRole, onAddRecord }: RecordsProps = {}) {
                 </button>
                 <button 
                   onClick={openAddSeilModal}
-                  className="flex items-center gap-1.5 px-3.5 py-2 bg-[#028090] hover:bg-[#005F73] text-white text-xs sm:text-sm font-medium rounded-xl transition-colors shadow-sm cursor-pointer whitespace-nowrap shrink-0"
+                  className="flex items-center gap-1.5 px-3.5 py-2 bg-[#163F48] hover:bg-[#12323A] text-white text-xs sm:text-sm font-medium rounded-xl transition-colors shadow-sm cursor-pointer whitespace-nowrap shrink-0"
                 >
                   <Plus className="w-4 h-4" />
                   <span>{t('records_btn_add_new')}</span>
@@ -642,9 +675,9 @@ export default function Records({ userRole, onAddRecord }: RecordsProps = {}) {
           </div>
         </div>
 
-        <div className="flex-1 md:overflow-visible overflow-y-auto px-4 md:px-0 py-4 md:py-0">
+        <div className="flex-1 md:overflow-visible overflow-y-auto px-3 sm:px-4 md:px-0 py-4 md:py-0">
           <div className="w-full">
-            <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5 gap-3 sm:gap-4 lg:gap-5">
+            <div className="grid grid-cols-3 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 gap-2.5 sm:gap-4">
               {periods.map(period => (
                 <PeriodCard
                   key={period.id}
@@ -656,7 +689,7 @@ export default function Records({ userRole, onAddRecord }: RecordsProps = {}) {
               ))}
 
               {periods.length === 0 && (
-                <div className="col-span-full py-16 text-center text-gray-400 dark:text-slate-500 text-sm">
+                <div className="col-span-full py-16 text-center text-[#7A8F94] dark:text-slate-500 text-sm">
                   មិនទាន់មានទិន្នន័យនៅឡើយទេ
                 </div>
               )}
@@ -679,52 +712,52 @@ export default function Records({ userRole, onAddRecord }: RecordsProps = {}) {
                 initial={{ opacity: 0, scale: 0.95, y: 10 }}
                 animate={{ opacity: 1, scale: 1, y: 0 }}
                 exit={{ opacity: 0, scale: 0.95, y: 10 }}
-                className="bg-white dark:bg-slate-900 w-full max-w-md rounded-2xl sm:rounded-3xl shadow-xl overflow-hidden pointer-events-auto"
+                className="bg-white dark:bg-[#10252C] w-full max-w-md rounded-2xl sm:rounded-3xl shadow-xl overflow-hidden pointer-events-auto border border-[#EAE6DC] dark:border-teal-900/40"
               >
-                <div className="flex items-center justify-between p-4 sm:p-5 border-b border-gray-100 dark:border-slate-800">
-                  <h3 className="text-lg  text-gray-900 dark:text-white">បន្ថែមបញ្ជីចំណូល-ចំណាយថ្មី</h3>
+                <div className="flex items-center justify-between p-4 sm:p-5 border-b border-[#EAE6DC] dark:border-teal-900/40">
+                  <h3 className="text-lg text-[#12323A] dark:text-white">បន្ថែមបញ្ជីចំណូល-ចំណាយថ្មី</h3>
                   <button
                     onClick={() => setIsSeilModalOpen(false)}
-                    className="p-2 text-gray-400 hover:text-gray-600 dark:hover:text-gray-300 hover:bg-gray-100 dark:hover:bg-slate-800 rounded-full transition-colors"
+                    className="p-2 text-[#7A8F94] hover:text-[#12323A] dark:hover:text-white rounded-full transition-colors cursor-pointer"
                   >
                     <X className="w-5 h-5" />
                   </button>
                 </div>
                 <form onSubmit={saveSeil} className="p-4 sm:p-5 space-y-4">
                   <div>
-                    <label className="block text-[13px] font-medium text-gray-700 dark:text-slate-300 mb-1">
-                      ឈ្មោះបញ្ជី (ឧ. សីលទី១, បុណ្យផ្កា...) <span className="text-red-500">*</span>
+                    <label className="block text-[13px] font-medium text-[#3B555C] dark:text-slate-300 mb-1">
+                      ឈ្មោះបញ្ជី (ឧ. សីលទី១, បុណ្យផ្កា...) <span className="text-rose-500">*</span>
                     </label>
                     <input
                       type="text"
                       required
                       value={seilName}
                       onChange={(e) => setSeilName(e.target.value)}
-                      className="w-full bg-gray-50 dark:bg-slate-800/50 border border-gray-200 dark:border-slate-700 text-gray-900 dark:text-white rounded-xl px-4 py-3 focus:outline-none focus:ring-2 focus:ring-[#028090]/20 focus:border-[#028090] transition-all text-sm"
+                      className="w-full bg-[#F8F6F0] dark:bg-[#0B171B]/60 border border-[#EAE6DC] dark:border-teal-900/50 text-[#12323A] dark:text-white rounded-xl px-4 py-3 focus:outline-none focus:ring-2 focus:ring-[#163F48]/20 focus:border-[#163F48] transition-all text-sm"
                       placeholder="បញ្ចូលឈ្មោះបញ្ជី"
                     />
                   </div>
                   <div>
-                    <label className="block text-[13px] font-medium text-gray-700 dark:text-slate-300 mb-1">
+                    <label className="block text-[13px] font-medium text-[#3B555C] dark:text-slate-300 mb-1">
                       កាលបរិច្ឆេទ (ឧ. ១៣-២១ សីហា)
                     </label>
                     <input
                       type="text"
                       value={seilDateRange}
                       onChange={(e) => setSeilDateRange(e.target.value)}
-                      className="w-full bg-gray-50 dark:bg-slate-800/50 border border-gray-200 dark:border-slate-700 text-gray-900 dark:text-white rounded-xl px-4 py-3 focus:outline-none focus:ring-2 focus:ring-[#028090]/20 focus:border-[#028090] transition-all text-sm"
+                      className="w-full bg-[#F8F6F0] dark:bg-[#0B171B]/60 border border-[#EAE6DC] dark:border-teal-900/50 text-[#12323A] dark:text-white rounded-xl px-4 py-3 focus:outline-none focus:ring-2 focus:ring-[#163F48]/20 focus:border-[#163F48] transition-all text-sm"
                       placeholder="បញ្ចូលកាលបរិច្ឆេទ"
                     />
                   </div>
                   <div>
-                    <label className="block text-[13px] font-medium text-gray-700 dark:text-slate-300 mb-1">
+                    <label className="block text-[13px] font-medium text-[#3B555C] dark:text-slate-300 mb-1">
                       ប្រាក់ប្រតិបត្តិការសល់ពីមុន (៛)
                     </label>
                     <input
                       type="number"
                       value={seilPreviousBalance}
                       onChange={(e) => setSeilPreviousBalance(e.target.value)}
-                      className="w-full bg-transparent border border-gray-200 dark:border-slate-700 text-gray-900 dark:text-white rounded-xl px-4 py-3 focus:outline-none focus:ring-2 focus:ring-[#028090]/20 focus:border-[#028090] transition-all text-sm font-rajdhani tabular-nums"
+                      className="w-full bg-[#F8F6F0] dark:bg-[#0B171B]/60 border border-[#EAE6DC] dark:border-teal-900/50 text-[#12323A] dark:text-white rounded-xl px-4 py-3 focus:outline-none focus:ring-2 focus:ring-[#163F48]/20 focus:border-[#163F48] transition-all text-sm font-rajdhani tabular-nums"
                       placeholder="0"
                     />
                   </div>
@@ -732,7 +765,7 @@ export default function Records({ userRole, onAddRecord }: RecordsProps = {}) {
                     <button
                       type="submit"
                       disabled={isSavingSeil}
-                      className="w-full flex items-center justify-center bg-[#028090] hover:bg-[#005F73] text-white py-3 sm:py-3.5 rounded-xl  text-sm sm:text-[15px] transition-colors disabled:opacity-70 cursor-pointer shadow-sm shadow-[#028090]/25"
+                      className="w-full flex items-center justify-center bg-[#163F48] hover:bg-[#12323A] text-white py-3 sm:py-3.5 rounded-xl text-sm sm:text-[15px] transition-colors disabled:opacity-70 cursor-pointer shadow-sm shadow-[#163F48]/25"
                     >
                       {isSavingSeil ? (
                         <Loader2 className="w-5 h-5 animate-spin" />
@@ -756,7 +789,10 @@ export default function Records({ userRole, onAddRecord }: RecordsProps = {}) {
               initial={{ opacity: 0 }}
               animate={{ opacity: 1 }}
               exit={{ opacity: 0 }}
-              onClick={() => setIsEditSeilModalOpen(false)}
+              onClick={() => {
+                setIsEditSeilModalOpen(false);
+                setConfirmingSeilDeleteId(null);
+              }}
               className="fixed inset-0 bg-black/45 z-50"
             />
             <div className="fixed inset-0 flex items-center justify-center p-4 z-50 pointer-events-none">
@@ -764,57 +800,80 @@ export default function Records({ userRole, onAddRecord }: RecordsProps = {}) {
                 initial={{ opacity: 0, scale: 0.95, y: 10 }}
                 animate={{ opacity: 1, scale: 1, y: 0 }}
                 exit={{ opacity: 0, scale: 0.95, y: 10 }}
-                className="bg-white dark:bg-slate-900 w-full max-w-md rounded-2xl sm:rounded-3xl shadow-xl overflow-hidden pointer-events-auto"
+                className="bg-white dark:bg-[#10252C] w-full max-w-md rounded-2xl sm:rounded-3xl shadow-xl overflow-hidden pointer-events-auto border border-[#EAE6DC] dark:border-teal-900/40"
               >
-                <div className="flex items-center justify-between p-4 sm:p-5 border-b border-gray-100 dark:border-slate-800">
-                  <h3 className="text-lg  text-gray-900 dark:text-white">កែប្រែបញ្ជី</h3>
+                <div className="flex items-center justify-between p-4 sm:p-5 border-b border-[#EAE6DC] dark:border-teal-900/40">
+                  <h3 className="text-lg text-[#12323A] dark:text-white">កែប្រែបញ្ជី</h3>
                   <button
-                    onClick={() => setIsEditSeilModalOpen(false)}
-                    className="p-2 text-gray-400 hover:text-gray-600 dark:hover:text-gray-300 hover:bg-gray-100 dark:hover:bg-slate-800 rounded-full transition-colors"
+                    onClick={() => {
+                      setIsEditSeilModalOpen(false);
+                      setConfirmingSeilDeleteId(null);
+                    }}
+                    className="p-2 text-[#7A8F94] hover:text-[#12323A] dark:hover:text-white rounded-full transition-colors cursor-pointer"
                   >
                     <X className="w-5 h-5" />
                   </button>
                 </div>
                 <form onSubmit={handleUpdateSeil} className="p-4 sm:p-5 space-y-4">
                   <div>
-                    <label className="block text-[13px] font-medium text-gray-700 dark:text-slate-300 mb-1">
-                      ឈ្មោះបញ្ជី <span className="text-red-500">*</span>
+                    <label className="block text-[13px] font-medium text-[#3B555C] dark:text-slate-300 mb-1">
+                      ឈ្មោះបញ្ជី <span className="text-rose-500">*</span>
                     </label>
                     <input
                       type="text"
                       required
                       value={seilName}
                       onChange={(e) => setSeilName(e.target.value)}
-                      className="w-full bg-gray-50 dark:bg-slate-800/50 border border-gray-200 dark:border-slate-700 text-gray-900 dark:text-white rounded-xl px-4 py-3 focus:outline-none focus:ring-2 focus:ring-[#028090]/20 focus:border-[#028090] transition-all text-sm"
+                      className="w-full bg-[#F8F6F0] dark:bg-[#0B171B]/60 border border-[#EAE6DC] dark:border-teal-900/50 text-[#12323A] dark:text-white rounded-xl px-4 py-3 focus:outline-none focus:ring-2 focus:ring-[#163F48]/20 focus:border-[#163F48] transition-all text-sm"
                     />
                   </div>
                   <div>
-                    <label className="block text-[13px] font-medium text-gray-700 dark:text-slate-300 mb-1">
+                    <label className="block text-[13px] font-medium text-[#3B555C] dark:text-slate-300 mb-1">
                       កាលបរិច្ឆេទ
                     </label>
                     <input
                       type="text"
                       value={seilDateRange}
                       onChange={(e) => setSeilDateRange(e.target.value)}
-                      className="w-full bg-gray-50 dark:bg-slate-800/50 border border-gray-200 dark:border-slate-700 text-gray-900 dark:text-white rounded-xl px-4 py-3 focus:outline-none focus:ring-2 focus:ring-[#028090]/20 focus:border-[#028090] transition-all text-sm"
+                      className="w-full bg-[#F8F6F0] dark:bg-[#0B171B]/60 border border-[#EAE6DC] dark:border-teal-900/50 text-[#12323A] dark:text-white rounded-xl px-4 py-3 focus:outline-none focus:ring-2 focus:ring-[#163F48]/20 focus:border-[#163F48] transition-all text-sm"
                     />
                   </div>
                   <div>
-                    <label className="block text-[13px] font-medium text-gray-700 dark:text-slate-300 mb-1">
+                    <label className="block text-[13px] font-medium text-[#3B555C] dark:text-slate-300 mb-1">
                       ប្រាក់ប្រតិបត្តិការសល់ពីមុន (៛)
                     </label>
                     <input
                       type="number"
                       value={seilPreviousBalance}
                       onChange={(e) => setSeilPreviousBalance(e.target.value)}
-                      className="w-full bg-transparent border border-gray-200 dark:border-slate-700 text-gray-900 dark:text-white rounded-xl px-4 py-3 focus:outline-none focus:ring-2 focus:ring-[#028090]/20 focus:border-[#028090] transition-all text-sm font-rajdhani tabular-nums"
+                      className="w-full bg-[#F8F6F0] dark:bg-[#0B171B]/60 border border-[#EAE6DC] dark:border-teal-900/50 text-[#12323A] dark:text-white rounded-xl px-4 py-3 focus:outline-none focus:ring-2 focus:ring-[#163F48]/20 focus:border-[#163F48] transition-all text-sm font-rajdhani tabular-nums"
                     />
                   </div>
-                  <div className="pt-2">
+                  {seilErrorMessage && (
+                    <div className="text-rose-600 dark:text-rose-400 text-xs sm:text-sm font-battambang">
+                      {seilErrorMessage}
+                    </div>
+                  )}
+                  <div className="pt-2 flex gap-3">
+                    {editingSeil && (
+                      <button
+                        type="button"
+                        disabled={isSavingSeil}
+                        onClick={handleDeleteSeil}
+                        className={`flex items-center justify-center py-3 px-4 rounded-xl text-sm sm:text-[15px] font-battambang transition-colors disabled:opacity-70 cursor-pointer ${
+                          confirmingSeilDeleteId === editingSeil.id
+                            ? 'bg-[#982B2B] text-white hover:bg-[#7E2121] flex-1'
+                            : 'border border-[#E8D2D2] dark:border-rose-900/50 text-[#982B2B] dark:text-rose-400 hover:border-[#982B2B]'
+                        }`}
+                        title="លុបបញ្ជី"
+                      >
+                        {confirmingSeilDeleteId === editingSeil.id ? 'បញ្ជាក់ការលុប?' : <Trash2 className="w-5 h-5" />}
+                      </button>
+                    )}
                     <button
                       type="submit"
                       disabled={isSavingSeil}
-                      className="w-full flex items-center justify-center bg-[#028090] hover:bg-[#005F73] text-white py-3 sm:py-3.5 rounded-xl  text-sm sm:text-[15px] transition-colors disabled:opacity-70 cursor-pointer shadow-sm shadow-[#028090]/25"
+                      className="flex-1 flex items-center justify-center bg-[#163F48] hover:bg-[#12323A] text-white py-3 sm:py-3.5 rounded-xl text-sm sm:text-[15px] transition-colors disabled:opacity-70 cursor-pointer shadow-sm shadow-[#163F48]/25"
                     >
                       {isSavingSeil ? (
                         <Loader2 className="w-5 h-5 animate-spin" />
@@ -846,7 +905,7 @@ export default function Records({ userRole, onAddRecord }: RecordsProps = {}) {
             initial={{ opacity: 0, scale: 0.95, y: 16 }}
             animate={{ opacity: 1, scale: 1, y: 0 }}
             exit={{ opacity: 0, scale: 0.95, y: 16 }}
-            className="fixed left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 w-[90%] max-w-sm z-[101] bg-white dark:bg-slate-900 rounded-2xl shadow-2xl p-6 border border-gray-200 dark:border-slate-800"
+            className="fixed left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 w-[90%] max-w-sm z-[101] bg-white dark:bg-[#10252C] rounded-2xl shadow-2xl p-6 border border-[#EAE6DC] dark:border-teal-900/40"
           >
             <div className="flex flex-col items-center text-center font-battambang">
               <div className="flex items-center justify-center mb-3 text-gray-700 dark:text-slate-300">
@@ -896,13 +955,13 @@ export default function Records({ userRole, onAddRecord }: RecordsProps = {}) {
   const currentBalance = previousBalance + totalIncome - totalExpense;
 
   return (
-    <div className="flex flex-col md:bg-transparent bg-slate-50 dark:bg-slate-950 transition-colors duration-200 pb-24 md:pb-6 font-battambang">
-      <div className="bg-white dark:bg-slate-900 md:rounded-2xl md:border md:border-gray-200/80 dark:md:border-slate-800 px-4 sm:px-6 pt-3.5 pb-4 border-b border-gray-100 dark:border-slate-800 sticky top-0 md:static z-10 md:mb-4">
+    <div className="flex flex-col md:bg-transparent bg-[#F8F6F0] dark:bg-[#0B171B] transition-colors duration-200 pb-24 md:pb-6 font-battambang">
+      <div className="bg-white dark:bg-[#10252C] md:rounded-2xl md:border md:border-[#EAE6DC] dark:md:border-teal-900/40 px-4 sm:px-6 pt-3.5 pb-4 border-b border-[#EAE6DC] dark:border-teal-900/40 sticky top-0 md:static z-10 md:mb-4">
         <div className="w-full flex flex-col gap-2">
           <div className="flex items-center justify-between">
             <button 
               onClick={() => setSelectedPeriod(null)}
-              className="p-2 -ml-2 flex items-center justify-center text-gray-700 dark:text-slate-200 hover:text-[#028090] dark:hover:text-teal-400 transition-colors shrink-0 cursor-pointer"
+              className="p-2 -ml-2 flex items-center justify-center text-gray-700 dark:text-slate-200 hover:text-[#163F48] dark:hover:text-[#E2BD42] transition-colors shrink-0 cursor-pointer"
               aria-label="Back"
             >
               <svg className="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
@@ -915,11 +974,11 @@ export default function Records({ userRole, onAddRecord }: RecordsProps = {}) {
                 <button 
                   onClick={handleDownload}
                   disabled={isDownloading || isLoading || records.length === 0}
-                  className="p-2 text-gray-600 dark:text-slate-300 hover:text-[#028090] dark:hover:text-teal-400 transition-colors focus:outline-none disabled:opacity-40 cursor-pointer"
+                  className="p-2 text-gray-600 dark:text-slate-300 hover:text-[#163F48] dark:hover:text-[#E2BD42] transition-colors focus:outline-none disabled:opacity-40 cursor-pointer"
                   title="ទាញយកជារូបភាព"
                   aria-label="Download"
                 >
-                  {isDownloading ? <Loader2 className="w-5 h-5 animate-spin text-[#028090] dark:text-teal-400" /> : <Download className="w-5 h-5" />}
+                  {isDownloading ? <Loader2 className="w-5 h-5 animate-spin text-[#163F48] dark:text-[#E2BD42]" /> : <Download className="w-5 h-5" />}
                 </button>
               )}
 
@@ -936,7 +995,7 @@ export default function Records({ userRole, onAddRecord }: RecordsProps = {}) {
                     setIsHighLevel(false);
                     setIsAddModalOpen(true);
                   }}
-                  className="flex items-center gap-1 px-3 py-1.5 bg-[#028090] hover:bg-[#005F73] text-white rounded-xl text-xs font-medium transition-colors shadow-sm focus:outline-none cursor-pointer"
+                  className="flex items-center gap-1 px-3 py-1.5 bg-[#163F48] hover:bg-[#12323A] text-white rounded-xl text-xs font-medium transition-colors shadow-sm focus:outline-none cursor-pointer"
                   title={t('records_add_new')}
                 >
                   <Plus className="w-4 h-4" />
@@ -947,20 +1006,20 @@ export default function Records({ userRole, onAddRecord }: RecordsProps = {}) {
           </div>
 
         <div className="grid grid-cols-2 gap-2.5 mt-2">
-          <div className="bg-gray-50/80 dark:bg-slate-800/40 rounded-xl p-3 border border-gray-100 dark:border-slate-800 flex flex-col justify-center">
+          <div className="bg-[#F8F6F0] dark:bg-[#0B171B]/60 rounded-xl p-3 border border-[#EAE6DC] dark:border-teal-900/40 flex flex-col justify-center">
             <div className="flex items-center gap-1.5 mb-1">
-              <span className="w-2 h-2 rounded-full bg-slate-400"></span>
-              <p className="text-gray-500 dark:text-slate-400 text-xs font-medium ">{t('records_prev_balance')}</p>
+              <span className="w-2 h-2 rounded-full bg-[#7A8F94]"></span>
+              <p className="text-[#5C7378] dark:text-slate-400 text-xs font-medium">{t('records_prev_balance')}</p>
             </div>
-            <p className="text-base sm:text-lg  text-gray-800 dark:text-slate-200 ">{formatCurrency(previousBalance)}</p>
+            <p className="text-base sm:text-lg text-[#12323A] dark:text-slate-200">{formatCurrency(previousBalance)}</p>
           </div>
           
-          <div className="bg-gray-50/80 dark:bg-slate-800/40 rounded-xl p-3 border border-gray-100 dark:border-slate-800 flex flex-col justify-center">
+          <div className="bg-[#F8F6F0] dark:bg-[#0B171B]/60 rounded-xl p-3 border border-[#EAE6DC] dark:border-teal-900/40 flex flex-col justify-center">
             <div className="flex items-center gap-1.5 mb-1">
-              <span className="w-2 h-2 rounded-full bg-[#028090]"></span>
-              <p className="text-gray-500 dark:text-slate-400 text-xs font-medium ">{t('records_current_balance')}</p>
+              <span className="w-2 h-2 rounded-full bg-[#163F48] dark:bg-[#E2BD42]"></span>
+              <p className="text-[#5C7378] dark:text-slate-400 text-xs font-medium">{t('records_current_balance')}</p>
             </div>
-            <p className="text-base sm:text-lg  text-[#028090] dark:text-teal-400 ">{formatCurrency(currentBalance)}</p>
+            <p className="text-base sm:text-lg text-[#163F48] dark:text-[#E2BD42]">{formatCurrency(currentBalance)}</p>
           </div>
         </div>
         </div>
@@ -971,7 +1030,7 @@ export default function Records({ userRole, onAddRecord }: RecordsProps = {}) {
           onClick={() => setActiveTab('income')}
           className={`flex-1 flex items-center justify-center gap-1.5 py-2.5 rounded-xl font-medium text-xs sm:text-sm transition-all ${
             activeTab === 'income' 
-              ? 'bg-white dark:bg-slate-900 text-emerald-600 dark:text-emerald-400 border border-gray-200/80 dark:border-slate-800 shadow-sm' 
+              ? 'bg-white dark:bg-[#10252C] text-emerald-600 dark:text-emerald-400 border border-[#EAE6DC] dark:border-teal-900/40 shadow-sm' 
               : 'bg-transparent text-gray-500 dark:text-slate-400 hover:text-gray-700'
           }`}
         >
@@ -982,7 +1041,7 @@ export default function Records({ userRole, onAddRecord }: RecordsProps = {}) {
           onClick={() => setActiveTab('expense')}
           className={`flex-1 flex items-center justify-center gap-1.5 py-2.5 rounded-xl font-medium text-xs sm:text-sm transition-all ${
             activeTab === 'expense' 
-              ? 'bg-white dark:bg-slate-900 text-rose-600 dark:text-rose-400 border border-gray-200/80 dark:border-slate-800 shadow-sm' 
+              ? 'bg-white dark:bg-[#10252C] text-rose-600 dark:text-rose-400 border border-[#EAE6DC] dark:border-teal-900/40 shadow-sm' 
               : 'bg-transparent text-gray-500 dark:text-slate-400 hover:text-gray-700'
           }`}
         >
@@ -1008,14 +1067,14 @@ export default function Records({ userRole, onAddRecord }: RecordsProps = {}) {
                   {activeTab === 'income' ? t('records_empty_income') : t('records_empty_expense')}
                 </div>
               ) : (
-                <div className="bg-white dark:bg-slate-900 border border-gray-200 dark:border-slate-800 rounded-xl overflow-hidden mt-1">
+                <div className="bg-white dark:bg-[#10252C] border border-[#EAE6DC] dark:border-teal-900/40 rounded-xl overflow-hidden mt-1">
                   <div className="overflow-x-auto">
                     <table className="w-full text-left border-collapse table-auto">
                       <thead>
-                        <tr className="bg-slate-100/90 dark:bg-slate-800 border-b border-gray-200 dark:border-slate-700 text-gray-700 dark:text-slate-200 text-[12px] sm:text-[14px] font-battambang font-medium">
-                          <th className="px-1 sm:px-3 py-2 sm:py-3 w-8 sm:w-12 text-center whitespace-nowrap border-r border-gray-200 dark:border-slate-700">ល.រ</th>
-                          <th className="px-1.5 sm:px-4 py-2 sm:py-3 border-r border-gray-200 dark:border-slate-700 whitespace-nowrap w-full">{activeTab === 'income' ? 'ឈ្មោះ' : 'បរិយាយ'}</th>
-                          <th className="px-1.5 sm:px-4 py-2 sm:py-3 whitespace-nowrap text-right border-r border-gray-200 dark:border-slate-700 w-16 sm:w-28">ថវិកា</th>
+                        <tr className="bg-[#F3EFE6] dark:bg-[#0D2026] border-b border-[#EAE6DC] dark:border-teal-900/40 text-[#12323A] dark:text-slate-200 text-[12px] sm:text-[14px] font-battambang font-medium">
+                          <th className="px-1 sm:px-3 py-2 sm:py-3 w-8 sm:w-12 text-center whitespace-nowrap border-r border-[#EAE6DC] dark:border-teal-900/40">ល.រ</th>
+                          <th className="px-1.5 sm:px-4 py-2 sm:py-3 border-r border-[#EAE6DC] dark:border-teal-900/40 whitespace-nowrap w-full">{activeTab === 'income' ? 'ឈ្មោះ' : 'បរិយាយ'}</th>
+                          <th className="px-1.5 sm:px-4 py-2 sm:py-3 whitespace-nowrap text-right border-r border-[#EAE6DC] dark:border-teal-900/40 w-16 sm:w-28">ថវិកា</th>
                           <th className="px-1 sm:px-3 py-2 sm:py-3 w-[76px] sm:w-[100px] text-center whitespace-nowrap">សកម្មភាព</th>
                         </tr>
                       </thead>
@@ -1023,14 +1082,14 @@ export default function Records({ userRole, onAddRecord }: RecordsProps = {}) {
                         {(activeTab === 'income' ? incomeRecords : expenseRecords).map((record, index) => (
                           <tr
                             key={record.id}
-                            className="odd:bg-white even:bg-slate-50/70 dark:odd:bg-slate-900 dark:even:bg-slate-800/40 hover:bg-teal-50/30 dark:hover:bg-slate-800/80 transition-colors group border-b border-gray-200/80 dark:border-slate-800/80"
+                            className="odd:bg-white even:bg-[#F8F6F0]/70 dark:odd:bg-[#10252C] dark:even:bg-[#0D2026]/70 hover:bg-[#F3EFE6]/70 dark:hover:bg-[#15313A]/60 transition-colors group border-b border-[#EAE6DC] dark:border-teal-900/40"
                           >
-                            <td className="px-1 sm:px-3 py-1.5 sm:py-2.5 text-center align-middle border-r border-gray-200/80 dark:border-slate-800">
+                            <td className="px-1 sm:px-3 py-1.5 sm:py-2.5 text-center align-middle border-r border-[#EAE6DC] dark:border-teal-900/40">
                               <span className="text-[12px] sm:text-[13px] font-medium text-gray-500 dark:text-slate-400 inline-block">
                                 {index + 1}
                               </span>
                             </td>
-                            <td className="px-1.5 sm:px-4 py-1.5 sm:py-2.5 align-middle border-r border-gray-200/80 dark:border-slate-800 whitespace-nowrap">
+                            <td className="px-1.5 sm:px-4 py-1.5 sm:py-2.5 align-middle border-r border-[#EAE6DC] dark:border-teal-900/40 whitespace-nowrap">
                               <div className="flex flex-col justify-center">
                                 <div className="flex items-start justify-between gap-2">
                                   <span className="font-normal text-[13.5px] sm:text-[15px] text-gray-900 dark:text-white leading-snug font-battambang">
@@ -1042,13 +1101,13 @@ export default function Records({ userRole, onAddRecord }: RecordsProps = {}) {
                                       e.stopPropagation();
                                       toggleHighLevel(record);
                                     }}
-                                    className={`shrink-0 p-1 transition-colors ${record.is_high_level ? 'text-[#028090]' : 'text-gray-300 dark:text-slate-600 hover:text-[#028090]'}`}
+                                    className={`shrink-0 p-1 transition-colors ${record.is_high_level ? 'text-[#163F48]' : 'text-gray-300 dark:text-slate-600 hover:text-[#163F48]'}`}
                                     title="ថវិកាកម្រិតខ្ពស់"
                                   >
                                     <Star className="w-4 h-4" fill={record.is_high_level ? "currentColor" : "none"} />
                                   </button>
                                 ) : record.is_high_level ? (
-                                  <div className="shrink-0 p-1 text-[#028090]" title="ថវិកាកម្រិតខ្ពស់">
+                                  <div className="shrink-0 p-1 text-[#163F48]" title="ថវិកាកម្រិតខ្ពស់">
                                     <Star className="w-4 h-4" fill="currentColor" />
                                   </div>
                                 ) : null}
@@ -1062,7 +1121,7 @@ export default function Records({ userRole, onAddRecord }: RecordsProps = {}) {
                                 )}
                               </div>
                             </td>
-                            <td className="px-1.5 sm:px-4 py-1.5 sm:py-2.5 align-middle text-right border-r border-gray-200/80 dark:border-slate-800">
+                            <td className="px-1.5 sm:px-4 py-1.5 sm:py-2.5 align-middle text-right border-r border-[#EAE6DC] dark:border-teal-900/40">
                               <span className={`text-[13px] sm:text-[15px] font-medium whitespace-nowrap ${activeTab === 'income' ? 'text-emerald-600 dark:text-emerald-400' : 'text-rose-600 dark:text-rose-400'}`}>
                                 {activeTab === 'income' ? '+' : '-'}{formatCurrency(record.amount)}
                               </span>
@@ -1072,7 +1131,7 @@ export default function Records({ userRole, onAddRecord }: RecordsProps = {}) {
                               <div className="flex items-center justify-center gap-0.5 sm:gap-1 opacity-100 sm:opacity-0 sm:group-hover:opacity-100 transition-opacity">
                                 <button 
                                   onClick={() => openEditRecordModal(record)}
-                                  className="p-1 sm:p-1.5 text-blue-500 hover:text-blue-600 rounded-lg transition-colors focus:outline-none shrink-0"
+                                  className="p-1 sm:p-1.5 text-[#163F48] hover:text-[#12323A] dark:text-[#E2BD42] rounded-lg transition-colors focus:outline-none shrink-0"
                                   title="កែប្រែ"
                                 >
                                   <Pencil className="w-4 h-4 sm:w-[18px] sm:h-[18px]" />
@@ -1080,7 +1139,7 @@ export default function Records({ userRole, onAddRecord }: RecordsProps = {}) {
                                 {activeTab === 'income' && (
                                   <button 
                                     onClick={() => setCertificateRecord(record)}
-                                    className="p-1 sm:p-1.5 text-[#028090] hover:text-[#005F73] rounded-lg transition-colors focus:outline-none shrink-0"
+                                    className="p-1 sm:p-1.5 text-[#163F48] hover:text-[#12323A] rounded-lg transition-colors focus:outline-none shrink-0"
                                     title="ប័ណ្ណអនុមោទនា"
                                   >
                                     <Award className="w-4 h-4 sm:w-[18px] sm:h-[18px]" />
@@ -1104,7 +1163,7 @@ export default function Records({ userRole, onAddRecord }: RecordsProps = {}) {
         <div ref={reportRef} className="bg-white p-10 font-battambang text-gray-900 w-[800px] shadow-none">
           <div className="text-center mb-8 border-b-2 border-gray-800 pb-6">
             <h1 className="text-3xl mb-2 text-gray-900" style={{ fontFamily: 'Koulen, "Khmer OS Kulen", sans-serif' }}>វត្តវារីបាការាម (ហៅ វត្តស្នាយដួច)</h1>
-            <h2 className="text-3xl font-moul mb-3 text-[#028090]">របាយការណ៍បច្ច័យ</h2>
+            <h2 className="text-3xl font-moul mb-3 text-[#163F48]">របាយការណ៍បច្ច័យ</h2>
             <p className="text-xl ">{selectedPeriod?.name} {selectedPeriod?.date_range_text ? `(${selectedPeriod.date_range_text})` : ''}</p>
           </div>
 
@@ -1147,9 +1206,9 @@ export default function Records({ userRole, onAddRecord }: RecordsProps = {}) {
             </div>
           </div>
 
-          <div className="flex justify-between items-center bg-teal-50 border-2 border-[#028090] p-6 rounded-2xl">
-            <span className=" text-2xl text-[#005F73]">បច្ច័យសល់ជាក់ស្ដែង៖</span>
-            <span className=" text-3xl text-[#028090]">{formatCurrency(currentBalance)}</span>
+          <div className="flex justify-between items-center bg-[#F8F6F0] border-2 border-[#163F48] p-6 rounded-2xl">
+            <span className=" text-2xl text-[#12323A]">បច្ច័យសល់ជាក់ស្ដែង៖</span>
+            <span className=" text-3xl text-[#163F48]">{formatCurrency(currentBalance)}</span>
           </div>
           
           <div className="mt-16 flex justify-end px-12 text-center text-gray-900">
@@ -1192,9 +1251,9 @@ export default function Records({ userRole, onAddRecord }: RecordsProps = {}) {
               exit={{ y: '100%', opacity: 0, scale: 0.96 }}
               transition={{ type: 'spring', damping: 25, stiffness: 300 }}
               onClick={(e) => e.stopPropagation()}
-              className="bg-white dark:bg-slate-900 rounded-t-[2rem] sm:rounded-3xl shadow-2xl overflow-hidden w-full max-w-lg md:max-w-2xl lg:max-w-3xl flex flex-col max-h-[90vh]"
+              className="bg-white dark:bg-[#10252C] rounded-t-[2rem] sm:rounded-3xl shadow-2xl overflow-hidden w-full max-w-lg md:max-w-2xl lg:max-w-3xl flex flex-col max-h-[90vh]"
             >
-              <div className="flex items-center justify-between p-5 border-b border-gray-200 dark:border-slate-800">
+              <div className="flex items-center justify-between p-5 border-b border-[#EAE6DC] dark:border-teal-900/40">
                 <h3 className="text-lg sm:text-xl font-battambang font-medium text-gray-900 dark:text-white">{t('records_add_new_title')}</h3>
                 <button
                   onClick={() => setIsAddModalOpen(false)}
@@ -1213,7 +1272,7 @@ export default function Records({ userRole, onAddRecord }: RecordsProps = {}) {
                       onClick={() => setNewRecordType('income')}
                       className={`flex-1 py-2.5 text-sm font-battambang rounded-xl transition-all ${
                         newRecordType === 'income'
-                          ? 'bg-white dark:bg-slate-900 text-gray-900 dark:text-white shadow-none'
+                          ? 'bg-white dark:bg-[#10252C] text-gray-900 dark:text-white shadow-none'
                           : 'text-gray-500 dark:text-slate-400 hover:text-gray-700 dark:text-slate-300'
                       }`}
                     >
@@ -1224,7 +1283,7 @@ export default function Records({ userRole, onAddRecord }: RecordsProps = {}) {
                       onClick={() => setNewRecordType('expense')}
                       className={`flex-1 py-2.5 text-sm font-battambang rounded-xl transition-all ${
                         newRecordType === 'expense'
-                          ? 'bg-white dark:bg-slate-900 text-rose-500 shadow-none'
+                          ? 'bg-white dark:bg-[#10252C] text-rose-500 shadow-none'
                           : 'text-gray-500 dark:text-slate-400 hover:text-gray-700 dark:text-slate-300'
                       }`}
                     >
@@ -1243,7 +1302,7 @@ export default function Records({ userRole, onAddRecord }: RecordsProps = {}) {
                         value={newDescription}
                         onChange={(e) => setNewDescription(e.target.value)}
                         placeholder={newRecordType === 'income' ? (t('records_description_income_ph') || 'សូមបញ្ជូលឈ្មោះ') : (t('records_description_expense_ph') || 'ទិញទឹកសុទ្ធ ឬសម្ភារ...')}
-                        className="w-full rounded-xl border border-gray-200 dark:border-slate-700 bg-gray-50 dark:bg-slate-800/50 px-4 py-3 text-[15px] text-gray-900 dark:text-white focus:border-[#028090] focus:bg-white dark:focus:bg-slate-900 focus:outline-none focus:ring-2 focus:ring-[#028090]/20 transition-all placeholder:text-gray-400 font-battambang"
+                        className="w-full rounded-xl border border-gray-200 dark:border-slate-700 bg-gray-50 dark:bg-slate-800/50 px-4 py-3 text-[15px] text-gray-900 dark:text-white focus:border-[#163F48] focus:bg-white dark:focus:bg-slate-900 focus:outline-none focus:ring-2 focus:ring-[#163F48]/20 transition-all placeholder:text-gray-400 font-battambang"
                       />
                     </div>
 
@@ -1258,7 +1317,7 @@ export default function Records({ userRole, onAddRecord }: RecordsProps = {}) {
                           setNewAmount(val ? parseInt(val, 10).toLocaleString('en-US') : '');
                         }}
                         placeholder={t('records_amount_ph')}
-                        className="w-full rounded-xl border border-gray-200 dark:border-slate-700 bg-gray-50 dark:bg-slate-800/50 px-4 py-3 text-[15px] text-gray-900 dark:text-white focus:border-[#028090] focus:bg-white dark:focus:bg-slate-900 focus:outline-none focus:ring-2 focus:ring-[#028090]/20 transition-all placeholder:text-gray-400 font-rajdhani font-semibold text-lg"
+                        className="w-full rounded-xl border border-gray-200 dark:border-slate-700 bg-gray-50 dark:bg-slate-800/50 px-4 py-3 text-[15px] text-gray-900 dark:text-white focus:border-[#163F48] focus:bg-white dark:focus:bg-slate-900 focus:outline-none focus:ring-2 focus:ring-[#163F48]/20 transition-all placeholder:text-gray-400 font-rajdhani font-semibold text-lg"
                       />
                     </div>
                   </div>
@@ -1271,7 +1330,7 @@ export default function Records({ userRole, onAddRecord }: RecordsProps = {}) {
                         required
                         value={newDate}
                         onChange={(e) => setNewDate(e.target.value)}
-                        className="w-full rounded-xl border border-gray-200 dark:border-slate-700 bg-gray-50 dark:bg-slate-800/50 px-4 py-3 text-[15px] text-gray-900 dark:text-white focus:border-[#028090] focus:bg-white dark:focus:bg-slate-900 focus:outline-none focus:ring-2 focus:ring-[#028090]/20 transition-all appearance-none font-rajdhani"
+                        className="w-full rounded-xl border border-gray-200 dark:border-slate-700 bg-gray-50 dark:bg-slate-800/50 px-4 py-3 text-[15px] text-gray-900 dark:text-white focus:border-[#163F48] focus:bg-white dark:focus:bg-slate-900 focus:outline-none focus:ring-2 focus:ring-[#163F48]/20 transition-all appearance-none font-rajdhani"
                       />
                     </div>
                     <div>
@@ -1281,7 +1340,7 @@ export default function Records({ userRole, onAddRecord }: RecordsProps = {}) {
                         value={newNote}
                         onChange={(e) => setNewNote(e.target.value)}
                         placeholder={t('records_note_ph')}
-                        className="w-full rounded-xl border border-gray-200 dark:border-slate-700 bg-gray-50 dark:bg-slate-800/50 px-4 py-3 text-[15px] text-gray-900 dark:text-white focus:border-[#028090] focus:bg-white dark:focus:bg-slate-900 focus:outline-none focus:ring-2 focus:ring-[#028090]/20 transition-all placeholder:text-gray-400 font-battambang"
+                        className="w-full rounded-xl border border-gray-200 dark:border-slate-700 bg-gray-50 dark:bg-slate-800/50 px-4 py-3 text-[15px] text-gray-900 dark:text-white focus:border-[#163F48] focus:bg-white dark:focus:bg-slate-900 focus:outline-none focus:ring-2 focus:ring-[#163F48]/20 transition-all placeholder:text-gray-400 font-battambang"
                       />
                     </div>
                   </div>
@@ -1294,7 +1353,7 @@ export default function Records({ userRole, onAddRecord }: RecordsProps = {}) {
                           id="isHighLevel" 
                           checked={isHighLevel}
                           onChange={(e) => setIsHighLevel(e.target.checked)}
-                          className="w-5 h-5 rounded text-[#028090] focus:ring-[#028090] border-gray-300 dark:border-slate-600 bg-white dark:bg-slate-800 cursor-pointer"
+                          className="w-5 h-5 rounded text-[#163F48] focus:ring-[#163F48] border-gray-300 dark:border-slate-600 bg-white dark:bg-slate-800 cursor-pointer"
                         />
                         <label htmlFor="isHighLevel" className="text-[14px] font-battambang text-gray-700 dark:text-slate-200 select-none cursor-pointer">
                           ថវិកាកម្រិតខ្ពស់
@@ -1307,7 +1366,7 @@ export default function Records({ userRole, onAddRecord }: RecordsProps = {}) {
                           id="addToRoofFund" 
                           checked={addToRoofFund}
                           onChange={(e) => setAddToRoofFund(e.target.checked)}
-                          className="w-5 h-5 rounded text-[#028090] focus:ring-[#028090] border-gray-300 dark:border-slate-600 bg-white dark:bg-slate-800 cursor-pointer"
+                          className="w-5 h-5 rounded text-[#163F48] focus:ring-[#163F48] border-gray-300 dark:border-slate-600 bg-white dark:bg-slate-800 cursor-pointer"
                         />
                         <label htmlFor="addToRoofFund" className="text-[14px] font-battambang text-gray-700 dark:text-slate-200 select-none cursor-pointer">
                           បន្ថែមចូលបញ្ជីកសាងដំបូលព្រះវិហារ
@@ -1331,14 +1390,14 @@ export default function Records({ userRole, onAddRecord }: RecordsProps = {}) {
                         checked={newNotifyPublic}
                         onChange={(e) => setNewNotifyPublic(e.target.checked)}
                       />
-                      <div className="w-11 h-6 bg-gray-200 peer-focus:outline-none rounded-full peer dark:bg-gray-700 peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-gray-300 after:border after:rounded-full after:h-5 after:w-5 after:transition-all dark:border-gray-600 peer-checked:bg-[#028090]"></div>
+                      <div className="w-11 h-6 bg-gray-200 peer-focus:outline-none rounded-full peer dark:bg-gray-700 peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-gray-300 after:border after:rounded-full after:h-5 after:w-5 after:transition-all dark:border-gray-600 peer-checked:bg-[#163F48]"></div>
                     </label>
                   </div>
 
                   <button
                     type="submit"
                     disabled={isSaving}
-                    className="w-full mt-3 py-3.5 rounded-xl bg-[#028090] hover:bg-[#005F73] text-white text-[15px] font-battambang shadow-sm shadow-[#028090]/25 transition-colors focus:outline-none focus:ring-2 focus:ring-[#028090]/50 disabled:opacity-70 flex justify-center items-center cursor-pointer"
+                    className="w-full mt-3 py-3.5 rounded-xl bg-[#163F48] hover:bg-[#12323A] text-white text-[15px] font-battambang shadow-sm shadow-[#163F48]/25 transition-colors focus:outline-none focus:ring-2 focus:ring-[#163F48]/50 disabled:opacity-70 flex justify-center items-center cursor-pointer"
                   >
                     {isSaving ? (
                       <div className="w-5 h-5 border-2 border-white/30 border-t-white rounded-full animate-spin" />
@@ -1368,9 +1427,9 @@ export default function Records({ userRole, onAddRecord }: RecordsProps = {}) {
               initial={{ scale: 0.95, opacity: 0, y: 20 }}
               animate={{ scale: 1, opacity: 1, y: 0 }}
               exit={{ scale: 0.95, opacity: 0, y: 20 }}
-              className="bg-white dark:bg-slate-900 rounded-3xl w-full max-w-lg md:max-w-2xl lg:max-w-3xl shadow-2xl overflow-hidden flex flex-col max-h-[90vh]"
+              className="bg-white dark:bg-[#10252C] rounded-3xl w-full max-w-lg md:max-w-2xl lg:max-w-3xl shadow-2xl overflow-hidden flex flex-col max-h-[90vh]"
             >
-              <div className="flex items-center justify-between px-6 py-5 border-b border-gray-100 dark:border-slate-800">
+              <div className="flex items-center justify-between px-6 py-5 border-b border-[#F0ECE2] dark:border-teal-900/40">
                 <h3 className="text-lg sm:text-xl font-battambang font-medium text-gray-900 dark:text-white">កែប្រែទិន្នន័យ</h3>
                 <button 
                   onClick={() => setIsEditRecordModalOpen(false)}
@@ -1393,7 +1452,7 @@ export default function Records({ userRole, onAddRecord }: RecordsProps = {}) {
                         value={newDescription}
                         onChange={(e) => setNewDescription(e.target.value)}
                         placeholder={newRecordType === 'income' ? (t('records_description_income_ph') || 'សូមបញ្ជូលឈ្មោះ') : (t('records_description_expense_ph') || 'ទិញទឹកសុទ្ធ ឬសម្ភារ...')}
-                        className="w-full rounded-xl border border-gray-200 dark:border-slate-700 bg-gray-50 dark:bg-slate-800/50 px-4 py-3 text-[15px] text-gray-900 dark:text-white focus:border-[#028090] focus:bg-white dark:focus:bg-slate-900 focus:outline-none focus:ring-2 focus:ring-[#028090]/20 transition-all placeholder:text-gray-400 font-battambang"
+                        className="w-full rounded-xl border border-gray-200 dark:border-slate-700 bg-gray-50 dark:bg-slate-800/50 px-4 py-3 text-[15px] text-gray-900 dark:text-white focus:border-[#163F48] focus:bg-white dark:focus:bg-slate-900 focus:outline-none focus:ring-2 focus:ring-[#163F48]/20 transition-all placeholder:text-gray-400 font-battambang"
                       />
                     </div>
 
@@ -1410,7 +1469,7 @@ export default function Records({ userRole, onAddRecord }: RecordsProps = {}) {
                             setNewAmount(val ? parseInt(val).toLocaleString() : '');
                           }}
                           placeholder={t('records_amount_ph')}
-                          className="w-full rounded-xl border border-gray-200 dark:border-slate-700 bg-gray-50 dark:bg-slate-800/50 pl-10 pr-4 py-3 text-[15px] text-gray-900 dark:text-white focus:border-[#028090] focus:bg-white dark:focus:bg-slate-900 focus:outline-none focus:ring-2 focus:ring-[#028090]/20 transition-all placeholder:text-gray-400 font-rajdhani font-semibold text-lg"
+                          className="w-full rounded-xl border border-gray-200 dark:border-slate-700 bg-gray-50 dark:bg-slate-800/50 pl-10 pr-4 py-3 text-[15px] text-gray-900 dark:text-white focus:border-[#163F48] focus:bg-white dark:focus:bg-slate-900 focus:outline-none focus:ring-2 focus:ring-[#163F48]/20 transition-all placeholder:text-gray-400 font-rajdhani font-semibold text-lg"
                         />
                       </div>
                     </div>
@@ -1425,7 +1484,7 @@ export default function Records({ userRole, onAddRecord }: RecordsProps = {}) {
                           required
                           value={newDate}
                           onChange={(e) => setNewDate(e.target.value)}
-                          className="w-full rounded-xl border border-gray-200 dark:border-slate-700 bg-gray-50 dark:bg-slate-800/50 px-4 py-3 text-[15px] text-gray-900 dark:text-white focus:border-[#028090] focus:bg-white dark:focus:bg-slate-900 focus:outline-none focus:ring-2 focus:ring-[#028090]/20 transition-all font-rajdhani appearance-none"
+                          className="w-full rounded-xl border border-gray-200 dark:border-slate-700 bg-gray-50 dark:bg-slate-800/50 px-4 py-3 text-[15px] text-gray-900 dark:text-white focus:border-[#163F48] focus:bg-white dark:focus:bg-slate-900 focus:outline-none focus:ring-2 focus:ring-[#163F48]/20 transition-all font-rajdhani appearance-none"
                         />
                       </div>
                     </div>
@@ -1436,7 +1495,7 @@ export default function Records({ userRole, onAddRecord }: RecordsProps = {}) {
                         value={newNote}
                         onChange={(e) => setNewNote(e.target.value)}
                         placeholder={t('records_note_ph')}
-                        className="w-full rounded-xl border border-gray-200 dark:border-slate-700 bg-gray-50 dark:bg-slate-800/50 px-4 py-3 text-[15px] text-gray-900 dark:text-white focus:border-[#028090] focus:bg-white dark:focus:bg-slate-900 focus:outline-none focus:ring-2 focus:ring-[#028090]/20 transition-all placeholder:text-gray-400 font-battambang"
+                        className="w-full rounded-xl border border-gray-200 dark:border-slate-700 bg-gray-50 dark:bg-slate-800/50 px-4 py-3 text-[15px] text-gray-900 dark:text-white focus:border-[#163F48] focus:bg-white dark:focus:bg-slate-900 focus:outline-none focus:ring-2 focus:ring-[#163F48]/20 transition-all placeholder:text-gray-400 font-battambang"
                       />
                     </div>
                   </div>
@@ -1448,7 +1507,7 @@ export default function Records({ userRole, onAddRecord }: RecordsProps = {}) {
                         id="editIsHighLevel" 
                         checked={isHighLevel}
                         onChange={(e) => setIsHighLevel(e.target.checked)}
-                        className="w-5 h-5 rounded text-[#028090] focus:ring-[#028090] border-gray-300 dark:border-slate-600 bg-white dark:bg-slate-800 cursor-pointer"
+                        className="w-5 h-5 rounded text-[#163F48] focus:ring-[#163F48] border-gray-300 dark:border-slate-600 bg-white dark:bg-slate-800 cursor-pointer"
                       />
                       <label htmlFor="editIsHighLevel" className="text-[14px] font-battambang text-gray-700 dark:text-slate-200 select-none cursor-pointer">
                         ថវិកាកម្រិតខ្ពស់
@@ -1466,7 +1525,7 @@ export default function Records({ userRole, onAddRecord }: RecordsProps = {}) {
                   </div>
                 </div>
               )}
-              <div className="p-6 border-t border-gray-100 dark:border-slate-800 bg-gray-50 dark:bg-slate-900/50 flex flex-col sm:flex-row gap-3">
+              <div className="p-6 border-t border-[#F0ECE2] dark:border-teal-900/40 bg-gray-50 dark:bg-[#10252C]/50 flex flex-col sm:flex-row gap-3">
                 <button
                   type="button"
                   onClick={() => handleDeleteRecord(editingRecord.id)}
@@ -1484,7 +1543,7 @@ export default function Records({ userRole, onAddRecord }: RecordsProps = {}) {
                   type="submit"
                   form="editRecordForm"
                   disabled={isSaving}
-                  className="flex-1 px-6 py-3.5 rounded-xl font-battambang text-[15px] transition-all bg-[#028090] hover:bg-[#005F73] text-white shadow-md shadow-[#028090]/20 focus:outline-none focus:ring-2 focus:ring-[#028090]/50 flex items-center justify-center gap-2 disabled:opacity-70 disabled:cursor-not-allowed cursor-pointer"
+                  className="flex-1 px-6 py-3.5 rounded-xl font-battambang text-[15px] transition-all bg-[#163F48] hover:bg-[#12323A] text-white shadow-md shadow-[#163F48]/20 focus:outline-none focus:ring-2 focus:ring-[#163F48]/50 flex items-center justify-center gap-2 disabled:opacity-70 disabled:cursor-not-allowed cursor-pointer"
                 >
                   {isSaving ? (
                     <>
@@ -1625,19 +1684,19 @@ export default function Records({ userRole, onAddRecord }: RecordsProps = {}) {
                 </div>
               </div>
 
-              <div className="p-4 sm:p-6 border-t border-gray-200 dark:border-slate-700 bg-white dark:bg-slate-900 sm:rounded-b-3xl rounded-b-2xl flex flex-col sm:flex-row gap-3 justify-end relative z-10 shrink-0">
+              <div className="p-4 sm:p-6 border-t border-gray-200 dark:border-slate-700 bg-white dark:bg-[#10252C] sm:rounded-b-3xl rounded-b-2xl flex flex-col sm:flex-row gap-3 justify-end relative z-10 shrink-0">
                 <button
                   onClick={handleShareCertificate}
                   disabled={isDownloading}
                   className="flex items-center justify-center gap-2 px-6 py-2.5 bg-gray-100 hover:bg-gray-200 text-gray-700 dark:bg-slate-800 dark:hover:bg-slate-700 dark:text-slate-200 rounded-xl transition-colors font-battambang disabled:opacity-70"
                 >
-                  {isDownloading ? <Loader2 className="w-5 h-5 animate-spin text-[#028090] dark:text-teal-400" /> : <Share2 className="w-5 h-5" />}
+                  {isDownloading ? <Loader2 className="w-5 h-5 animate-spin text-[#163F48] dark:text-[#E2BD42]" /> : <Share2 className="w-5 h-5" />}
                   ចែករំលែក
                 </button>
                 <button
                   onClick={handleDownloadCertificate}
                   disabled={isDownloading}
-                  className="flex items-center justify-center gap-2 px-6 py-2.5 bg-[#028090] hover:bg-[#026b78] text-white rounded-xl transition-colors font-battambang disabled:opacity-70"
+                  className="flex items-center justify-center gap-2 px-6 py-2.5 bg-[#163F48] hover:bg-[#12323A] text-white rounded-xl transition-colors font-battambang disabled:opacity-70"
                 >
                   {isDownloading ? <Loader2 className="w-5 h-5 animate-spin" /> : <Download className="w-5 h-5" />}
                   ទាញយក

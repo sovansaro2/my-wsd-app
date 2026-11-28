@@ -45,6 +45,25 @@ router.put('/seil-periods/:id', requireAuth, requireAdmin, async (req, res) => {
   res.json(data[0]);
 });
 
+router.delete('/seil-periods/:id', requireAuth, requireAdmin, async (req, res) => {
+  const { id } = req.params;
+  let { error: recErr } = await supabaseAdmin.from('financial_records').delete().eq('seil_id', id);
+  if (recErr && (recErr.code === '42501' || recErr.message?.includes('row-level security'))) {
+    const retryRec = await getDirectAdminClient().from('financial_records').delete().eq('seil_id', id);
+    recErr = retryRec.error;
+  }
+  if (recErr) return res.status(400).json({ detail: recErr.message });
+
+  let { error } = await supabaseAdmin.from('seil_periods').delete().eq('id', id).select();
+  if (error && (error.code === '42501' || error.message?.includes('row-level security'))) {
+    console.warn('[Seil Periods Delete] RLS error detected, retrying with direct admin client...');
+    const retry = await getDirectAdminClient().from('seil_periods').delete().eq('id', id).select();
+    error = retry.error;
+  }
+  if (error) return res.status(400).json({ detail: error.message });
+  res.json({ success: true });
+});
+
 router.get('/financial-records', async (req, res) => {
   try {
     const seil_id = req.query.seil_id as string;

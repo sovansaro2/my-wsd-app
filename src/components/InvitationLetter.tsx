@@ -486,14 +486,14 @@ ${formData.showNote ? `\n${formData.noteText}` : ''}
         `
       }} />
 
-      <div className="no-print bg-white dark:bg-slate-900 border border-gray-200/90 dark:border-slate-800 rounded-xl px-3 sm:px-4 py-2.5 mb-4 flex flex-col lg:flex-row lg:items-center lg:justify-between gap-2.5">
-        <div className="grid grid-cols-3 w-full lg:hidden border border-gray-200/80 dark:border-slate-700/80 rounded-lg p-0.5 text-xs font-battambang bg-gray-100/80 dark:bg-slate-800/70">
+      <div className="no-print bg-white dark:bg-[#10252C] border border-gray-200/90 dark:border-teal-900/40 rounded-xl px-3 sm:px-4 py-2.5 mb-4 flex flex-col lg:flex-row lg:items-center lg:justify-between gap-2.5">
+        <div className="grid grid-cols-3 w-full lg:hidden border border-[#EAE6DC] dark:border-slate-700/80 rounded-lg p-0.5 text-xs font-battambang bg-gray-100/80 dark:bg-slate-800/70">
           <button
             type="button"
             onClick={() => setActiveView('edit')}
             className={`py-1.5 px-2 text-center rounded-md transition-colors font-medium whitespace-nowrap flex items-center justify-center gap-1.5 cursor-pointer ${
               activeView === 'edit'
-                ? 'bg-white dark:bg-slate-900 text-[#028090] dark:text-teal-400 shadow-xs font-bold'
+                ? 'bg-white dark:bg-[#10252C] text-[#163F48] dark:text-[#E2BD42] shadow-xs font-bold'
                 : 'text-gray-600 dark:text-slate-400'
             }`}
           >
@@ -505,7 +505,7 @@ ${formData.showNote ? `\n${formData.noteText}` : ''}
             onClick={() => setActiveView('preview')}
             className={`py-1.5 px-2 text-center rounded-md transition-colors font-medium whitespace-nowrap flex items-center justify-center gap-1.5 cursor-pointer ${
               activeView === 'preview'
-                ? 'bg-white dark:bg-slate-900 text-[#028090] dark:text-teal-400 shadow-xs font-bold'
+                ? 'bg-white dark:bg-[#10252C] text-[#163F48] dark:text-[#E2BD42] shadow-xs font-bold'
                 : 'text-gray-600 dark:text-slate-400'
             }`}
           >
@@ -517,25 +517,25 @@ ${formData.showNote ? `\n${formData.noteText}` : ''}
             onClick={() => setActiveView('archive')}
             className={`py-1.5 px-2 text-center rounded-md transition-colors font-medium whitespace-nowrap flex items-center justify-center gap-1 cursor-pointer ${
               activeView === 'archive'
-                ? 'bg-white dark:bg-slate-900 text-[#028090] dark:text-teal-400 shadow-xs font-bold'
+                ? 'bg-white dark:bg-[#10252C] text-[#163F48] dark:text-[#E2BD42] shadow-xs font-bold'
                 : 'text-gray-600 dark:text-slate-400'
             }`}
           >
             <FolderArchive className="w-3.5 h-3.5 shrink-0" />
             <span>បណ្ណសារ</span>
-            <span className="font-rajdhani text-[11px] font-bold text-[#028090] dark:text-teal-400">
+            <span className="font-rajdhani text-[11px] font-bold text-[#163F48] dark:text-[#E2BD42]">
               ({toKhmerNum(savedLetters.length)})
             </span>
           </button>
         </div>
 
-        <div className="hidden lg:flex items-center border border-gray-200/80 dark:border-slate-700/80 rounded-lg p-0.5 text-xs font-battambang bg-gray-100/80 dark:bg-slate-800/70">
+        <div className="hidden lg:flex items-center border border-[#EAE6DC] dark:border-slate-700/80 rounded-lg p-0.5 text-xs font-battambang bg-gray-100/80 dark:bg-slate-800/70">
           <button
             type="button"
             onClick={() => setActiveView('both')}
             className={`px-3 py-1.5 rounded-md transition-colors whitespace-nowrap cursor-pointer ${
               activeView === 'both'
-                ? 'bg-white dark:bg-slate-900 text-[#028090] dark:text-teal-400 font-bold shadow-xs'
+                ? 'bg-white dark:bg-[#10252C] text-[#163F48] dark:text-[#E2BD42] font-bold shadow-xs'
                 : 'text-gray-600 dark:text-slate-400 hover:text-gray-900 dark:hover:text-white'
             }`}
           >
@@ -546,7 +546,7 @@ ${formData.showNote ? `\n${formData.noteText}` : ''}
             onClick={() => setActiveView('edit')}
             className={`px-3 py-1.5 rounded-md transition-colors whitespace-nowrap cursor-pointer ${
               activeView === 'edit'
-                ? 'bg-white dark:bg-slate-900 text-[#028090] dark:text-teal-400 font-bold shadow-xs'
+                ? 'bg-white dark:bg-[#10252C] text-[#163F48] dark:text-[#E2BD42] font-bold shadow-xs'
                 : 'text-gray-600 dark:text-slate-400 hover:text-gray-900 dark:hover:text-white'
             }`}
           >
@@ -557,7 +557,7 @@ ${formData.showNote ? `\n${formData.noteText}` : ''}
             onClick={() => setActiveView('preview')}
             className={`px-3 py-1.5 rounded-md transition-colors whitespace-nowrap cursor-pointer ${
               activeView === 'preview'
-                ? 'bg-white dark:bg-slate-900 text-[#028090] dark:text-teal-400 font-bold shadow-xs'
+                ? 'bg-white dark:bg-[#10252C] text-[#163F48] dark:text-[#E2BD42] font-bold shadow-xs'
                 : 'text-gray-600 dark:text-slate-400 hover:text-gray-900 dark:hover:text-white'
             }`}
           >
@@ -568,13 +568,13 @@ ${formData.showNote ? `\n${formData.noteText}` : ''}
             onClick={() => setActiveView('archive')}
             className={`px-3 py-1.5 rounded-md transition-colors flex items-center gap-1.5 whitespace-nowrap cursor-pointer ${
               activeView === 'archive'
-                ? 'bg-white dark:bg-slate-900 text-[#028090] dark:text-teal-400 font-bold shadow-xs'
+                ? 'bg-white dark:bg-[#10252C] text-[#163F48] dark:text-[#E2BD42] font-bold shadow-xs'
                 : 'text-gray-600 dark:text-slate-400 hover:text-gray-900 dark:hover:text-white'
             }`}
           >
             <FolderArchive className="w-3.5 h-3.5 shrink-0" />
             <span>បណ្ណសារ</span>
-            <span className="font-rajdhani text-[11px] font-bold text-[#028090] dark:text-teal-400">
+            <span className="font-rajdhani text-[11px] font-bold text-[#163F48] dark:text-[#E2BD42]">
               ({toKhmerNum(savedLetters.length)})
             </span>
           </button>
@@ -585,7 +585,7 @@ ${formData.showNote ? `\n${formData.noteText}` : ''}
             type="button"
             onClick={handleDownloadPdf}
             disabled={isExportingPdf}
-            className="flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium font-battambang bg-[#028090] hover:bg-[#005F73] text-white rounded-lg shadow-xs transition-colors disabled:opacity-50 cursor-pointer shrink-0"
+            className="flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium font-battambang bg-[#163F48] hover:bg-[#12323A] text-white rounded-lg shadow-xs transition-colors disabled:opacity-50 cursor-pointer shrink-0"
             title="ទាញយក PDF A5"
           >
             <FileDown className="w-3.5 h-3.5 shrink-0" />
@@ -629,9 +629,9 @@ ${formData.showNote ? `\n${formData.noteText}` : ''}
       <div className="p-4 sm:p-6 max-w-[1600px] mx-auto">
         {activeView === 'archive' ? (
           <div className="max-w-6xl mx-auto flex flex-col gap-6">
-            <div className="bg-white dark:bg-slate-900 border border-gray-200 dark:border-slate-800 rounded-2xl p-5 sm:p-6 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+            <div className="bg-white dark:bg-[#10252C] border border-[#EAE6DC] dark:border-teal-900/40 rounded-2xl p-5 sm:p-6 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
               <div className="flex items-start gap-3">
-                <FolderArchive className="w-6 h-6 text-[#028090] dark:text-teal-400 mt-1 shrink-0" />
+                <FolderArchive className="w-6 h-6 text-[#163F48] dark:text-[#E2BD42] mt-1 shrink-0" />
                 <div>
                   <h2 className="font-koulen text-lg sm:text-xl text-gray-900 dark:text-white tracking-wide">
                     បណ្ណសារលិខិតអញ្ជើញ (រក្សាទុកក្នុងកម្មវិធី)
@@ -644,7 +644,7 @@ ${formData.showNote ? `\n${formData.noteText}` : ''}
               <div className="flex items-center gap-2 self-start sm:self-center shrink-0">
                 <button
                   onClick={() => setActiveView(typeof window !== 'undefined' && window.innerWidth < 1024 ? 'edit' : 'both')}
-                  className="flex items-center gap-1.5 px-3.5 py-2 text-xs sm:text-sm font-medium font-battambang bg-[#028090] hover:bg-[#005F73] text-white rounded-xl transition-colors cursor-pointer"
+                  className="flex items-center gap-1.5 px-3.5 py-2 text-xs sm:text-sm font-medium font-battambang bg-[#163F48] hover:bg-[#12323A] text-white rounded-xl transition-colors cursor-pointer"
                 >
                   <PenTool className="w-4 h-4" />
                   <span>បង្កើត ឬកែសម្រួលលិខិតថ្មី</span>
@@ -653,13 +653,13 @@ ${formData.showNote ? `\n${formData.noteText}` : ''}
             </div>
 
             {savedLetters.length === 0 ? (
-              <div className="bg-white dark:bg-slate-900 border border-gray-200 dark:border-slate-800 rounded-2xl p-10 sm:p-14 text-center flex flex-col items-center justify-center">
+              <div className="bg-white dark:bg-[#10252C] border border-[#EAE6DC] dark:border-teal-900/40 rounded-2xl p-10 sm:p-14 text-center flex flex-col items-center justify-center">
                 <FolderArchive className="w-16 h-16 text-gray-300 dark:text-slate-700 mb-4 stroke-1" />
                 <h3 className="font-koulen text-base sm:text-lg text-gray-700 dark:text-slate-300 tracking-wide">
                   មិនទាន់មានលិខិតអញ្ជើញដែលបានរក្សាទុកនៅឡើយទេ
                 </h3>
                 <p className="font-battambang text-xs text-gray-500 dark:text-slate-400 max-w-md mt-2 leading-relaxed">
-                  នៅពេលលោកអ្នកបង្កើតលិខិតអញ្ជើញរួច សូមចុចប៊ូតុង <span className="font-semibold text-[#028090] dark:text-teal-400">«រក្សាទុកក្នុងកម្មវិធី»</span> ឬ <span className="font-semibold text-[#028090] dark:text-teal-400">«ទាញយកជា PDF»</span> នោះប្រព័ន្ធនឹងរក្សាទុកលិខិតនោះក្នុងបណ្ណសារនេះដោយស្វ័យប្រវត្តិ។
+                  នៅពេលលោកអ្នកបង្កើតលិខិតអញ្ជើញរួច សូមចុចប៊ូតុង <span className="font-semibold text-[#163F48] dark:text-[#E2BD42]">«រក្សាទុកក្នុងកម្មវិធី»</span> ឬ <span className="font-semibold text-[#163F48] dark:text-[#E2BD42]">«ទាញយកជា PDF»</span> នោះប្រព័ន្ធនឹងរក្សាទុកលិខិតនោះក្នុងបណ្ណសារនេះដោយស្វ័យប្រវត្តិ។
                 </p>
                 <button
                   onClick={() => setActiveView(typeof window !== 'undefined' && window.innerWidth < 1024 ? 'edit' : 'both')}
@@ -673,7 +673,7 @@ ${formData.showNote ? `\n${formData.noteText}` : ''}
                 {savedLetters.map((letter) => (
                   <div
                     key={letter.id}
-                    className="bg-white dark:bg-slate-900 border border-gray-200 dark:border-slate-800 rounded-2xl p-4 flex flex-col justify-between hover:border-[#028090] dark:hover:border-teal-500 transition-all shadow-xs group"
+                    className="bg-white dark:bg-[#10252C] border border-[#EAE6DC] dark:border-teal-900/40 rounded-2xl p-4 flex flex-col justify-between hover:border-[#163F48] dark:hover:border-[#E2BD42]/60 transition-all shadow-xs group"
                   >
                     <div>
                       <div className="flex gap-3.5 items-start">
@@ -729,11 +729,11 @@ ${formData.showNote ? `\n${formData.noteText}` : ''}
                       </div>
                     </div>
 
-                    <div className="mt-4 pt-3 border-t border-gray-100 dark:border-slate-800 flex items-center justify-between gap-2">
+                    <div className="mt-4 pt-3 border-t border-[#F0ECE2] dark:border-teal-900/40 flex items-center justify-between gap-2">
                       <div className="flex items-center gap-1.5 flex-wrap">
                         <button
                           onClick={() => setViewingLetter(letter)}
-                          className="flex items-center gap-1 px-2.5 py-1 text-xs font-battambang text-blue-600 dark:text-blue-400 hover:text-blue-700 transition-colors cursor-pointer"
+                          className="flex items-center gap-1 px-2.5 py-1 text-xs font-battambang text-[#163F48] dark:text-[#E2BD42] hover:text-[#12323A] transition-colors cursor-pointer"
                           title="មើលលិខិតនេះពេញលេញលើអេក្រង់"
                         >
                           <Eye className="w-3.5 h-3.5" />
@@ -752,7 +752,7 @@ ${formData.showNote ? `\n${formData.noteText}` : ''}
                         {letter.formData && (
                           <button
                             onClick={() => handleLoadSavedLetterToForm(letter)}
-                            className="flex items-center gap-1 px-2 py-1 text-xs font-battambang text-[#028090] dark:text-teal-400 hover:text-[#005F73] transition-colors cursor-pointer"
+                            className="flex items-center gap-1 px-2 py-1 text-xs font-battambang text-[#163F48] dark:text-[#E2BD42] hover:text-[#12323A] transition-colors cursor-pointer"
                             title="យកទិន្នន័យលិខិតនេះមកកែសម្រួលឡើងវិញ"
                           >
                             <PenTool className="w-3.5 h-3.5" />
@@ -780,8 +780,8 @@ ${formData.showNote ? `\n${formData.noteText}` : ''}
           {(activeView === 'both' || activeView === 'edit') && (
             <div className={`no-print ${activeView === 'both' ? 'lg:col-span-5' : 'max-w-3xl mx-auto w-full'} flex flex-col gap-5`}>
               
-              <div className="bg-white dark:bg-slate-900 border border-gray-200 dark:border-slate-800 rounded-2xl p-4 sm:p-5 flex flex-col gap-6 shadow-xs">
-                <div className="border-b border-gray-100 dark:border-slate-800 pb-3 flex items-center justify-between">
+              <div className="bg-white dark:bg-[#10252C] border border-[#EAE6DC] dark:border-teal-900/40 rounded-2xl p-4 sm:p-5 flex flex-col gap-6 shadow-xs">
+                <div className="border-b border-[#F0ECE2] dark:border-teal-900/40 pb-3 flex items-center justify-between">
                   <div>
                     <h2 className="text-sm sm:text-base font-koulen text-gray-900 dark:text-white tracking-wide">
                       កែប្រែព័ត៌មានលិខិតអញ្ជើញរដ្ឋបាល
@@ -804,8 +804,8 @@ ${formData.showNote ? `\n${formData.noteText}` : ''}
                 </div>
 
                 <div className="flex flex-col gap-3">
-                  <div className="flex items-center gap-2 text-xs font-koulen text-[#028090] dark:text-teal-400 tracking-wide">
-                    <Landmark className="w-4 h-4 text-[#028090] dark:text-teal-400" />
+                  <div className="flex items-center gap-2 text-xs font-koulen text-[#163F48] dark:text-[#E2BD42] tracking-wide">
+                    <Landmark className="w-4 h-4 text-[#163F48] dark:text-[#E2BD42]" />
                     <span>១. ក្បាលលិខិត និង ព័ត៌មានវត្តអារាម</span>
                   </div>
 
@@ -818,7 +818,7 @@ ${formData.showNote ? `\n${formData.noteText}` : ''}
                         type="text"
                         value={formData.templeName}
                         onChange={(e) => handleChange('templeName', e.target.value)}
-                        className="w-full px-3 py-2 text-xs font-battambang border border-gray-200 dark:border-slate-700 rounded-xl bg-transparent focus:ring-2 focus:ring-[#028090] focus:outline-none"
+                        className="w-full px-3 py-2 text-xs font-battambang border border-gray-200 dark:border-slate-700 rounded-xl bg-transparent focus:ring-2 focus:ring-[#163F48] focus:outline-none"
                       />
                     </div>
                     <div>
@@ -829,7 +829,7 @@ ${formData.showNote ? `\n${formData.noteText}` : ''}
                         type="text"
                         value={formData.letterNumber}
                         onChange={(e) => handleChange('letterNumber', e.target.value)}
-                        className="w-full px-3 py-2 text-xs font-battambang border border-gray-200 dark:border-slate-700 rounded-xl bg-transparent focus:ring-2 focus:ring-[#028090] focus:outline-none"
+                        className="w-full px-3 py-2 text-xs font-battambang border border-gray-200 dark:border-slate-700 rounded-xl bg-transparent focus:ring-2 focus:ring-[#163F48] focus:outline-none"
                       />
                     </div>
                   </div>
@@ -843,7 +843,7 @@ ${formData.showNote ? `\n${formData.noteText}` : ''}
                       value={formData.templeAddress}
                       onChange={(e) => handleChange('templeAddress', e.target.value)}
                       placeholder="ឧ. ឃុំរោងដំរី ស្រុកបាភ្នំ ខេត្តព្រៃវែង"
-                      className="w-full px-3 py-2 text-xs font-battambang border border-gray-200 dark:border-slate-700 rounded-xl bg-transparent focus:ring-2 focus:ring-[#028090] focus:outline-none"
+                      className="w-full px-3 py-2 text-xs font-battambang border border-gray-200 dark:border-slate-700 rounded-xl bg-transparent focus:ring-2 focus:ring-[#163F48] focus:outline-none"
                     />
                   </div>
 
@@ -855,7 +855,7 @@ ${formData.showNote ? `\n${formData.noteText}` : ''}
                       <select
                         value={formData.symbolSize || 'sm'}
                         onChange={(e) => handleChange('symbolSize', e.target.value)}
-                        className="w-full px-3 py-2 text-xs font-battambang border border-gray-200 dark:border-slate-700 rounded-xl bg-transparent focus:ring-2 focus:ring-[#028090] focus:outline-none"
+                        className="w-full px-3 py-2 text-xs font-battambang border border-gray-200 dark:border-slate-700 rounded-xl bg-transparent focus:ring-2 focus:ring-[#163F48] focus:outline-none"
                       >
                         <option value="xs">ល្អិតសមរម្យ (11px)</option>
                         <option value="sm">តូចសមាមាត្រ - ស្តង់ដាររដ្ឋបាល (13px)</option>
@@ -870,7 +870,7 @@ ${formData.showNote ? `\n${formData.noteText}` : ''}
                           type="checkbox"
                           checked={formData.showTempleAddressInHeader ?? false}
                           onChange={(e) => handleChange('showTempleAddressInHeader', e.target.checked)}
-                          className="w-4 h-4 rounded text-[#028090] focus:ring-[#028090] border-gray-300"
+                          className="w-4 h-4 rounded text-[#163F48] focus:ring-[#163F48] border-gray-300"
                         />
                         <span className="text-gray-700 dark:text-slate-300">
                           បង្ហាញអាសយដ្ឋានវត្តនៅក្បាលលិខិត
@@ -882,7 +882,7 @@ ${formData.showNote ? `\n${formData.noteText}` : ''}
                           type="checkbox"
                           checked={formData.showHigherOrg ?? false}
                           onChange={(e) => handleChange('showHigherOrg', e.target.checked)}
-                          className="w-4 h-4 rounded text-[#028090] focus:ring-[#028090] border-gray-300"
+                          className="w-4 h-4 rounded text-[#163F48] focus:ring-[#163F48] border-gray-300"
                         />
                         <span className="text-gray-700 dark:text-slate-300">
                           បន្ថែមស្ថាប័នថ្នាក់លើ (សាលាអនុគណ/គណៈសង្ឃនាយក)
@@ -901,15 +901,15 @@ ${formData.showNote ? `\n${formData.noteText}` : ''}
                         value={formData.higherOrgName || ''}
                         onChange={(e) => handleChange('higherOrgName', e.target.value)}
                         placeholder="ឧ. សាលាអនុគណស្រុកបាភ្នំ"
-                        className="w-full px-3 py-2 text-xs font-battambang border border-gray-200 dark:border-slate-700 rounded-xl bg-transparent focus:ring-2 focus:ring-[#028090] focus:outline-none"
+                        className="w-full px-3 py-2 text-xs font-battambang border border-gray-200 dark:border-slate-700 rounded-xl bg-transparent focus:ring-2 focus:ring-[#163F48] focus:outline-none"
                       />
                     </div>
                   )}
                 </div>
 
-                <div className="border-t border-gray-100 dark:border-slate-800 pt-4 flex flex-col gap-3">
-                  <div className="flex items-center gap-2 text-xs font-koulen text-[#028090] dark:text-teal-400 tracking-wide">
-                    <UserCheck className="w-4 h-4 text-[#028090] dark:text-teal-400" />
+                <div className="border-t border-[#F0ECE2] dark:border-teal-900/40 pt-4 flex flex-col gap-3">
+                  <div className="flex items-center gap-2 text-xs font-koulen text-[#163F48] dark:text-[#E2BD42] tracking-wide">
+                    <UserCheck className="w-4 h-4 text-[#163F48] dark:text-[#E2BD42]" />
                     <span>២. អ្នកទទួល និង កម្មវត្ថុ</span>
                   </div>
 
@@ -922,7 +922,7 @@ ${formData.showNote ? `\n${formData.noteText}` : ''}
                         <button
                           type="button"
                           onClick={() => handleChange('salutationPrefix', 'សូមអញ្ជើញ')}
-                          className="hover:text-[#028090] cursor-pointer underline"
+                          className="hover:text-[#163F48] cursor-pointer underline"
                         >
                           សូមអញ្ជើញ
                         </button>
@@ -930,7 +930,7 @@ ${formData.showNote ? `\n${formData.noteText}` : ''}
                         <button
                           type="button"
                           onClick={() => handleChange('salutationPrefix', 'សូមគោរពអញ្ជើញ')}
-                          className="hover:text-[#028090] cursor-pointer underline"
+                          className="hover:text-[#163F48] cursor-pointer underline"
                         >
                           សូមគោរពអញ្ជើញ
                         </button>
@@ -941,7 +941,7 @@ ${formData.showNote ? `\n${formData.noteText}` : ''}
                       value={formData.salutationPrefix}
                       onChange={(e) => handleChange('salutationPrefix', e.target.value)}
                       placeholder="សូមគោរពអញ្ជើញ"
-                      className="w-full px-3 py-2 text-xs font-battambang font-bold border border-gray-200 dark:border-slate-700 rounded-xl bg-transparent focus:ring-2 focus:ring-[#028090] focus:outline-none"
+                      className="w-full px-3 py-2 text-xs font-battambang font-bold border border-gray-200 dark:border-slate-700 rounded-xl bg-transparent focus:ring-2 focus:ring-[#163F48] focus:outline-none"
                     />
                   </div>
 
@@ -953,7 +953,7 @@ ${formData.showNote ? `\n${formData.noteText}` : ''}
                       <button
                         type="button"
                         onClick={() => handleChange('recipientName', '...........................................................................')}
-                        className="text-[11px] font-battambang text-[#028090] hover:underline cursor-pointer"
+                        className="text-[11px] font-battambang text-[#163F48] hover:underline cursor-pointer"
                       >
                         + ដាក់ចន្លោះសរសេរដៃ៖
                       </button>
@@ -963,7 +963,7 @@ ${formData.showNote ? `\n${formData.noteText}` : ''}
                       value={formData.recipientName}
                       onChange={(e) => handleChange('recipientName', e.target.value)}
                       placeholder="វាយឈ្មោះបុគ្គលផ្ទាល់ ឬទុកចន្លោះចុចៗសម្រាប់សរសេរដៃ"
-                      className="w-full px-3 py-2.5 text-xs sm:text-[13px] font-moul border border-gray-200 dark:border-slate-700 rounded-xl bg-transparent focus:ring-2 focus:ring-[#028090] focus:outline-none resize-y leading-relaxed min-h-[56px]"
+                      className="w-full px-3 py-2.5 text-xs sm:text-[13px] font-moul border border-gray-200 dark:border-slate-700 rounded-xl bg-transparent focus:ring-2 focus:ring-[#163F48] focus:outline-none resize-y leading-relaxed min-h-[56px]"
                     />
                   </div>
 
@@ -975,7 +975,7 @@ ${formData.showNote ? `\n${formData.noteText}` : ''}
                       rows={2}
                       value={formData.subject}
                       onChange={(e) => handleChange('subject', e.target.value)}
-                      className="w-full px-3.5 py-2 text-xs font-battambang border border-gray-200 dark:border-slate-700 rounded-xl bg-transparent focus:ring-2 focus:ring-[#028090] focus:outline-none resize-y leading-relaxed min-h-[48px]"
+                      className="w-full px-3.5 py-2 text-xs font-battambang border border-gray-200 dark:border-slate-700 rounded-xl bg-transparent focus:ring-2 focus:ring-[#163F48] focus:outline-none resize-y leading-relaxed min-h-[48px]"
                     />
                   </div>
 
@@ -989,7 +989,7 @@ ${formData.showNote ? `\n${formData.noteText}` : ''}
                           type="checkbox"
                           checked={formData.showReference}
                           onChange={(e) => handleChange('showReference', e.target.checked)}
-                          className="w-3.5 h-3.5 rounded text-[#028090] focus:ring-[#028090] border-gray-300"
+                          className="w-3.5 h-3.5 rounded text-[#163F48] focus:ring-[#163F48] border-gray-300"
                         />
                         <span className="text-gray-500 dark:text-slate-400">បង្ហាញ</span>
                       </label>
@@ -999,15 +999,15 @@ ${formData.showNote ? `\n${formData.noteText}` : ''}
                         rows={2}
                         value={formData.referenceText}
                         onChange={(e) => handleChange('referenceText', e.target.value)}
-                        className="w-full px-3.5 py-2 text-xs font-battambang border border-gray-200 dark:border-slate-700 rounded-xl bg-transparent focus:ring-2 focus:ring-[#028090] focus:outline-none resize-y leading-relaxed min-h-[48px]"
+                        className="w-full px-3.5 py-2 text-xs font-battambang border border-gray-200 dark:border-slate-700 rounded-xl bg-transparent focus:ring-2 focus:ring-[#163F48] focus:outline-none resize-y leading-relaxed min-h-[48px]"
                       />
                     )}
                   </div>
                 </div>
 
-                <div className="border-t border-gray-100 dark:border-slate-800 pt-4 flex flex-col gap-3">
-                  <div className="flex items-center gap-2 text-xs font-koulen text-[#028090] dark:text-teal-400 tracking-wide">
-                    <Calendar className="w-4 h-4 text-[#028090] dark:text-teal-400" />
+                <div className="border-t border-[#F0ECE2] dark:border-teal-900/40 pt-4 flex flex-col gap-3">
+                  <div className="flex items-center gap-2 text-xs font-koulen text-[#163F48] dark:text-[#E2BD42] tracking-wide">
+                    <Calendar className="w-4 h-4 text-[#163F48] dark:text-[#E2BD42]" />
                     <span>៣. កាលបរិច្ឆេទ ពេលវេលា និង ទីកន្លែងប្រជុំ</span>
                   </div>
 
@@ -1020,7 +1020,7 @@ ${formData.showNote ? `\n${formData.noteText}` : ''}
                         type="text"
                         value={formData.meetingTime}
                         onChange={(e) => handleChange('meetingTime', e.target.value)}
-                        className="w-full px-3 py-2 text-xs font-battambang border border-gray-200 dark:border-slate-700 rounded-xl bg-transparent focus:ring-2 focus:ring-[#028090] focus:outline-none"
+                        className="w-full px-3 py-2 text-xs font-battambang border border-gray-200 dark:border-slate-700 rounded-xl bg-transparent focus:ring-2 focus:ring-[#163F48] focus:outline-none"
                       />
                     </div>
                     <div>
@@ -1031,7 +1031,7 @@ ${formData.showNote ? `\n${formData.noteText}` : ''}
                         type="text"
                         value={formData.solarDate}
                         onChange={(e) => handleChange('solarDate', e.target.value)}
-                        className="w-full px-3 py-2 text-xs font-battambang border border-gray-200 dark:border-slate-700 rounded-xl bg-transparent focus:ring-2 focus:ring-[#028090] focus:outline-none"
+                        className="w-full px-3 py-2 text-xs font-battambang border border-gray-200 dark:border-slate-700 rounded-xl bg-transparent focus:ring-2 focus:ring-[#163F48] focus:outline-none"
                       />
                     </div>
                   </div>
@@ -1045,7 +1045,7 @@ ${formData.showNote ? `\n${formData.noteText}` : ''}
                       value={formData.lunarDate}
                       onChange={(e) => handleChange('lunarDate', e.target.value)}
                       placeholder="ឧ. ថ្ងៃអាទិត្យ ១០កើត ខែផល្គុន ឆ្នាំរោង ឆស័ក ពុទ្ធសករាជ ២៥៦៨"
-                      className="w-full px-3 py-2 text-xs font-battambang border border-gray-200 dark:border-slate-700 rounded-xl bg-transparent focus:ring-2 focus:ring-[#028090] focus:outline-none"
+                      className="w-full px-3 py-2 text-xs font-battambang border border-gray-200 dark:border-slate-700 rounded-xl bg-transparent focus:ring-2 focus:ring-[#163F48] focus:outline-none"
                     />
                   </div>
 
@@ -1058,14 +1058,14 @@ ${formData.showNote ? `\n${formData.noteText}` : ''}
                       value={formData.location}
                       onChange={(e) => handleChange('location', e.target.value)}
                       placeholder="ឧ. នៅសាលាឆាន់ វត្តស្នាយដួច ឃុំរោងដំរី ស្រុកបាភ្នំ ខេត្តព្រៃវែង"
-                      className="w-full px-3 py-2 text-xs font-battambang border border-gray-200 dark:border-slate-700 rounded-xl bg-transparent focus:ring-2 focus:ring-[#028090] focus:outline-none"
+                      className="w-full px-3 py-2 text-xs font-battambang border border-gray-200 dark:border-slate-700 rounded-xl bg-transparent focus:ring-2 focus:ring-[#163F48] focus:outline-none"
                     />
                   </div>
                 </div>
 
-                <div className="border-t border-gray-100 dark:border-slate-800 pt-4 flex flex-col gap-3">
-                  <div className="flex items-center gap-2 text-xs font-koulen text-[#028090] dark:text-teal-400 tracking-wide">
-                    <FileText className="w-4 h-4 text-[#028090] dark:text-teal-400" />
+                <div className="border-t border-[#F0ECE2] dark:border-teal-900/40 pt-4 flex flex-col gap-3">
+                  <div className="flex items-center gap-2 text-xs font-koulen text-[#163F48] dark:text-[#E2BD42] tracking-wide">
+                    <FileText className="w-4 h-4 text-[#163F48] dark:text-[#E2BD42]" />
                     <span>៤. ខ្លឹមសារលិខិត និង របៀបវារៈ</span>
                   </div>
 
@@ -1077,21 +1077,21 @@ ${formData.showNote ? `\n${formData.noteText}` : ''}
                       rows={4}
                       value={formData.bodyIntro}
                       onChange={(e) => handleChange('bodyIntro', e.target.value)}
-                      className="w-full px-3.5 py-2.5 text-xs font-battambang border border-gray-200 dark:border-slate-700 rounded-xl bg-transparent focus:ring-2 focus:ring-[#028090] focus:outline-none resize-y leading-[1.8] min-h-[96px]"
+                      className="w-full px-3.5 py-2.5 text-xs font-battambang border border-gray-200 dark:border-slate-700 rounded-xl bg-transparent focus:ring-2 focus:ring-[#163F48] focus:outline-none resize-y leading-[1.8] min-h-[96px]"
                     />
                   </div>
 
                   <div>
                     <div className="flex items-center justify-between mb-1">
                       <label className="block text-xs font-battambang text-gray-600 dark:text-slate-400">
-                        របៀបវារៈកិច្ចប្រជុំ <span className="text-[#028090] dark:text-teal-400 font-semibold">(៣ ចំណុច)</span>
+                        របៀបវារៈកិច្ចប្រជុំ <span className="text-[#163F48] dark:text-[#E2BD42] font-semibold">(៣ ចំណុច)</span>
                       </label>
                       <button
                         type="button"
                         onClick={() => handleChange('agenda', `១. ពិភាក្សាលើប្លង់ស្ថាបត្យកម្ម ប៉ាន់ប្រមាណថវិកា និងបង្កើតគណៈកម្មការទទួលបន្ទុកការងារ
 ២. ពិភាក្សាលើផែនការកៀរគរបច្ច័យ និងទំនាក់ទំនងសប្បុរសជនទាំងក្នុងនិងក្រៅប្រទេស
 ៣. កំណត់កាលបរិច្ឆេទប្រារព្ធពិធីបញ្ចុះបឋមសិលាបើកការដ្ឋានកសាង និងបញ្ហាផ្សេងៗ`)}
-                        className="text-[11px] font-battambang text-[#028090] hover:underline cursor-pointer"
+                        className="text-[11px] font-battambang text-[#163F48] hover:underline cursor-pointer"
                       >
                         + បញ្ចូលគំរូ ៣ ចំណុច
                       </button>
@@ -1101,7 +1101,7 @@ ${formData.showNote ? `\n${formData.noteText}` : ''}
                       value={formData.agenda}
                       onChange={(e) => handleChange('agenda', e.target.value)}
                       placeholder="១. ...&#10;២. ...&#10;៣. ..."
-                      className="w-full px-3.5 py-2.5 text-xs font-battambang border border-gray-200 dark:border-slate-700 rounded-xl bg-transparent focus:ring-2 focus:ring-[#028090] focus:outline-none resize-y leading-[1.8] min-h-[96px]"
+                      className="w-full px-3.5 py-2.5 text-xs font-battambang border border-gray-200 dark:border-slate-700 rounded-xl bg-transparent focus:ring-2 focus:ring-[#163F48] focus:outline-none resize-y leading-[1.8] min-h-[96px]"
                     />
                   </div>
 
@@ -1113,14 +1113,14 @@ ${formData.showNote ? `\n${formData.noteText}` : ''}
                       rows={3}
                       value={formData.therefore}
                       onChange={(e) => handleChange('therefore', e.target.value)}
-                      className="w-full px-3.5 py-2.5 text-xs font-battambang border border-gray-200 dark:border-slate-700 rounded-xl bg-transparent focus:ring-2 focus:ring-[#028090] focus:outline-none resize-y leading-[1.8] min-h-[72px]"
+                      className="w-full px-3.5 py-2.5 text-xs font-battambang border border-gray-200 dark:border-slate-700 rounded-xl bg-transparent focus:ring-2 focus:ring-[#163F48] focus:outline-none resize-y leading-[1.8] min-h-[72px]"
                     />
                   </div>
                 </div>
 
-                <div className="border-t border-gray-100 dark:border-slate-800 pt-4 flex flex-col gap-3">
-                  <div className="flex items-center gap-2 text-xs font-koulen text-[#028090] dark:text-teal-400 tracking-wide">
-                    <PenTool className="w-4 h-4 text-[#028090] dark:text-teal-400" />
+                <div className="border-t border-[#F0ECE2] dark:border-teal-900/40 pt-4 flex flex-col gap-3">
+                  <div className="flex items-center gap-2 text-xs font-koulen text-[#163F48] dark:text-[#E2BD42] tracking-wide">
+                    <PenTool className="w-4 h-4 text-[#163F48] dark:text-[#E2BD42]" />
                     <span>៥. ការចុះហត្ថលេខា និង កន្លែងទទួល</span>
                   </div>
 
@@ -1133,7 +1133,7 @@ ${formData.showNote ? `\n${formData.noteText}` : ''}
                         type="text"
                         value={formData.issuingPlace}
                         onChange={(e) => handleChange('issuingPlace', e.target.value)}
-                        className="w-full px-3 py-2 text-xs font-battambang border border-gray-200 dark:border-slate-700 rounded-xl bg-transparent focus:ring-2 focus:ring-[#028090] focus:outline-none"
+                        className="w-full px-3 py-2 text-xs font-battambang border border-gray-200 dark:border-slate-700 rounded-xl bg-transparent focus:ring-2 focus:ring-[#163F48] focus:outline-none"
                       />
                     </div>
                     <div>
@@ -1144,7 +1144,7 @@ ${formData.showNote ? `\n${formData.noteText}` : ''}
                         type="text"
                         value={formData.signerRole}
                         onChange={(e) => handleChange('signerRole', e.target.value)}
-                        className="w-full px-3 py-2 text-xs font-battambang border border-gray-200 dark:border-slate-700 rounded-xl bg-transparent focus:ring-2 focus:ring-[#028090] focus:outline-none"
+                        className="w-full px-3 py-2 text-xs font-battambang border border-gray-200 dark:border-slate-700 rounded-xl bg-transparent focus:ring-2 focus:ring-[#163F48] focus:outline-none"
                       />
                     </div>
                   </div>
@@ -1158,7 +1158,7 @@ ${formData.showNote ? `\n${formData.noteText}` : ''}
                         type="text"
                         value={formData.signingDateSolar}
                         onChange={(e) => handleChange('signingDateSolar', e.target.value)}
-                        className="w-full px-3 py-2 text-xs font-battambang border border-gray-200 dark:border-slate-700 rounded-xl bg-transparent focus:ring-2 focus:ring-[#028090] focus:outline-none"
+                        className="w-full px-3 py-2 text-xs font-battambang border border-gray-200 dark:border-slate-700 rounded-xl bg-transparent focus:ring-2 focus:ring-[#163F48] focus:outline-none"
                       />
                     </div>
                     <div>
@@ -1169,19 +1169,19 @@ ${formData.showNote ? `\n${formData.noteText}` : ''}
                         type="text"
                         value={formData.signingDateLunar}
                         onChange={(e) => handleChange('signingDateLunar', e.target.value)}
-                        className="w-full px-3 py-2 text-xs font-battambang border border-gray-200 dark:border-slate-700 rounded-xl bg-transparent focus:ring-2 focus:ring-[#028090] focus:outline-none"
+                        className="w-full px-3 py-2 text-xs font-battambang border border-gray-200 dark:border-slate-700 rounded-xl bg-transparent focus:ring-2 focus:ring-[#163F48] focus:outline-none"
                       />
                     </div>
                   </div>
 
-                  <div className="pt-2 border-t border-gray-100 dark:border-slate-800 flex flex-col gap-2 text-xs font-battambang">
+                  <div className="pt-2 border-t border-[#F0ECE2] dark:border-teal-900/40 flex flex-col gap-2 text-xs font-battambang">
                     <div className="flex items-center justify-between">
                       <label className="flex items-center gap-2 cursor-pointer select-none">
                         <input
                           type="checkbox"
                           checked={formData.showDistribution}
                           onChange={(e) => handleChange('showDistribution', e.target.checked)}
-                          className="w-4 h-4 rounded text-[#028090] focus:ring-[#028090] border-gray-300"
+                          className="w-4 h-4 rounded text-[#163F48] focus:ring-[#163F48] border-gray-300"
                         />
                         <span className="text-gray-700 dark:text-slate-300 font-semibold">
                           បង្ហាញ «កន្លែងទទួល»
@@ -1193,18 +1193,18 @@ ${formData.showNote ? `\n${formData.noteText}` : ''}
                         rows={3}
                         value={formData.distributionText}
                         onChange={(e) => handleChange('distributionText', e.target.value)}
-                        className="w-full px-3.5 py-2 text-xs font-battambang border border-gray-200 dark:border-slate-700 rounded-xl bg-transparent focus:ring-2 focus:ring-[#028090] focus:outline-none resize-y leading-[1.8] min-h-[72px]"
+                        className="w-full px-3.5 py-2 text-xs font-battambang border border-gray-200 dark:border-slate-700 rounded-xl bg-transparent focus:ring-2 focus:ring-[#163F48] focus:outline-none resize-y leading-[1.8] min-h-[72px]"
                       />
                     )}
                   </div>
 
-                  <div className="pt-2 border-t border-gray-100 dark:border-slate-800 flex flex-col gap-2 text-xs font-battambang">
+                  <div className="pt-2 border-t border-[#F0ECE2] dark:border-teal-900/40 flex flex-col gap-2 text-xs font-battambang">
                     <label className="flex items-center gap-2 cursor-pointer select-none">
                       <input
                         type="checkbox"
                         checked={formData.showNote}
                         onChange={(e) => handleChange('showNote', e.target.checked)}
-                        className="w-4 h-4 rounded text-[#028090] focus:ring-[#028090] border-gray-300"
+                        className="w-4 h-4 rounded text-[#163F48] focus:ring-[#163F48] border-gray-300"
                       />
                       <span className="text-gray-700 dark:text-slate-300">បង្ហាញកំណត់សម្គាល់បន្ថែម</span>
                     </label>
@@ -1213,17 +1213,17 @@ ${formData.showNote ? `\n${formData.noteText}` : ''}
                         type="text"
                         value={formData.noteText}
                         onChange={(e) => handleChange('noteText', e.target.value)}
-                        className="w-full px-3 py-2 text-xs font-battambang border border-gray-200 dark:border-slate-700 rounded-xl bg-transparent focus:ring-2 focus:ring-[#028090] focus:outline-none"
+                        className="w-full px-3 py-2 text-xs font-battambang border border-gray-200 dark:border-slate-700 rounded-xl bg-transparent focus:ring-2 focus:ring-[#163F48] focus:outline-none"
                       />
                     )}
                   </div>
                 </div>
 
-                <div className="lg:hidden pt-4 border-t border-gray-100 dark:border-slate-800 flex justify-center">
+                <div className="lg:hidden pt-4 border-t border-[#F0ECE2] dark:border-teal-900/40 flex justify-center">
                   <button
                     type="button"
                     onClick={() => setActiveView('preview')}
-                    className="w-full py-2.5 px-4 bg-[#028090] hover:bg-[#005F73] text-white rounded-xl font-battambang text-xs sm:text-sm font-medium flex items-center justify-center gap-2 shadow-xs transition-colors cursor-pointer"
+                    className="w-full py-2.5 px-4 bg-[#163F48] hover:bg-[#12323A] text-white rounded-xl font-battambang text-xs sm:text-sm font-medium flex items-center justify-center gap-2 shadow-xs transition-colors cursor-pointer"
                   >
                     <Eye className="w-4 h-4" />
                     <span>មើលគំរូលិខិត A5</span>
@@ -1442,7 +1442,7 @@ ${formData.showNote ? `\n${formData.noteText}` : ''}
                   onClick={() => setActiveView('edit')}
                   className="flex items-center gap-2 py-2 px-4 border border-gray-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-gray-700 dark:text-slate-200 rounded-xl font-battambang text-xs font-medium shadow-xs hover:bg-gray-50 dark:hover:bg-slate-700 transition-colors cursor-pointer"
                 >
-                  <PenTool className="w-3.5 h-3.5 text-[#028090] dark:text-teal-400" />
+                  <PenTool className="w-3.5 h-3.5 text-[#163F48] dark:text-[#E2BD42]" />
                   <span>ត្រឡប់ទៅកែសម្រួលព័ត៌មាន</span>
                 </button>
               </div>
@@ -1454,8 +1454,8 @@ ${formData.showNote ? `\n${formData.noteText}` : ''}
 
       {viewingLetter && (
         <div className="fixed inset-0 z-50 bg-black/75 flex items-center justify-center p-3 sm:p-5 overflow-y-auto">
-          <div className="bg-white dark:bg-slate-900 border border-gray-200 dark:border-slate-800 rounded-2xl max-w-2xl w-full max-h-[92vh] flex flex-col overflow-hidden shadow-2xl">
-            <div className="px-4 sm:px-6 py-3 border-b border-gray-200 dark:border-slate-800 flex items-center justify-between gap-3 bg-white dark:bg-slate-900 shrink-0">
+          <div className="bg-white dark:bg-[#10252C] border border-[#EAE6DC] dark:border-teal-900/40 rounded-2xl max-w-2xl w-full max-h-[92vh] flex flex-col overflow-hidden shadow-2xl">
+            <div className="px-4 sm:px-6 py-3 border-b border-[#EAE6DC] dark:border-teal-900/40 flex items-center justify-between gap-3 bg-white dark:bg-[#10252C] shrink-0">
               <div className="min-w-0">
                 <h3 className="font-koulen text-sm sm:text-base text-gray-900 dark:text-white truncate">
                   {viewingLetter.title}
@@ -1468,7 +1468,7 @@ ${formData.showNote ? `\n${formData.noteText}` : ''}
               <div className="flex items-center gap-2 shrink-0">
                 <button
                   onClick={() => handleDownloadSavedLetterDirectly(viewingLetter)}
-                  className="flex items-center gap-1.5 px-3 py-1.5 text-xs sm:text-sm font-medium font-battambang bg-[#028090] hover:bg-[#005F73] text-white rounded-xl shadow-xs transition-colors cursor-pointer"
+                  className="flex items-center gap-1.5 px-3 py-1.5 text-xs sm:text-sm font-medium font-battambang bg-[#163F48] hover:bg-[#12323A] text-white rounded-xl shadow-xs transition-colors cursor-pointer"
                   title="ទាញយកទៅកាន់ PC ឬ Phone"
                 >
                   <Download className="w-4 h-4" />
@@ -1484,7 +1484,7 @@ ${formData.showNote ? `\n${formData.noteText}` : ''}
               </div>
             </div>
 
-            <div className="flex-1 overflow-y-auto p-4 sm:p-6 bg-gray-100 dark:bg-slate-950 flex justify-center">
+            <div className="flex-1 overflow-y-auto p-4 sm:p-6 bg-gray-100 dark:bg-[#0B171B] flex justify-center">
               {viewingLetter.previewImage ? (
                 <img
                   src={viewingLetter.previewImage}
@@ -1498,7 +1498,7 @@ ${formData.showNote ? `\n${formData.noteText}` : ''}
               )}
             </div>
 
-            <div className="px-4 py-2.5 bg-white dark:bg-slate-900 border-t border-gray-200 dark:border-slate-800 flex items-center justify-between text-xs font-battambang text-gray-500 dark:text-slate-400 shrink-0">
+            <div className="px-4 py-2.5 bg-white dark:bg-[#10252C] border-t border-[#EAE6DC] dark:border-teal-900/40 flex items-center justify-between text-xs font-battambang text-gray-500 dark:text-slate-400 shrink-0">
               <span className="font-rajdhani text-[11px]">
                 កាលបរិច្ឆេទរក្សាទុក ៖ {new Date(viewingLetter.date).toLocaleDateString('en-GB')}
               </span>
@@ -1509,7 +1509,7 @@ ${formData.showNote ? `\n${formData.noteText}` : ''}
                       handleLoadSavedLetterToForm(viewingLetter);
                       setViewingLetter(null);
                     }}
-                    className="text-[#028090] hover:underline cursor-pointer"
+                    className="text-[#163F48] hover:underline cursor-pointer"
                   >
                     យកមកកែសម្រួល
                   </button>
@@ -1532,7 +1532,7 @@ ${formData.showNote ? `\n${formData.noteText}` : ''}
           onClick={() => setConfirmAction(null)}
         >
           <div
-            className="bg-white dark:bg-slate-900 border border-gray-200 dark:border-slate-800 rounded-2xl w-full max-w-sm p-5 shadow-2xl"
+            className="bg-white dark:bg-[#10252C] border border-[#EAE6DC] dark:border-teal-900/40 rounded-2xl w-full max-w-sm p-5 shadow-2xl"
             onClick={(e) => e.stopPropagation()}
           >
             <h3 className="text-base font-semibold text-gray-900 dark:text-white mb-1.5">
@@ -1559,7 +1559,7 @@ ${formData.showNote ? `\n${formData.noteText}` : ''}
                 className={`px-4 py-2 text-xs sm:text-sm font-medium text-white rounded-xl transition-colors cursor-pointer ${
                   confirmAction.danger
                     ? 'bg-rose-600 hover:bg-rose-700'
-                    : 'bg-[#028090] hover:bg-[#026c7a]'
+                    : 'bg-[#163F48] hover:bg-[#12323A]'
                 }`}
               >
                 {confirmAction.confirmLabel}

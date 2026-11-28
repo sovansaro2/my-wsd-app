@@ -451,7 +451,7 @@ export default function AccountProfile({
   if (isEditingView) {
     return (
       <div className="flex flex-col h-full bg-transparent font-battambang pb-10 overflow-y-auto">
-        <div className="flex items-center space-x-3 p-4 bg-white dark:bg-slate-900 border-b border-gray-200 dark:border-slate-800 sticky top-0 z-10 -mx-3.5 sm:mx-0 px-4 sm:px-4">
+        <div className="flex items-center space-x-3 p-4 bg-white dark:bg-[#10252C] border-b border-[#EAE6DC] dark:border-teal-900/40 sticky top-0 z-10 -mx-3.5 sm:mx-0 px-4 sm:px-4">
           <button 
             onClick={() => {
               setIsEditingView(false);
@@ -466,13 +466,13 @@ export default function AccountProfile({
         </div>
 
         <div className="sm:p-6 w-full max-w-2xl mx-auto my-2 sm:my-0">
-          <div className="bg-white dark:bg-slate-900 -mx-3.5 sm:mx-0 rounded-none sm:rounded-2xl border-y sm:border border-gray-200/80 dark:border-slate-800 overflow-hidden">
-            <div className="p-5 sm:p-8 border-b border-gray-200/80 dark:border-slate-800/80">
+          <div className="bg-white dark:bg-[#10252C] -mx-3.5 sm:mx-0 rounded-none sm:rounded-2xl border-y sm:border border-[#EAE6DC] dark:border-teal-900/40 overflow-hidden">
+            <div className="p-5 sm:p-8 border-b border-[#EAE6DC] dark:border-teal-900/40">
               <div className="flex items-center space-x-6">
                 <div className="relative w-[88px] h-[88px] rounded-full overflow-hidden border border-gray-200 dark:border-slate-700 bg-gray-100 dark:bg-slate-800 flex-shrink-0 group">
                   {isUploading ? (
-                    <div className="w-full h-full flex items-center justify-center bg-white/80 dark:bg-slate-900/80">
-                      <Loader2 className="w-6 h-6 animate-spin text-[#028090] dark:text-teal-400" />
+                    <div className="w-full h-full flex items-center justify-center bg-white/80 dark:bg-[#10252C]/80">
+                      <Loader2 className="w-6 h-6 animate-spin text-[#163F48] dark:text-[#E2BD42]" />
                     </div>
                   ) : avatarUrl ? (
                     <img src={avatarUrl} alt="Profile" className="w-full h-full object-cover" />
@@ -528,7 +528,7 @@ export default function AccountProfile({
                     <input disabled={!isEditable} type="text" value={fullName}
                       onChange={(e) => setFullName(e.target.value)}
                       placeholder={t('profile_khmer_name_ph')}
-                      className="w-full rounded-md border border-gray-200 dark:border-slate-700 bg-transparent px-3.5 py-2.5 text-[14px] text-gray-700 dark:text-white placeholder:text-gray-400 focus:border-[#028090] outline-none transition-colors disabled:cursor-not-allowed font-battambang"
+                      className="w-full rounded-md border border-gray-200 dark:border-slate-700 bg-transparent px-3.5 py-2.5 text-[14px] text-gray-700 dark:text-white placeholder:text-gray-400 focus:border-[#163F48] outline-none transition-colors disabled:cursor-not-allowed font-battambang"
                     />
                   </div>
                 </div>
@@ -539,7 +539,7 @@ export default function AccountProfile({
                     <input disabled={!isEditable} type="text" value={latinName}
                       onChange={(e) => setLatinName(e.target.value)}
                       placeholder={t('profile_latin_name_ph')}
-                      className="w-full rounded-md border border-gray-200 dark:border-slate-700 bg-transparent px-3.5 py-2.5 text-[14px] text-gray-700 dark:text-white placeholder:text-gray-400 focus:border-[#028090] outline-none transition-colors disabled:cursor-not-allowed font-rajdhani"
+                      className="w-full rounded-md border border-gray-200 dark:border-slate-700 bg-transparent px-3.5 py-2.5 text-[14px] text-gray-700 dark:text-white placeholder:text-gray-400 focus:border-[#163F48] outline-none transition-colors disabled:cursor-not-allowed font-rajdhani"
                     />
                   </div>
                 </div>
@@ -550,7 +550,7 @@ export default function AccountProfile({
                     <input disabled={!isEditable} type="text" value={familyName}
                       onChange={(e) => setFamilyName(e.target.value)}
                       placeholder={t('profile_family_name_ph')}
-                      className="w-full rounded-md border border-gray-200 dark:border-slate-700 bg-transparent px-3.5 py-2.5 text-[14px] text-gray-700 dark:text-white placeholder:text-gray-400 focus:border-[#028090] outline-none transition-colors disabled:cursor-not-allowed font-battambang"
+                      className="w-full rounded-md border border-gray-200 dark:border-slate-700 bg-transparent px-3.5 py-2.5 text-[14px] text-gray-700 dark:text-white placeholder:text-gray-400 focus:border-[#163F48] outline-none transition-colors disabled:cursor-not-allowed font-battambang"
                     />
                   </div>
                 </div>
@@ -561,7 +561,7 @@ export default function AccountProfile({
                     <input disabled={!isEditable} type="text" value={givenName}
                       onChange={(e) => setGivenName(e.target.value)}
                       placeholder={t('profile_given_name_ph')}
-                      className="w-full rounded-md border border-gray-200 dark:border-slate-700 bg-transparent px-3.5 py-2.5 text-[14px] text-gray-700 dark:text-white placeholder:text-gray-400 focus:border-[#028090] outline-none transition-colors disabled:cursor-not-allowed font-battambang"
+                      className="w-full rounded-md border border-gray-200 dark:border-slate-700 bg-transparent px-3.5 py-2.5 text-[14px] text-gray-700 dark:text-white placeholder:text-gray-400 focus:border-[#163F48] outline-none transition-colors disabled:cursor-not-allowed font-battambang"
                     />
                   </div>
                 </div>
@@ -587,10 +587,10 @@ export default function AccountProfile({
                   <div className="w-full relative">
                     <select disabled={!isEditable} value={gender === 'Female' || gender === 'ស្រី' ? 'Female' : 'Male'}
                       onChange={(e) => setGender(e.target.value)}
-                      className="w-full rounded-md border border-gray-200 dark:border-slate-700 bg-transparent px-3.5 py-2.5 text-[14px] text-gray-700 dark:text-white focus:border-[#028090] outline-none transition-colors appearance-none cursor-pointer disabled:cursor-not-allowed font-battambang"
+                      className="w-full rounded-md border border-gray-200 dark:border-slate-700 bg-transparent px-3.5 py-2.5 text-[14px] text-gray-700 dark:text-white focus:border-[#163F48] outline-none transition-colors appearance-none cursor-pointer disabled:cursor-not-allowed font-battambang"
                     >
-                      <option value="Male" className="bg-white dark:bg-slate-900 text-gray-800 dark:text-white">{t('profile_gender_male')}</option>
-                      <option value="Female" className="bg-white dark:bg-slate-900 text-gray-800 dark:text-white">{t('profile_gender_female')}</option>
+                      <option value="Male" className="bg-white dark:bg-[#10252C] text-gray-800 dark:text-white">{t('profile_gender_male')}</option>
+                      <option value="Female" className="bg-white dark:bg-[#10252C] text-gray-800 dark:text-white">{t('profile_gender_female')}</option>
                     </select>
                     <div className="absolute right-3.5 top-1/2 -translate-y-1/2 pointer-events-none text-gray-400">
                       <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"><path d="m6 9 6 6 6-6"/></svg>
@@ -604,7 +604,7 @@ export default function AccountProfile({
                     <input disabled={!isEditable} type="text" value={address}
                       onChange={(e) => setAddress(e.target.value)}
                       placeholder={t('profile_address_ph')}
-                      className="w-full rounded-md border border-gray-200 dark:border-slate-700 bg-transparent px-3.5 py-2.5 text-[14px] text-gray-700 dark:text-white placeholder:text-gray-400 focus:border-[#028090] outline-none transition-colors disabled:cursor-not-allowed font-battambang"
+                      className="w-full rounded-md border border-gray-200 dark:border-slate-700 bg-transparent px-3.5 py-2.5 text-[14px] text-gray-700 dark:text-white placeholder:text-gray-400 focus:border-[#163F48] outline-none transition-colors disabled:cursor-not-allowed font-battambang"
                     />
                   </div>
                 </div>
@@ -615,7 +615,7 @@ export default function AccountProfile({
                     <input disabled={!isEditable} type="email" value={email}
                       onChange={(e) => setEmail(e.target.value)}
                       placeholder={t('profile_email_ph')}
-                      className="w-full rounded-md border border-gray-200 dark:border-slate-700 bg-transparent px-3.5 py-2.5 text-[14px] text-gray-700 dark:text-white placeholder:text-gray-400 focus:border-[#028090] outline-none transition-colors disabled:cursor-not-allowed font-rajdhani"
+                      className="w-full rounded-md border border-gray-200 dark:border-slate-700 bg-transparent px-3.5 py-2.5 text-[14px] text-gray-700 dark:text-white placeholder:text-gray-400 focus:border-[#163F48] outline-none transition-colors disabled:cursor-not-allowed font-rajdhani"
                     />
                   </div>
                 </div>
@@ -626,7 +626,7 @@ export default function AccountProfile({
                     <input disabled={!isEditable} type="tel" value={phoneNumber}
                       onChange={(e) => setPhoneNumber(e.target.value)}
                       placeholder={t('profile_phone_ph')}
-                      className="w-full rounded-md border border-gray-200 dark:border-slate-700 bg-transparent px-3.5 py-2.5 text-[14px] text-gray-700 dark:text-white placeholder:text-gray-400 focus:border-[#028090] outline-none transition-colors disabled:cursor-not-allowed font-rajdhani"
+                      className="w-full rounded-md border border-gray-200 dark:border-slate-700 bg-transparent px-3.5 py-2.5 text-[14px] text-gray-700 dark:text-white placeholder:text-gray-400 focus:border-[#163F48] outline-none transition-colors disabled:cursor-not-allowed font-rajdhani"
                     />
                   </div>
                 </div>
@@ -637,7 +637,7 @@ export default function AccountProfile({
                   <button 
                     type="button" 
                     onClick={(e) => { e.preventDefault(); setIsEditable(true); }}
-                    className="px-8 py-2.5 bg-[#028090] hover:bg-[#026b78] text-white rounded-full text-[13.5px] font-medium shadow-sm transition-colors flex items-center justify-center min-w-[120px] font-battambang active:scale-[0.98]"
+                    className="px-8 py-2.5 bg-[#163F48] hover:bg-[#12323A] text-white rounded-full text-[13.5px] font-medium shadow-sm transition-colors flex items-center justify-center min-w-[120px] font-battambang active:scale-[0.98]"
                   >
                     {t('profile_btn_edit')}
                   </button>
@@ -645,7 +645,7 @@ export default function AccountProfile({
                   <button 
                     type="submit" 
                     disabled={isSaving}
-                    className="px-8 py-2.5 bg-[#028090] hover:bg-[#026b78] text-white rounded-full text-[14px] font-medium shadow-sm transition-colors disabled:opacity-70 flex items-center justify-center min-w-[140px] font-battambang active:scale-[0.98]"
+                    className="px-8 py-2.5 bg-[#163F48] hover:bg-[#12323A] text-white rounded-full text-[14px] font-medium shadow-sm transition-colors disabled:opacity-70 flex items-center justify-center min-w-[140px] font-battambang active:scale-[0.98]"
                   >
                     {isSaving ? <Loader2 className="w-5 h-5 animate-spin" /> : t('profile_btn_save')}
                   </button>
@@ -661,7 +661,7 @@ export default function AccountProfile({
   if (isSecurityView) {
     return (
       <div className="flex flex-col h-full bg-transparent font-battambang pb-12 overflow-y-auto min-h-full">
-        <div className="flex items-center space-x-3 p-4 bg-white dark:bg-slate-900 border-b border-gray-200 dark:border-slate-800 sticky top-0 z-10 -mx-3.5 sm:mx-0 px-4 sm:px-4">
+        <div className="flex items-center space-x-3 p-4 bg-white dark:bg-[#10252C] border-b border-[#EAE6DC] dark:border-teal-900/40 sticky top-0 z-10 -mx-3.5 sm:mx-0 px-4 sm:px-4">
           <button 
             onClick={() => {
               setIsSecurityView(false);
@@ -686,13 +686,13 @@ export default function AccountProfile({
             </div>
           )}
 
-          <div className="bg-white dark:bg-slate-900 -mx-3.5 sm:mx-0 rounded-none sm:rounded-2xl border-y sm:border border-gray-200/80 dark:border-slate-800 p-5 sm:p-8">
+          <div className="bg-white dark:bg-[#10252C] -mx-3.5 sm:mx-0 rounded-none sm:rounded-2xl border-y sm:border border-[#EAE6DC] dark:border-teal-900/40 p-5 sm:p-8">
             
             <h3 className="text-center text-[19px] sm:text-[21px] font-semibold text-gray-900 dark:text-white mb-5 font-battambang">
               {t('sec_title')}
             </h3>
             
-            <hr className="border-gray-200 dark:border-slate-800 mb-5" />
+            <hr className="border-[#EAE6DC] dark:border-teal-900/40 mb-5" />
 
             <div className="py-1">
               <div className="flex items-center gap-1.5">
@@ -705,7 +705,7 @@ export default function AccountProfile({
                     setPasswordError('');
                     setShowPasswordModal(true);
                   }}
-                  className="text-[#2563eb] hover:text-blue-700 dark:text-blue-400 text-[14.5px] ml-2 font-normal hover:underline focus:outline-none"
+                  className="text-[#163F48] hover:text-[#12323A] dark:text-[#E2BD42] text-[14.5px] ml-2 font-normal hover:underline focus:outline-none"
                 >
                   {t('sec_change_btn')}
                 </button>
@@ -715,7 +715,7 @@ export default function AccountProfile({
               </p>
             </div>
 
-            <hr className="border-gray-200 dark:border-slate-800 my-4" />
+            <hr className="border-[#EAE6DC] dark:border-teal-900/40 my-4" />
 
             <div className="py-1">
               <div className="flex items-center gap-1.5">
@@ -733,7 +733,7 @@ export default function AccountProfile({
                     setPinSetupError('');
                     setShowPinSetup(true);
                   }}
-                  className="text-[#2563eb] hover:text-blue-700 dark:text-blue-400 text-[14.5px] ml-2 font-normal hover:underline focus:outline-none"
+                  className="text-[#163F48] hover:text-[#12323A] dark:text-[#E2BD42] text-[14.5px] ml-2 font-normal hover:underline focus:outline-none"
                 >
                   {t('sec_change_btn')}
                 </button>
@@ -743,7 +743,7 @@ export default function AccountProfile({
               </p>
             </div>
 
-            <hr className="border-gray-200 dark:border-slate-800 my-4" />
+            <hr className="border-[#EAE6DC] dark:border-teal-900/40 my-4" />
 
             <div className="py-1">
               <div className="flex items-center gap-1.5">
@@ -755,7 +755,7 @@ export default function AccountProfile({
                     setEmailError('');
                     setShowEmailModal(true);
                   }}
-                  className="text-[#2563eb] hover:text-blue-700 dark:text-blue-400 text-[14.5px] ml-2 font-normal hover:underline focus:outline-none cursor-pointer"
+                  className="text-[#163F48] hover:text-[#12323A] dark:text-[#E2BD42] text-[14.5px] ml-2 font-normal hover:underline focus:outline-none cursor-pointer"
                 >
                   {t('sec_change_btn')}
                 </button>
@@ -765,7 +765,7 @@ export default function AccountProfile({
               </p>
             </div>
 
-            <hr className="border-gray-200 dark:border-slate-800 my-4" />
+            <hr className="border-[#EAE6DC] dark:border-teal-900/40 my-4" />
 
             <div className="py-1">
               <div className="flex items-center gap-1.5">
@@ -777,7 +777,7 @@ export default function AccountProfile({
                     setPhoneError('');
                     setShowPhoneModal(true);
                   }}
-                  className="text-[#2563eb] hover:text-blue-700 dark:text-blue-400 text-[14.5px] ml-2 font-normal hover:underline focus:outline-none cursor-pointer"
+                  className="text-[#163F48] hover:text-[#12323A] dark:text-[#E2BD42] text-[14.5px] ml-2 font-normal hover:underline focus:outline-none cursor-pointer"
                 >
                   {t('sec_change_cap_btn')}
                 </button>
@@ -791,7 +791,7 @@ export default function AccountProfile({
                 <button
                   type="button"
                   onClick={() => setShowAdminContactModal(true)}
-                  className="text-[#2563eb] hover:text-blue-700 dark:text-blue-400 hover:underline font-normal cursor-pointer focus:outline-none"
+                  className="text-[#163F48] hover:text-[#12323A] dark:text-[#E2BD42] hover:underline font-normal cursor-pointer focus:outline-none"
                 >
                   admin
                 </button>
@@ -821,7 +821,7 @@ export default function AccountProfile({
               animate={{ opacity: 1, y: 0 }}
               exit={{ opacity: 0, y: "100%" }}
               transition={{ type: "spring", damping: 25, stiffness: 200 }}
-              className="fixed bottom-0 left-0 right-0 z-[101] bg-white dark:bg-slate-900 rounded-t-[2rem] shadow-2xl pt-8 pb-10 px-4 font-battambang"
+              className="fixed bottom-0 left-0 right-0 z-[101] bg-white dark:bg-[#10252C] rounded-t-[2rem] shadow-2xl pt-8 pb-10 px-4 font-battambang"
             >
               <PinPad
                 title={pinSetupStep === 'verify_current' ? t('sec_modal_pin_verify_title') : pinSetupStep === 'enter_new' ? t('sec_modal_pin_new_title') : t('sec_modal_pin_confirm_title')}
@@ -856,11 +856,11 @@ export default function AccountProfile({
               exit={{ y: "100%" }}
               transition={{ type: "spring", damping: 25, stiffness: 200 }}
               onClick={(e) => e.stopPropagation()}
-              className="bg-white dark:bg-slate-900 transition-colors duration-200 rounded-t-3xl sm:rounded-3xl w-full max-w-md mx-auto max-h-[90vh] flex flex-col shadow-2xl font-battambang"
+              className="bg-white dark:bg-[#10252C] transition-colors duration-200 rounded-t-3xl sm:rounded-3xl w-full max-w-md mx-auto max-h-[90vh] flex flex-col shadow-2xl font-battambang"
             >
-              <div className="flex items-center justify-between p-4 sm:p-6 border-b border-gray-100 dark:border-slate-800 flex-shrink-0">
+              <div className="flex items-center justify-between p-4 sm:p-6 border-b border-[#F0ECE2] dark:border-teal-900/40 flex-shrink-0">
                 <div className="flex items-center gap-2.5">
-                  <KeyRound className="w-5 h-5 text-blue-600 dark:text-blue-400" />
+                  <KeyRound className="w-5 h-5 text-[#163F48] dark:text-[#E2BD42]" />
                   <h3 className="text-[17px] font-semibold text-gray-900 dark:text-white">{t('sec_modal_pwd_title')}</h3>
                 </div>
                 <button 
@@ -904,7 +904,7 @@ export default function AccountProfile({
                 <button
                   onClick={handlePasswordChange}
                   disabled={isPasswordLoading || !password || !confirmPassword}
-                  className="w-full mt-6 py-3.5 px-4 bg-blue-600 hover:bg-blue-700 text-white rounded-2xl text-[15px] font-medium active:scale-[0.98] transition-all flex items-center justify-center disabled:opacity-70 disabled:cursor-not-allowed shadow-sm"
+                  className="w-full mt-6 py-3.5 px-4 bg-[#163F48] hover:bg-[#12323A] text-white rounded-2xl text-[15px] font-medium active:scale-[0.98] transition-all flex items-center justify-center disabled:opacity-70 disabled:cursor-not-allowed shadow-sm"
                 >
                   {isPasswordLoading ? <Loader2 className="w-5 h-5 animate-spin" /> : t('sec_modal_pwd_save')}
                 </button>
@@ -929,11 +929,11 @@ export default function AccountProfile({
               exit={{ y: "100%" }}
               transition={{ type: "spring", damping: 25, stiffness: 200 }}
               onClick={(e) => e.stopPropagation()}
-              className="bg-white dark:bg-slate-900 transition-colors duration-200 rounded-t-3xl sm:rounded-3xl w-full max-w-md mx-auto max-h-[90vh] flex flex-col shadow-2xl font-battambang"
+              className="bg-white dark:bg-[#10252C] transition-colors duration-200 rounded-t-3xl sm:rounded-3xl w-full max-w-md mx-auto max-h-[90vh] flex flex-col shadow-2xl font-battambang"
             >
-              <div className="flex items-center justify-between p-4 sm:p-6 border-b border-gray-100 dark:border-slate-800 flex-shrink-0">
+              <div className="flex items-center justify-between p-4 sm:p-6 border-b border-[#F0ECE2] dark:border-teal-900/40 flex-shrink-0">
                 <div className="flex items-center gap-2.5">
-                  <Mail className="w-5 h-5 text-blue-600 dark:text-blue-400" />
+                  <Mail className="w-5 h-5 text-[#163F48] dark:text-[#E2BD42]" />
                   <h3 className="text-[17px] font-semibold text-gray-900 dark:text-white">{t('sec_modal_email_title')}</h3>
                 </div>
                 <button 
@@ -966,7 +966,7 @@ export default function AccountProfile({
                 <button
                   type="submit"
                   disabled={isEmailLoading || !newEmailInput.trim()}
-                  className="w-full mt-6 py-3.5 px-4 bg-blue-600 hover:bg-blue-700 text-white rounded-2xl text-[15px] font-medium active:scale-[0.98] transition-all flex items-center justify-center disabled:opacity-70 disabled:cursor-not-allowed shadow-sm"
+                  className="w-full mt-6 py-3.5 px-4 bg-[#163F48] hover:bg-[#12323A] text-white rounded-2xl text-[15px] font-medium active:scale-[0.98] transition-all flex items-center justify-center disabled:opacity-70 disabled:cursor-not-allowed shadow-sm"
                 >
                   {isEmailLoading ? <Loader2 className="w-5 h-5 animate-spin" /> : t('sec_modal_email_save')}
                 </button>
@@ -991,11 +991,11 @@ export default function AccountProfile({
               exit={{ y: "100%" }}
               transition={{ type: "spring", damping: 25, stiffness: 200 }}
               onClick={(e) => e.stopPropagation()}
-              className="bg-white dark:bg-slate-900 transition-colors duration-200 rounded-t-3xl sm:rounded-3xl w-full max-w-md mx-auto max-h-[90vh] flex flex-col shadow-2xl font-battambang"
+              className="bg-white dark:bg-[#10252C] transition-colors duration-200 rounded-t-3xl sm:rounded-3xl w-full max-w-md mx-auto max-h-[90vh] flex flex-col shadow-2xl font-battambang"
             >
-              <div className="flex items-center justify-between p-4 sm:p-6 border-b border-gray-100 dark:border-slate-800 flex-shrink-0">
+              <div className="flex items-center justify-between p-4 sm:p-6 border-b border-[#F0ECE2] dark:border-teal-900/40 flex-shrink-0">
                 <div className="flex items-center gap-2.5">
-                  <Phone className="w-5 h-5 text-blue-600 dark:text-blue-400" />
+                  <Phone className="w-5 h-5 text-[#163F48] dark:text-[#E2BD42]" />
                   <h3 className="text-[17px] font-semibold text-gray-900 dark:text-white">{t('sec_modal_phone_title')}</h3>
                 </div>
                 <button 
@@ -1028,7 +1028,7 @@ export default function AccountProfile({
                 <button
                   type="submit"
                   disabled={isPhoneLoading || !newPhoneInput.trim()}
-                  className="w-full mt-6 py-3.5 px-4 bg-blue-600 hover:bg-blue-700 text-white rounded-2xl text-[15px] font-medium active:scale-[0.98] transition-all flex items-center justify-center disabled:opacity-70 disabled:cursor-not-allowed shadow-sm"
+                  className="w-full mt-6 py-3.5 px-4 bg-[#163F48] hover:bg-[#12323A] text-white rounded-2xl text-[15px] font-medium active:scale-[0.98] transition-all flex items-center justify-center disabled:opacity-70 disabled:cursor-not-allowed shadow-sm"
                 >
                   {isPhoneLoading ? <Loader2 className="w-5 h-5 animate-spin" /> : t('sec_modal_phone_save')}
                 </button>
@@ -1052,7 +1052,7 @@ export default function AccountProfile({
               animate={{ scale: 1, opacity: 1, y: 0 }}
               exit={{ scale: 0.95, opacity: 0, y: 15 }}
               onClick={(e) => e.stopPropagation()}
-              className="bg-white dark:bg-slate-900 rounded-3xl max-w-sm w-full p-6 shadow-2xl border border-gray-100 dark:border-slate-800 relative"
+              className="bg-white dark:bg-[#10252C] rounded-3xl max-w-sm w-full p-6 shadow-2xl border border-[#F0ECE2] dark:border-teal-900/40 relative"
             >
               <div className="flex items-center justify-between mb-4">
                 <h3 className="text-lg font-semibold text-gray-900 dark:text-white">{t('sec_modal_admin_title')}</h3>
@@ -1067,7 +1067,7 @@ export default function AccountProfile({
               <div className="rounded-2xl p-4 border border-gray-200 dark:border-slate-700/60 mb-5">
                 <p className="text-xs text-gray-500 dark:text-slate-400 mb-1">{t('sec_modal_admin_tg')}</p>
                 <div className="flex items-center justify-between gap-2">
-                  <span className="font-semibold text-[15px] text-blue-600 dark:text-blue-400 font-rajdhani select-all">
+                  <span className="font-semibold text-[15px] text-[#163F48] dark:text-[#E2BD42] font-rajdhani select-all">
                     @wsd-data-management-admin
                   </span>
                   <button
@@ -1090,7 +1090,7 @@ export default function AccountProfile({
                   href="https://t.me/wsd_data_management_admin"
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="w-full flex items-center justify-center gap-2 py-3 px-4 bg-blue-600 hover:bg-blue-700 text-white rounded-2xl text-[14px] font-medium transition-colors shadow-sm"
+                  className="w-full flex items-center justify-center gap-2 py-3 px-4 bg-[#163F48] hover:bg-[#12323A] text-white rounded-2xl text-[14px] font-medium transition-colors shadow-sm"
                 >
                   <Send className="w-4 h-4" />
                   <span>{t('sec_modal_admin_open_tg')}</span>
@@ -1121,11 +1121,11 @@ export default function AccountProfile({
   if (isSettingView) {
     return (
       <div className="w-full max-w-5xl mx-auto px-3.5 sm:px-6 lg:px-8 py-4 sm:py-6 pb-20 font-battambang">
-        <div className="flex items-center justify-between pb-4 sm:pb-6 mb-5 sm:mb-6 border-b border-gray-200/80 dark:border-slate-800">
+        <div className="flex items-center justify-between pb-4 sm:pb-6 mb-5 sm:mb-6 border-b border-[#EAE6DC] dark:border-teal-900/40">
           <div className="flex items-center gap-3 sm:gap-4">
             <button 
               onClick={() => setIsSettingView(false)}
-              className="p-2 sm:p-2.5 rounded-xl border border-gray-200 dark:border-slate-800 hover:bg-gray-100 dark:hover:bg-slate-800 text-gray-700 dark:text-slate-300 transition-colors focus:outline-none"
+              className="p-2 sm:p-2.5 rounded-xl border border-[#EAE6DC] dark:border-teal-900/40 hover:bg-gray-100 dark:hover:bg-slate-800 text-gray-700 dark:text-slate-300 transition-colors focus:outline-none"
               aria-label="Back"
             >
               <ArrowLeft className="w-5 h-5" />
@@ -1144,7 +1144,7 @@ export default function AccountProfile({
         </div>
 
         <div className="grid grid-cols-1 md:grid-cols-2 gap-5 sm:gap-6">
-          <div className="bg-white dark:bg-slate-900 rounded-2xl border border-gray-200/80 dark:border-slate-800 p-5 sm:p-6 flex flex-col justify-between">
+          <div className="bg-white dark:bg-[#10252C] rounded-2xl border border-[#EAE6DC] dark:border-teal-900/40 p-5 sm:p-6 flex flex-col justify-between">
             <div>
               <div className="flex items-center gap-2.5 mb-4">
                 <Globe className="w-5 h-5 text-gray-500 dark:text-slate-400 shrink-0" />
@@ -1158,7 +1158,7 @@ export default function AccountProfile({
                   className={`p-3.5 rounded-xl border transition-all cursor-pointer select-none flex items-start justify-between gap-3 ${
                     language === 'km'
                       ? 'border-gray-800 dark:border-slate-200'
-                      : 'border-gray-200 dark:border-slate-800 hover:border-gray-300 dark:hover:border-slate-700'
+                      : 'border-[#EAE6DC] dark:border-teal-900/40 hover:border-gray-300 dark:hover:border-slate-700'
                   }`}
                 >
                   <div className="space-y-0.5">
@@ -1190,7 +1190,7 @@ export default function AccountProfile({
                   className={`p-3.5 rounded-xl border transition-all cursor-pointer select-none flex items-start justify-between gap-3 ${
                     language === 'en'
                       ? 'border-gray-800 dark:border-slate-200'
-                      : 'border-gray-200 dark:border-slate-800 hover:border-gray-300 dark:hover:border-slate-700'
+                      : 'border-[#EAE6DC] dark:border-teal-900/40 hover:border-gray-300 dark:hover:border-slate-700'
                   }`}
                 >
                   <div className="space-y-0.5">
@@ -1220,7 +1220,7 @@ export default function AccountProfile({
             </div>
           </div>
 
-          <div className="bg-white dark:bg-slate-900 rounded-2xl border border-gray-200/80 dark:border-slate-800 p-5 sm:p-6 flex flex-col justify-between">
+          <div className="bg-white dark:bg-[#10252C] rounded-2xl border border-[#EAE6DC] dark:border-teal-900/40 p-5 sm:p-6 flex flex-col justify-between">
             <div>
               <div className="flex items-center gap-2.5 mb-4">
                 <Palette className="w-5 h-5 text-gray-500 dark:text-slate-400 shrink-0" />
@@ -1234,7 +1234,7 @@ export default function AccountProfile({
                   className={`p-3.5 rounded-xl border transition-all cursor-pointer select-none flex flex-col justify-between gap-3 ${
                     currentTheme === 'dark'
                       ? 'border-gray-800 dark:border-slate-200'
-                      : 'border-gray-200 dark:border-slate-800 hover:border-gray-300 dark:hover:border-slate-700'
+                      : 'border-[#EAE6DC] dark:border-teal-900/40 hover:border-gray-300 dark:hover:border-slate-700'
                   }`}
                 >
                   <div className="flex items-center justify-between">
@@ -1262,7 +1262,7 @@ export default function AccountProfile({
                   className={`p-3.5 rounded-xl border transition-all cursor-pointer select-none flex flex-col justify-between gap-3 ${
                     currentTheme === 'light'
                       ? 'border-gray-800 dark:border-slate-200'
-                      : 'border-gray-200 dark:border-slate-800 hover:border-gray-300 dark:hover:border-slate-700'
+                      : 'border-[#EAE6DC] dark:border-teal-900/40 hover:border-gray-300 dark:hover:border-slate-700'
                   }`}
                 >
                   <div className="flex items-center justify-between">
@@ -1288,7 +1288,7 @@ export default function AccountProfile({
             </div>
           </div>
 
-          <div className="md:col-span-2 bg-white dark:bg-slate-900 rounded-2xl border border-gray-200/80 dark:border-slate-800 p-5 sm:p-6">
+          <div className="md:col-span-2 bg-white dark:bg-[#10252C] rounded-2xl border border-[#EAE6DC] dark:border-teal-900/40 p-5 sm:p-6">
             <div className="flex items-center justify-between mb-4">
               <div className="flex items-center gap-2.5">
                 <h3 className="text-base sm:text-lg font-semibold text-gray-900 dark:text-white font-battambang">
@@ -1306,7 +1306,7 @@ export default function AccountProfile({
                 className={`p-3.5 rounded-xl border transition-all cursor-pointer select-none flex flex-col justify-between gap-2 ${
                   fontSize === 'sm'
                     ? 'border-gray-800 dark:border-slate-200'
-                    : 'border-gray-200 dark:border-slate-800 hover:border-gray-300 dark:hover:border-slate-700'
+                    : 'border-[#EAE6DC] dark:border-teal-900/40 hover:border-gray-300 dark:hover:border-slate-700'
                 }`}
               >
                 <div className="flex items-center justify-between">
@@ -1336,7 +1336,7 @@ export default function AccountProfile({
                 className={`p-3.5 rounded-xl border transition-all cursor-pointer select-none flex flex-col justify-between gap-2 ${
                   fontSize === 'md'
                     ? 'border-gray-800 dark:border-slate-200'
-                    : 'border-gray-200 dark:border-slate-800 hover:border-gray-300 dark:hover:border-slate-700'
+                    : 'border-[#EAE6DC] dark:border-teal-900/40 hover:border-gray-300 dark:hover:border-slate-700'
                 }`}
               >
                 <div className="flex items-center justify-between">
@@ -1366,7 +1366,7 @@ export default function AccountProfile({
                 className={`p-3.5 rounded-xl border transition-all cursor-pointer select-none flex flex-col justify-between gap-2 ${
                   fontSize === 'lg'
                     ? 'border-gray-800 dark:border-slate-200'
-                    : 'border-gray-200 dark:border-slate-800 hover:border-gray-300 dark:hover:border-slate-700'
+                    : 'border-[#EAE6DC] dark:border-teal-900/40 hover:border-gray-300 dark:hover:border-slate-700'
                 }`}
               >
                 <div className="flex items-center justify-between">
@@ -1396,7 +1396,7 @@ export default function AccountProfile({
                 className={`p-3.5 rounded-xl border transition-all cursor-pointer select-none flex flex-col justify-between gap-2 ${
                   fontSize === 'xl'
                     ? 'border-gray-800 dark:border-slate-200'
-                    : 'border-gray-200 dark:border-slate-800 hover:border-gray-300 dark:hover:border-slate-700'
+                    : 'border-[#EAE6DC] dark:border-teal-900/40 hover:border-gray-300 dark:hover:border-slate-700'
                 }`}
               >
                 <div className="flex items-center justify-between">
@@ -1423,7 +1423,7 @@ export default function AccountProfile({
             </div>
           </div>
 
-          <div className="bg-white dark:bg-slate-900 rounded-2xl border border-gray-200/80 dark:border-slate-800 p-5 sm:p-6 flex flex-col justify-between">
+          <div className="bg-white dark:bg-[#10252C] rounded-2xl border border-[#EAE6DC] dark:border-teal-900/40 p-5 sm:p-6 flex flex-col justify-between">
             <div>
               <div className="flex items-center gap-2.5 mb-4">
                 <Shield className="w-5 h-5 text-gray-500 dark:text-slate-400 shrink-0" />
@@ -1443,7 +1443,7 @@ export default function AccountProfile({
                   } ${
                     userRole === 'admin'
                       ? 'border-gray-800 dark:border-slate-200'
-                      : 'border-gray-200 dark:border-slate-800 hover:border-gray-300 dark:hover:border-slate-700'
+                      : 'border-[#EAE6DC] dark:border-teal-900/40 hover:border-gray-300 dark:hover:border-slate-700'
                   }`}
                 >
                   <div className="space-y-0.5">
@@ -1479,7 +1479,7 @@ export default function AccountProfile({
                   className={`p-3.5 rounded-xl border transition-all cursor-pointer select-none flex items-start justify-between gap-3 ${
                     userRole === 'user'
                       ? 'border-gray-800 dark:border-slate-200'
-                      : 'border-gray-200 dark:border-slate-800 hover:border-gray-300 dark:hover:border-slate-700'
+                      : 'border-[#EAE6DC] dark:border-teal-900/40 hover:border-gray-300 dark:hover:border-slate-700'
                   }`}
                 >
                   <div className="space-y-0.5">
@@ -1510,7 +1510,7 @@ export default function AccountProfile({
           </div>
 
           {/* Sound Notification Settings Card */}
-          <div className="bg-white dark:bg-slate-900 rounded-2xl border border-gray-200/80 dark:border-slate-800 p-5 sm:p-6 flex flex-col justify-between">
+          <div className="bg-white dark:bg-[#10252C] rounded-2xl border border-[#EAE6DC] dark:border-teal-900/40 p-5 sm:p-6 flex flex-col justify-between">
             <div>
               <div className="flex items-center justify-between mb-4">
                 <div className="flex items-center gap-2.5">
@@ -1523,7 +1523,7 @@ export default function AccountProfile({
                   {isSoundEnabled ? 'ON' : 'OFF'}
                 </span>
               </div>
-              <div className="p-4 rounded-xl border border-gray-200 dark:border-slate-800 space-y-3">
+              <div className="p-4 rounded-xl border border-[#EAE6DC] dark:border-teal-900/40 space-y-3">
                 <div className="flex items-center justify-between gap-3">
                   <div>
                     <span className="text-[14.5px] font-semibold text-gray-900 dark:text-white font-battambang block">
@@ -1537,7 +1537,7 @@ export default function AccountProfile({
                       setIsSoundEnabled(next);
                     }}
                     className={`relative inline-flex h-6 w-11 shrink-0 cursor-pointer rounded-full border-2 border-transparent transition-colors duration-200 ease-in-out focus:outline-none ${
-                      isSoundEnabled ? 'bg-[#028090] dark:bg-[#19E2FF]' : 'bg-gray-300 dark:bg-slate-700'
+                      isSoundEnabled ? 'bg-[#163F48] dark:bg-[#E2BD42]' : 'bg-gray-300 dark:bg-slate-700'
                     }`}
                   >
                     <span
@@ -1547,7 +1547,7 @@ export default function AccountProfile({
                     />
                   </button>
                 </div>
-                <div className="pt-2 border-t border-gray-100 dark:border-slate-800/80 flex flex-wrap items-center justify-end gap-2">
+                <div className="pt-2 border-t border-[#F0ECE2] dark:border-teal-900/40 flex flex-wrap items-center justify-end gap-2">
                   <button
                     type="button"
                     onClick={() => {
@@ -1574,7 +1574,7 @@ export default function AccountProfile({
           </div>
 
           {userRole === 'admin' && (
-            <div className="bg-white dark:bg-slate-900 rounded-2xl border border-gray-200/80 dark:border-slate-800 p-5 sm:p-6 flex flex-col justify-between">
+            <div className="bg-white dark:bg-[#10252C] rounded-2xl border border-[#EAE6DC] dark:border-teal-900/40 p-5 sm:p-6 flex flex-col justify-between">
               <div>
                 <div className="flex items-center justify-between mb-4">
                   <div className="flex items-center gap-2.5">
@@ -1587,7 +1587,7 @@ export default function AccountProfile({
                     {storageUsage.formatted}
                   </span>
                 </div>
-                <div className="p-4 rounded-xl border border-gray-200 dark:border-slate-800 space-y-3">
+                <div className="p-4 rounded-xl border border-[#EAE6DC] dark:border-teal-900/40 space-y-3">
                   <div className="flex items-center justify-between gap-2">
                     <span className="text-[14.5px] font-semibold text-gray-900 dark:text-white font-battambang">
                       {t('profile_setting_storage_label')}
@@ -1718,7 +1718,7 @@ export default function AccountProfile({
     <div className={`w-full ${isAdmin ? 'max-w-5xl' : 'max-w-3xl'} mx-auto pb-16 font-battambang transition-colors duration-200`}>
       <div className={isAdmin ? "grid grid-cols-1 lg:grid-cols-12 gap-6 items-start" : "w-full"}>
         <div className={isAdmin ? "lg:col-span-7 xl:col-span-7" : "w-full"}>
-          <div className="bg-white dark:bg-slate-900 -mx-3.5 sm:mx-0 rounded-none sm:rounded-2xl overflow-hidden transition-all border-y sm:border border-gray-200/80 dark:border-slate-800">
+          <div className="bg-white dark:bg-[#10252C] -mx-3.5 sm:mx-0 rounded-none sm:rounded-2xl overflow-hidden transition-all border-y sm:border border-[#EAE6DC] dark:border-teal-900/40">
             <div className="p-5 sm:p-8 flex items-center gap-4 sm:gap-6">
               <div className="relative w-20 h-20 sm:w-28 sm:h-28 rounded-full overflow-hidden border border-gray-200 dark:border-slate-700 flex-shrink-0 bg-slate-100 dark:bg-slate-800">
                 {avatarUrl ? (
@@ -1763,7 +1763,7 @@ export default function AccountProfile({
             )}
 
             {isAdmin && (
-              <div className="block lg:hidden w-full border-t border-gray-100 dark:border-slate-800">
+              <div className="block lg:hidden w-full border-t border-[#F0ECE2] dark:border-teal-900/40">
                 <FinancialOverviewCard 
                   userRole={userRole}
                   variant="embedded"
@@ -1832,7 +1832,7 @@ export default function AccountProfile({
           <div className="h-[1px] bg-gray-200/80 dark:bg-slate-800 w-full my-1.5" />
 
           <div className="px-6 pt-2 pb-1">
-            <span className="text-[13.5px] text-[#028090] dark:text-teal-400 font-battambang">
+            <span className="text-[13.5px] text-[#163F48] dark:text-[#E2BD42] font-battambang">
               {t('profile_mgmt_heading')}
             </span>
           </div>
@@ -1925,7 +1925,7 @@ export default function AccountProfile({
               onNavigateToSecurity={() => setIsSecurityView(true)}
             />
 
-            <div className="bg-white dark:bg-slate-900 rounded-2xl overflow-hidden transition-all border border-gray-200/80 dark:border-slate-800 py-1">
+            <div className="bg-white dark:bg-[#10252C] rounded-2xl overflow-hidden transition-all border border-[#EAE6DC] dark:border-teal-900/40 py-1">
               {renderAppSystemMenuItems()}
             </div>
           </div>
@@ -1947,9 +1947,9 @@ export default function AccountProfile({
             exit={{ scale: 0.95, opacity: 0, y: 15 }}
             transition={{ type: "spring", duration: 0.45, bounce: 0.2 }}
             onClick={(e) => e.stopPropagation()}
-            className="bg-white dark:bg-slate-900 transition-colors duration-200 rounded-2xl w-full max-w-md max-h-[90vh] flex flex-col border border-gray-200/80 dark:border-slate-800 overflow-hidden shadow-2xl"
+            className="bg-white dark:bg-[#10252C] transition-colors duration-200 rounded-2xl w-full max-w-md max-h-[90vh] flex flex-col border border-[#EAE6DC] dark:border-teal-900/40 overflow-hidden shadow-2xl"
           >
-            <div className="px-5 py-4 border-b border-gray-100 dark:border-slate-800 flex items-center justify-between flex-shrink-0">
+            <div className="px-5 py-4 border-b border-[#F0ECE2] dark:border-teal-900/40 flex items-center justify-between flex-shrink-0">
               <h3 className="text-[16px] font-semibold text-gray-900 dark:text-white">
                 {aboutModalTab === 'about' ? t('about_tab_info') : t('about_tab_introduced')}
               </h3>
@@ -1962,12 +1962,12 @@ export default function AccountProfile({
               </button>
             </div>
 
-            <div className="flex border-b border-gray-100 dark:border-slate-800 w-full px-5 pt-2 flex-shrink-0">
+            <div className="flex border-b border-[#F0ECE2] dark:border-teal-900/40 w-full px-5 pt-2 flex-shrink-0">
               <button
                 onClick={() => setAboutModalTab('about')}
                 className={`flex-1 pb-3 text-center text-[14px] transition-colors border-b-2 ${
                   aboutModalTab === 'about'
-                    ? 'border-[#028090] text-[#028090] dark:text-teal-400 font-semibold'
+                    ? 'border-[#163F48] text-[#163F48] dark:text-[#E2BD42] font-semibold'
                     : 'border-transparent text-gray-500 hover:text-gray-700 dark:text-slate-400 dark:hover:text-slate-200 font-medium'
                 }`}
               >
@@ -1980,7 +1980,7 @@ export default function AccountProfile({
                 }}
                 className={`flex-1 pb-3 text-center text-[14px] transition-colors border-b-2 ${
                   aboutModalTab === 'introduced'
-                    ? 'border-[#028090] text-[#028090] dark:text-teal-400 font-semibold'
+                    ? 'border-[#163F48] text-[#163F48] dark:text-[#E2BD42] font-semibold'
                     : 'border-transparent text-gray-500 hover:text-gray-700 dark:text-slate-400 dark:hover:text-slate-200 font-medium'
                 }`}
               >
@@ -1992,7 +1992,7 @@ export default function AccountProfile({
               {aboutModalTab === 'about' ? (
                 <div className="flex flex-col items-center text-center">
                   <div className="mb-2.5 flex items-center justify-center flex-shrink-0">
-                    <Info className="w-10 h-10 text-[#028090] dark:text-teal-400" />
+                    <Info className="w-10 h-10 text-[#163F48] dark:text-[#E2BD42]" />
                   </div>
                   <h3 className="text-lg font-title text-gray-900 dark:text-white mb-1">
                     {t('app_title')}
@@ -2001,7 +2001,7 @@ export default function AccountProfile({
                     {t('about_version')} 1.2.0
                   </p>
                   
-                  <div className="w-full text-left space-y-3.5 flex-shrink-0 border-t border-gray-100 dark:border-slate-800 pt-4">
+                  <div className="w-full text-left space-y-3.5 flex-shrink-0 border-t border-[#F0ECE2] dark:border-teal-900/40 pt-4">
                     <div>
                       <p className="text-[12px] text-gray-500 dark:text-slate-400 font-medium mb-1">{t('about_purpose')}</p>
                       <p className="text-[13.5px] text-gray-800 dark:text-slate-200 leading-relaxed">{t('about_purpose_desc')}</p>
@@ -2009,7 +2009,7 @@ export default function AccountProfile({
                     <div className="h-px bg-gray-100 dark:bg-slate-800 w-full"></div>
                     <div>
                       <p className="text-[12px] text-gray-500 dark:text-slate-400 font-medium mb-1">{t('about_dev')}</p>
-                      <p className="text-[15px] font-title text-[#028090] dark:text-teal-400">សុវណ្ណសរោ រីម រ៉ាវី</p>
+                      <p className="text-[15px] font-title text-[#163F48] dark:text-[#E2BD42]">សុវណ្ណសរោ រីម រ៉ាវី</p>
                     </div>
                     <div className="h-px bg-gray-100 dark:bg-slate-800 w-full"></div>
                     <div>
@@ -2032,11 +2032,11 @@ export default function AccountProfile({
                       onClick={() => setIntroducedPlatformTab('android')}
                       className={`flex-1 py-2 px-3 text-[13.5px] rounded-lg transition-all text-center flex items-center justify-center gap-2 ${
                         introducedPlatformTab === 'android'
-                          ? 'bg-white dark:bg-slate-900 text-gray-900 dark:text-white shadow-sm font-semibold'
+                          ? 'bg-white dark:bg-[#10252C] text-gray-900 dark:text-white shadow-sm font-semibold'
                           : 'text-gray-500 hover:text-gray-800 dark:text-slate-400 font-medium'
                       }`}
                     >
-                      <Smartphone className="w-4 h-4 text-[#028090] dark:text-teal-400" />
+                      <Smartphone className="w-4 h-4 text-[#163F48] dark:text-[#E2BD42]" />
                       <span>Android</span>
                     </button>
 
@@ -2044,7 +2044,7 @@ export default function AccountProfile({
                       onClick={() => setIntroducedPlatformTab('ios')}
                       className={`flex-1 py-2 px-3 text-[13.5px] rounded-lg transition-all text-center flex items-center justify-center gap-2 ${
                         introducedPlatformTab === 'ios'
-                          ? 'bg-white dark:bg-slate-900 text-gray-900 dark:text-white shadow-sm font-semibold'
+                          ? 'bg-white dark:bg-[#10252C] text-gray-900 dark:text-white shadow-sm font-semibold'
                           : 'text-gray-500 hover:text-gray-800 dark:text-slate-400 font-medium'
                       }`}
                     >
@@ -2083,25 +2083,25 @@ export default function AccountProfile({
                         </div>
                       )}
 
-                      <div className="border-t border-gray-100 dark:border-slate-800 pt-3.5 space-y-2.5">
+                      <div className="border-t border-[#F0ECE2] dark:border-teal-900/40 pt-3.5 space-y-2.5">
                         <h5 className="text-[13px] font-semibold text-gray-900 dark:text-white">
                           {t('install_android_steps_title')}
                         </h5>
                         <ol className="space-y-2.5 text-[13px] text-gray-700 dark:text-slate-300 leading-relaxed">
                           <li className="flex items-start gap-2.5">
-                            <span className="text-xs font-semibold text-[#028090] dark:text-teal-400 pt-0.5 w-4 shrink-0 font-rajdhani">01</span>
+                            <span className="text-xs font-semibold text-[#163F48] dark:text-[#E2BD42] pt-0.5 w-4 shrink-0 font-rajdhani">01</span>
                             <span>{t('install_android_step_1_prefix')}<strong>Google Chrome</strong>{t('install_android_step_1_or')}<strong>Samsung Internet</strong></span>
                           </li>
                           <li className="flex items-start gap-2.5">
-                            <span className="text-xs font-semibold text-[#028090] dark:text-teal-400 pt-0.5 w-4 shrink-0 font-rajdhani">02</span>
+                            <span className="text-xs font-semibold text-[#163F48] dark:text-[#E2BD42] pt-0.5 w-4 shrink-0 font-rajdhani">02</span>
                             <span>{t('install_android_step_2')}</span>
                           </li>
                           <li className="flex items-start gap-2.5">
-                            <span className="text-xs font-semibold text-[#028090] dark:text-teal-400 pt-0.5 w-4 shrink-0 font-rajdhani">03</span>
+                            <span className="text-xs font-semibold text-[#163F48] dark:text-[#E2BD42] pt-0.5 w-4 shrink-0 font-rajdhani">03</span>
                             <span>{t('install_android_step_3')}</span>
                           </li>
                           <li className="flex items-start gap-2.5">
-                            <span className="text-xs font-semibold text-[#028090] dark:text-teal-400 pt-0.5 w-4 shrink-0 font-rajdhani">04</span>
+                            <span className="text-xs font-semibold text-[#163F48] dark:text-[#E2BD42] pt-0.5 w-4 shrink-0 font-rajdhani">04</span>
                             <span>{t('install_android_step_4')}</span>
                           </li>
                         </ol>
@@ -2113,25 +2113,25 @@ export default function AccountProfile({
                         {t('install_ios_desc')}
                       </p>
 
-                      <div className="border-t border-gray-100 dark:border-slate-800 pt-3.5 space-y-2.5">
+                      <div className="border-t border-[#F0ECE2] dark:border-teal-900/40 pt-3.5 space-y-2.5">
                         <h5 className="text-[13px] font-semibold text-gray-900 dark:text-white">
                           {t('install_ios_steps_title')}
                         </h5>
                         <ol className="space-y-2.5 text-[13px] text-gray-700 dark:text-slate-300 leading-relaxed">
                           <li className="flex items-start gap-2.5">
-                            <span className="text-xs font-semibold text-blue-600 dark:text-blue-400 pt-0.5 w-4 shrink-0">01</span>
+                            <span className="text-xs font-semibold text-[#163F48] dark:text-[#E2BD42] pt-0.5 w-4 shrink-0">01</span>
                             <span>{t('install_ios_step_1')}</span>
                           </li>
                           <li className="flex items-start gap-2.5">
-                            <span className="text-xs font-semibold text-blue-600 dark:text-blue-400 pt-0.5 w-4 shrink-0">02</span>
+                            <span className="text-xs font-semibold text-[#163F48] dark:text-[#E2BD42] pt-0.5 w-4 shrink-0">02</span>
                             <span>{t('install_ios_step_2')}</span>
                           </li>
                           <li className="flex items-start gap-2.5">
-                            <span className="text-xs font-semibold text-blue-600 dark:text-blue-400 pt-0.5 w-4 shrink-0">03</span>
+                            <span className="text-xs font-semibold text-[#163F48] dark:text-[#E2BD42] pt-0.5 w-4 shrink-0">03</span>
                             <span>{t('install_ios_step_3')}</span>
                           </li>
                           <li className="flex items-start gap-2.5">
-                            <span className="text-xs font-semibold text-blue-600 dark:text-blue-400 pt-0.5 w-4 shrink-0">04</span>
+                            <span className="text-xs font-semibold text-[#163F48] dark:text-[#E2BD42] pt-0.5 w-4 shrink-0">04</span>
                             <span>{t('install_ios_step_4')}</span>
                           </li>
                         </ol>

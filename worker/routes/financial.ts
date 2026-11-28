@@ -59,6 +59,26 @@ financialRoutes.put('/seil-periods/:id', requireAuth, requireAdmin, async (c) =>
   return c.json(data[0]);
 });
 
+financialRoutes.delete('/seil-periods/:id', requireAuth, requireAdmin, async (c) => {
+  const id = c.req.param('id');
+  const supabaseAdmin = getSupabaseAdmin(c.env);
+
+  let { error: recErr } = await supabaseAdmin.from('financial_records').delete().eq('seil_id', id);
+  if (recErr && (recErr.code === '42501' || recErr.message?.includes('row-level security'))) {
+    const retryRec = await getDirectAdminClient(c.env).from('financial_records').delete().eq('seil_id', id);
+    recErr = retryRec.error;
+  }
+  if (recErr) return c.json({ detail: recErr.message }, 400);
+
+  let { error } = await supabaseAdmin.from('seil_periods').delete().eq('id', id).select();
+  if (error && (error.code === '42501' || error.message?.includes('row-level security'))) {
+    const retry = await getDirectAdminClient(c.env).from('seil_periods').delete().eq('id', id).select();
+    error = retry.error;
+  }
+  if (error) return c.json({ detail: error.message }, 400);
+  return c.json({ success: true });
+});
+
 financialRoutes.get('/financial-records', async (c) => {
   try {
     const seilId = c.req.query('seil_id');

@@ -173,7 +173,7 @@ export default function Users({ onBack, hideHeader = false }: UsersProps) {
 
   if (isLoading) {
     return (
-      <div className="bg-white dark:bg-slate-900 rounded-xl border border-gray-200/90 dark:border-slate-800 p-6 space-y-3">
+      <div className="bg-white dark:bg-[#10252C] rounded-xl border border-gray-200/90 dark:border-teal-900/40 p-6 space-y-3">
         {[1, 2, 3, 4].map((n) => (
           <div key={n} className="h-11 rounded-lg bg-gray-100 dark:bg-slate-800/70 animate-pulse" />
         ))}
@@ -196,7 +196,7 @@ export default function Users({ onBack, hideHeader = false }: UsersProps) {
 
       {!hideHeader && (
         <div className="flex items-center gap-3 mb-5">
-          <UserCog className="w-6 h-6 text-[#028090] dark:text-teal-400 shrink-0" />
+          <UserCog className="w-6 h-6 text-[#163F48] dark:text-[#E2BD42] shrink-0" />
           <div>
             <h2 className="text-xl font-title text-gray-900 dark:text-white">{t('users_title')}</h2>
             <p className="text-xs text-gray-500 dark:text-slate-400 font-battambang">{t('users_subtitle')}</p>
@@ -204,9 +204,9 @@ export default function Users({ onBack, hideHeader = false }: UsersProps) {
         </div>
       )}
 
-      <div className="bg-white dark:bg-slate-900 rounded-xl border border-gray-200/90 dark:border-slate-800 overflow-hidden">
+      <div className="bg-white dark:bg-[#10252C] rounded-xl border border-gray-200/90 dark:border-teal-900/40 overflow-hidden">
         {/* Compact Summary + Mode Switcher + Search */}
-        <div className="px-4 sm:px-5 py-3.5 border-b border-gray-200/80 dark:border-slate-800 flex flex-col gap-3">
+        <div className="px-4 sm:px-5 py-3.5 border-b border-[#EAE6DC] dark:border-teal-900/40 flex flex-col gap-3">
           <div className="flex flex-wrap items-center justify-between gap-3">
             {/* Inline Tabular Summary Strip */}
             <div className="flex items-center gap-4 sm:gap-5 text-xs sm:text-sm font-battambang">
@@ -217,7 +217,7 @@ export default function Users({ onBack, hideHeader = false }: UsersProps) {
               <span className="h-3.5 w-px bg-gray-200 dark:bg-slate-700" aria-hidden="true" />
               <div className="flex items-baseline gap-1.5">
                 <span className="text-gray-500 dark:text-slate-400">{language === 'km' ? 'អ្នកគ្រប់គ្រង' : 'Admins'}</span>
-                <span className="font-rajdhani font-bold tabular-nums text-base text-[#028090] dark:text-teal-400">{adminCount}</span>
+                <span className="font-rajdhani font-bold tabular-nums text-base text-[#163F48] dark:text-[#E2BD42]">{adminCount}</span>
               </div>
               <span className="h-3.5 w-px bg-gray-200 dark:bg-slate-700" aria-hidden="true" />
               <div className="flex items-baseline gap-1.5">
@@ -233,7 +233,7 @@ export default function Users({ onBack, hideHeader = false }: UsersProps) {
                 onClick={() => setActiveTab('list')}
                 className={`px-3 py-1 text-xs font-battambang rounded-md transition-colors whitespace-nowrap cursor-pointer ${
                   activeTab === 'list'
-                    ? 'bg-white dark:bg-slate-900 text-[#028090] dark:text-teal-400 font-bold shadow-xs'
+                    ? 'bg-white dark:bg-[#10252C] text-[#163F48] dark:text-[#E2BD42] font-bold shadow-xs'
                     : 'text-gray-600 dark:text-slate-400 hover:text-gray-900 dark:hover:text-white'
                 }`}
               >
@@ -244,7 +244,7 @@ export default function Users({ onBack, hideHeader = false }: UsersProps) {
                 onClick={() => setActiveTab('advanced')}
                 className={`px-3 py-1 text-xs font-battambang rounded-md transition-colors whitespace-nowrap cursor-pointer ${
                   activeTab === 'advanced'
-                    ? 'bg-white dark:bg-slate-900 text-[#028090] dark:text-teal-400 font-bold shadow-xs'
+                    ? 'bg-white dark:bg-[#10252C] text-[#163F48] dark:text-[#E2BD42] font-bold shadow-xs'
                     : 'text-gray-600 dark:text-slate-400 hover:text-gray-900 dark:hover:text-white'
                 }`}
               >
@@ -262,7 +262,7 @@ export default function Users({ onBack, hideHeader = false }: UsersProps) {
                 value={searchQuery}
                 onChange={(e) => setSearchQuery(e.target.value)}
                 placeholder={language === 'km' ? 'ស្វែងរកឈ្មោះ ឬអ៊ីមែល...' : 'Search name or email...'}
-                className="w-full pl-9 pr-8 py-1.5 text-xs sm:text-sm rounded-lg border border-gray-200 dark:border-slate-700 bg-gray-50/70 dark:bg-slate-950/50 text-gray-900 dark:text-white placeholder:text-gray-400 dark:placeholder:text-slate-500 font-battambang focus:outline-none focus:border-[#028090] dark:focus:border-teal-400 transition-colors"
+                className="w-full pl-9 pr-8 py-1.5 text-xs sm:text-sm rounded-lg border border-gray-200 dark:border-slate-700 bg-gray-50/70 dark:bg-[#0B171B]/50 text-gray-900 dark:text-white placeholder:text-gray-400 dark:placeholder:text-slate-500 font-battambang focus:outline-none focus:border-[#163F48] dark:focus:border-[#E2BD42] transition-colors"
               />
               {searchQuery && (
                 <button
@@ -288,7 +288,7 @@ export default function Users({ onBack, hideHeader = false }: UsersProps) {
                   onClick={() => setRoleFilter(item.id)}
                   className={`px-2.5 py-1 rounded-md transition-colors whitespace-nowrap cursor-pointer ${
                     roleFilter === item.id
-                      ? 'text-[#028090] dark:text-teal-400 font-bold underline underline-offset-4 decoration-2'
+                      ? 'text-[#163F48] dark:text-[#E2BD42] font-bold underline underline-offset-4 decoration-2'
                       : 'text-gray-500 dark:text-slate-400 hover:text-gray-900 dark:hover:text-white'
                   }`}
                 >
@@ -333,7 +333,7 @@ export default function Users({ onBack, hideHeader = false }: UsersProps) {
                   <div className="shrink-0 text-right">
                     <span className={`inline-flex items-center gap-1 text-xs font-battambang font-medium ${
                       user.role === 'admin'
-                        ? 'text-[#028090] dark:text-teal-400'
+                        ? 'text-[#163F48] dark:text-[#E2BD42]'
                         : 'text-gray-500 dark:text-slate-400'
                     }`}>
                       {user.role === 'admin' ? <Shield className="w-3.5 h-3.5" /> : <UserIcon className="w-3.5 h-3.5" />}
@@ -346,19 +346,19 @@ export default function Users({ onBack, hideHeader = false }: UsersProps) {
                 </div>
 
                 {activeTab === 'advanced' && (
-                  <div className="mt-3 pt-2.5 border-t border-gray-100 dark:border-slate-800 flex items-center justify-between gap-2">
+                  <div className="mt-3 pt-2.5 border-t border-[#F0ECE2] dark:border-teal-900/40 flex items-center justify-between gap-2">
                     <div className="flex items-center gap-2">
                       <span className="text-xs font-battambang text-gray-500 dark:text-slate-400">{t('users_col_role')}:</span>
                       {updatingId === user.id ? (
-                        <Loader2 className="w-4 h-4 animate-spin text-[#028090] dark:text-teal-400" />
+                        <Loader2 className="w-4 h-4 animate-spin text-[#163F48] dark:text-[#E2BD42]" />
                       ) : (
                         <select
                           value={user.role}
                           onChange={(e) => handleRoleSelect(user, e.target.value as 'admin' | 'user')}
                           className="bg-transparent border border-gray-200 dark:border-slate-700 text-gray-900 dark:text-white text-xs rounded-md px-2 py-1 font-battambang outline-none cursor-pointer"
                         >
-                          <option value="user" className="dark:bg-slate-900">{t('users_role_user')}</option>
-                          <option value="admin" className="dark:bg-slate-900">{t('users_role_admin')}</option>
+                          <option value="user" className="dark:bg-[#10252C]">{t('users_role_user')}</option>
+                          <option value="admin" className="dark:bg-[#10252C]">{t('users_role_admin')}</option>
                         </select>
                       )}
                     </div>
@@ -366,7 +366,7 @@ export default function Users({ onBack, hideHeader = false }: UsersProps) {
                     <button
                       type="button"
                       onClick={() => setResettingUser(user)}
-                      className="inline-flex items-center gap-1.5 px-2.5 py-1 text-xs font-battambang text-gray-700 dark:text-slate-300 hover:text-[#028090] dark:hover:text-teal-400 border border-gray-200 dark:border-slate-700 rounded-md transition-colors cursor-pointer"
+                      className="inline-flex items-center gap-1.5 px-2.5 py-1 text-xs font-battambang text-gray-700 dark:text-slate-300 hover:text-[#163F48] dark:hover:text-[#E2BD42] border border-gray-200 dark:border-slate-700 rounded-md transition-colors cursor-pointer"
                     >
                       <KeyRound className="w-3.5 h-3.5" />
                       <span>{language === 'km' ? 'ប្ដូរកូដ' : 'Reset'}</span>
@@ -381,7 +381,7 @@ export default function Users({ onBack, hideHeader = false }: UsersProps) {
         {/* Desktop Table */}
         <div className="hidden sm:block overflow-x-auto w-full">
           <table className="w-full text-left text-sm font-battambang">
-            <thead className="bg-gray-50/80 dark:bg-slate-950/40 text-xs text-gray-500 dark:text-slate-400 border-b border-gray-200/80 dark:border-slate-800">
+            <thead className="bg-gray-50/80 dark:bg-[#0B171B]/40 text-xs text-gray-500 dark:text-slate-400 border-b border-[#EAE6DC] dark:border-teal-900/40">
               <tr>
                 <th className="px-4 py-3 font-medium w-14">{t('users_col_id')}</th>
                 <th className="px-4 py-3 font-medium">{t('users_col_name')}</th>
@@ -427,7 +427,7 @@ export default function Users({ onBack, hideHeader = false }: UsersProps) {
                     </td>
                     <td className="px-4 py-3">
                       {updatingId === user.id && activeTab === 'advanced' ? (
-                        <div className="flex items-center gap-1.5 text-xs text-[#028090] dark:text-teal-400">
+                        <div className="flex items-center gap-1.5 text-xs text-[#163F48] dark:text-[#E2BD42]">
                           <Loader2 className="w-3.5 h-3.5 animate-spin" />
                           <span>{language === 'km' ? 'កំពុងប្ដូរ...' : 'Saving...'}</span>
                         </div>
@@ -436,15 +436,15 @@ export default function Users({ onBack, hideHeader = false }: UsersProps) {
                           value={user.role}
                           onChange={(e) => handleRoleSelect(user, e.target.value as 'admin' | 'user')}
                           disabled={updatingId === user.id}
-                          className="bg-transparent border border-gray-200 dark:border-slate-700 text-gray-900 dark:text-white text-xs rounded-lg focus:border-[#028090] dark:focus:border-teal-400 px-2.5 py-1.5 font-battambang font-medium outline-none cursor-pointer hover:border-gray-300 dark:hover:border-slate-600 transition-colors"
+                          className="bg-transparent border border-gray-200 dark:border-slate-700 text-gray-900 dark:text-white text-xs rounded-lg focus:border-[#163F48] dark:focus:border-[#E2BD42] px-2.5 py-1.5 font-battambang font-medium outline-none cursor-pointer hover:border-gray-300 dark:hover:border-slate-600 transition-colors"
                         >
-                          <option value="user" className="dark:bg-slate-900">{t('users_role_user')}</option>
-                          <option value="admin" className="dark:bg-slate-900">{t('users_role_admin')}</option>
+                          <option value="user" className="dark:bg-[#10252C]">{t('users_role_user')}</option>
+                          <option value="admin" className="dark:bg-[#10252C]">{t('users_role_admin')}</option>
                         </select>
                       ) : (
                         <span className={`inline-flex items-center gap-1.5 text-xs font-medium ${
                           user.role === 'admin'
-                            ? 'text-[#028090] dark:text-teal-400'
+                            ? 'text-[#163F48] dark:text-[#E2BD42]'
                             : 'text-gray-600 dark:text-slate-400'
                         }`}>
                           {user.role === 'admin' ? <Shield className="w-3.5 h-3.5" /> : <UserIcon className="w-3.5 h-3.5" />}
@@ -460,7 +460,7 @@ export default function Users({ onBack, hideHeader = false }: UsersProps) {
                         <button
                           type="button"
                           onClick={() => setResettingUser(user)}
-                          className="inline-flex items-center gap-1.5 px-2.5 py-1 text-xs font-battambang text-gray-600 dark:text-slate-300 hover:text-[#028090] dark:hover:text-teal-400 border border-gray-200 dark:border-slate-700 hover:border-[#028090]/50 dark:hover:border-teal-400/50 rounded-lg transition-colors whitespace-nowrap cursor-pointer"
+                          className="inline-flex items-center gap-1.5 px-2.5 py-1 text-xs font-battambang text-gray-600 dark:text-slate-300 hover:text-[#163F48] dark:hover:text-[#E2BD42] border border-gray-200 dark:border-slate-700 hover:border-[#163F48]/50 dark:hover:border-teal-400/50 rounded-lg transition-colors whitespace-nowrap cursor-pointer"
                           title={language === 'km' ? 'ប្ដូរពាក្យសម្ងាត់' : 'Reset Password'}
                         >
                           <KeyRound className="w-3.5 h-3.5" />
@@ -483,7 +483,7 @@ export default function Users({ onBack, hideHeader = false }: UsersProps) {
             initial={{ opacity: 0, y: -16 }}
             animate={{ opacity: 1, y: 0 }}
             exit={{ opacity: 0, y: -16 }}
-            className={`fixed top-5 right-5 z-[90] max-w-sm px-4 py-3 rounded-xl border text-xs sm:text-sm font-battambang flex items-center gap-2.5 shadow-md bg-white dark:bg-slate-900 ${
+            className={`fixed top-5 right-5 z-[90] max-w-sm px-4 py-3 rounded-xl border text-xs sm:text-sm font-battambang flex items-center gap-2.5 shadow-md bg-white dark:bg-[#10252C] ${
               toast.type === 'success'
                 ? 'text-emerald-700 border-emerald-200 dark:text-emerald-400 dark:border-emerald-800'
                 : toast.type === 'error'
@@ -512,12 +512,12 @@ export default function Users({ onBack, hideHeader = false }: UsersProps) {
               initial={{ opacity: 0, scale: 0.96 }}
               animate={{ opacity: 1, scale: 1 }}
               exit={{ opacity: 0, scale: 0.96 }}
-              className="bg-white dark:bg-slate-900 rounded-2xl border border-gray-200 dark:border-slate-800 shadow-2xl w-full max-w-sm overflow-hidden font-battambang"
+              className="bg-white dark:bg-[#10252C] rounded-2xl border border-[#EAE6DC] dark:border-teal-900/40 shadow-2xl w-full max-w-sm overflow-hidden font-battambang"
             >
-              <div className="flex items-center justify-between px-5 py-4 border-b border-gray-100 dark:border-slate-800">
+              <div className="flex items-center justify-between px-5 py-4 border-b border-[#F0ECE2] dark:border-teal-900/40">
                 <div className="flex items-center gap-2.5 min-w-0">
                   {pendingRoleChange.newRole === 'admin' ? (
-                    <Shield className="w-5 h-5 text-[#028090] dark:text-teal-400 shrink-0" />
+                    <Shield className="w-5 h-5 text-[#163F48] dark:text-[#E2BD42] shrink-0" />
                   ) : (
                     <UserIcon className="w-5 h-5 text-gray-500 dark:text-slate-400 shrink-0" />
                   )}
@@ -536,7 +536,7 @@ export default function Users({ onBack, hideHeader = false }: UsersProps) {
               </div>
 
               <div className="p-5 space-y-4">
-                <div className="space-y-2 text-sm border-b border-gray-100 dark:border-slate-800 pb-4">
+                <div className="space-y-2 text-sm border-b border-[#F0ECE2] dark:border-teal-900/40 pb-4">
                   <div className="flex items-center justify-between gap-2">
                     <span className="text-xs text-gray-500 dark:text-slate-400">{language === 'km' ? 'គណនី' : 'Account'}</span>
                     <span className="font-medium text-gray-900 dark:text-white truncate">
@@ -546,7 +546,7 @@ export default function Users({ onBack, hideHeader = false }: UsersProps) {
                   <div className="flex items-center justify-between gap-2">
                     <span className="text-xs text-gray-500 dark:text-slate-400">{language === 'km' ? 'តួនាទីថ្មី' : 'New Role'}</span>
                     <span className={`font-semibold ${
-                      pendingRoleChange.newRole === 'admin' ? 'text-[#028090] dark:text-teal-400' : 'text-gray-700 dark:text-slate-300'
+                      pendingRoleChange.newRole === 'admin' ? 'text-[#163F48] dark:text-[#E2BD42]' : 'text-gray-700 dark:text-slate-300'
                     }`}>
                       {getRoleLabel(pendingRoleChange.newRole)}
                     </span>
@@ -572,7 +572,7 @@ export default function Users({ onBack, hideHeader = false }: UsersProps) {
                     type="button"
                     onClick={handleConfirmRoleChange}
                     disabled={isUpdatingRole}
-                    className="flex-1 px-4 py-2 bg-[#028090] hover:bg-[#005F73] text-white rounded-xl font-medium transition-colors text-sm disabled:opacity-60 flex items-center justify-center gap-2 cursor-pointer"
+                    className="flex-1 px-4 py-2 bg-[#163F48] hover:bg-[#12323A] text-white rounded-xl font-medium transition-colors text-sm disabled:opacity-60 flex items-center justify-center gap-2 cursor-pointer"
                   >
                     {isUpdatingRole ? (
                       <>
@@ -598,11 +598,11 @@ export default function Users({ onBack, hideHeader = false }: UsersProps) {
               initial={{ opacity: 0, scale: 0.96 }}
               animate={{ opacity: 1, scale: 1 }}
               exit={{ opacity: 0, scale: 0.96 }}
-              className="bg-white dark:bg-slate-900 rounded-2xl border border-gray-200 dark:border-slate-800 shadow-2xl w-full max-w-sm overflow-hidden font-battambang"
+              className="bg-white dark:bg-[#10252C] rounded-2xl border border-[#EAE6DC] dark:border-teal-900/40 shadow-2xl w-full max-w-sm overflow-hidden font-battambang"
             >
-              <div className="flex items-center justify-between px-5 py-4 border-b border-gray-100 dark:border-slate-800">
+              <div className="flex items-center justify-between px-5 py-4 border-b border-[#F0ECE2] dark:border-teal-900/40">
                 <div className="flex items-center gap-2.5">
-                  <KeyRound className="w-5 h-5 text-[#028090] dark:text-teal-400 shrink-0" />
+                  <KeyRound className="w-5 h-5 text-[#163F48] dark:text-[#E2BD42] shrink-0" />
                   <h3 className="text-base font-bold text-gray-900 dark:text-white">
                     {language === 'km' ? 'ប្ដូរពាក្យសម្ងាត់' : 'Reset Password'}
                   </h3>
@@ -618,7 +618,7 @@ export default function Users({ onBack, hideHeader = false }: UsersProps) {
               </div>
 
               <div className="p-5">
-                <div className="mb-4 pb-3 border-b border-gray-100 dark:border-slate-800 flex items-center gap-3">
+                <div className="mb-4 pb-3 border-b border-[#F0ECE2] dark:border-teal-900/40 flex items-center gap-3">
                   <div className="h-9 w-9 rounded-full border border-gray-200 dark:border-slate-700 flex items-center justify-center text-gray-700 dark:text-slate-200 font-rajdhani font-bold text-sm shrink-0">
                     {resettingUser.full_name ? resettingUser.full_name.charAt(0).toUpperCase() : '?'}
                   </div>
@@ -656,7 +656,7 @@ export default function Users({ onBack, hideHeader = false }: UsersProps) {
                         required
                         value={newPassword}
                         onChange={(e) => setNewPassword(e.target.value)}
-                        className="w-full px-3.5 py-2.5 text-sm rounded-xl border border-gray-200 dark:border-slate-700 bg-white dark:bg-slate-950 text-gray-900 dark:text-white focus:outline-none focus:border-[#028090] dark:focus:border-teal-400 transition-colors font-rajdhani"
+                        className="w-full px-3.5 py-2.5 text-sm rounded-xl border border-gray-200 dark:border-slate-700 bg-white dark:bg-[#0B171B] text-gray-900 dark:text-white focus:outline-none focus:border-[#163F48] dark:focus:border-[#E2BD42] transition-colors font-rajdhani"
                         placeholder="••••••"
                       />
                     </div>
@@ -673,7 +673,7 @@ export default function Users({ onBack, hideHeader = false }: UsersProps) {
                       <button
                         type="submit"
                         disabled={isResetting || newPassword.length < 6}
-                        className="flex-1 px-4 py-2 bg-[#028090] hover:bg-[#005F73] text-white rounded-xl font-medium transition-colors text-sm disabled:opacity-60 flex items-center justify-center gap-2 cursor-pointer"
+                        className="flex-1 px-4 py-2 bg-[#163F48] hover:bg-[#12323A] text-white rounded-xl font-medium transition-colors text-sm disabled:opacity-60 flex items-center justify-center gap-2 cursor-pointer"
                       >
                         {isResetting ? (
                           <>

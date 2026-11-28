@@ -27,12 +27,12 @@
 @custom-variant dark (&:where(.dark, .dark *));
 
 @theme {
-  --font-sans: 'Rajdhani', 'Battambang', 'Khmer OS Battambang', system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
-  --font-rajdhani: 'Rajdhani', 'Battambang', 'Khmer OS Battambang', system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
-  --font-battambang: 'Rajdhani', 'Battambang', 'Khmer OS Battambang', system-ui, sans-serif;
-  --font-khmer: 'Rajdhani', 'Battambang', 'Khmer OS Battambang', system-ui, sans-serif;
+  --font-sans: 'Rajdhani', 'Kantumruy', 'Khmer OS Kantumruy', system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+  --font-rajdhani: 'Rajdhani', 'Kantumruy', 'Khmer OS Kantumruy', system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+  --font-battambang: 'Rajdhani', 'Kantumruy', 'Khmer OS Kantumruy', system-ui, sans-serif;
+  --font-khmer: 'Rajdhani', 'Kantumruy', 'Khmer OS Kantumruy', system-ui, sans-serif;
   
-  --font-title: 'Rajdhani', 'Koulen', 'Battambang', sans-serif;
+  --font-title: 'Rajdhani', 'Kantumruy', 'Khmer OS Kantumruy', sans-serif;
   --font-moul: 'Rajdhani', 'Moul', 'Khmer OS Muol', serif;
   --font-moul-light: 'Rajdhani', 'Khmer OS Muol Light', 'Moul Light', 'Moul', serif;
   --font-tacteing: 'Tacteing', serif;
@@ -46,7 +46,7 @@
     text-size-adjust: 100%;
     -webkit-font-smoothing: antialiased;
     -moz-osx-font-smoothing: grayscale;
-    font-family: 'Rajdhani', 'Battambang', 'Khmer OS Battambang', system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+    font-family: 'Rajdhani', 'Kantumruy', 'Khmer OS Kantumruy', system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
     overflow-x: clip;
     width: 100%;
     max-width: 100vw;
@@ -54,9 +54,10 @@
   
   body {
     @apply text-[#12323A] bg-[#F8F6F0] dark:bg-[#0B171B] dark:text-slate-50;
-    font-family: 'Rajdhani', 'Battambang', 'Khmer OS Battambang', system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+    font-family: 'Rajdhani', 'Kantumruy', 'Khmer OS Kantumruy', system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+    font-weight: 400;
     font-size: 1rem;
-    line-height: 1.6;
+    line-height: 1.65;
     overflow-x: clip;
     width: 100%;
     max-width: 100vw;
@@ -80,26 +81,27 @@
     }
   }
   
-  /* English mode: Rajdhani for English/numbers with seamless Battambang fallback for Khmer */
+  /* English mode: Rajdhani for English/numbers with seamless Kantumruy fallback for Khmer */
   html[lang="en"],
   html[lang="en"] body,
   .lang-en,
   .lang-en body {
-    font-family: 'Rajdhani', 'Battambang', 'Khmer OS Battambang', system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+    font-family: 'Rajdhani', 'Kantumruy', 'Khmer OS Kantumruy', system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
   }
 
-  /* Khmer mode: Battambang for Khmer, Rajdhani for Latin/numbers */
+  /* Khmer mode: Kantumruy Regular for Khmer, Rajdhani for Latin/numbers */
   html[lang="km"],
   html[lang="km"] body,
   .lang-km,
   .lang-km body {
-    font-family: 'Rajdhani', 'Battambang', 'Khmer OS Battambang', system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+    font-family: 'Rajdhani', 'Kantumruy', 'Khmer OS Kantumruy', system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
   }
 
   .font-title {
-    font-family: 'Rajdhani', 'Koulen', 'Battambang', sans-serif !important;
-    line-height: 1.6 !important;
-    padding-top: 0.1em;
+    font-family: 'Rajdhani', 'Kantumruy', 'Khmer OS Kantumruy', sans-serif !important;
+    font-weight: 700 !important;
+    line-height: 1.5 !important;
+    padding-top: 0.05em;
   }
 
   .font-moul {
@@ -120,14 +122,14 @@
 
   .font-rajdhani,
   .font-sans {
-    font-family: 'Rajdhani', 'Battambang', 'Khmer OS Battambang', system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif !important;
+    font-family: 'Rajdhani', 'Kantumruy', 'Khmer OS Kantumruy', system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif !important;
   }
 
-  /* Support for Khmer & English hybrid: English uses Rajdhani (Medium, Semibold, Bold), Khmer uses Battambang */
+  /* Support for Khmer & English hybrid: English uses Rajdhani, Khmer uses Kantumruy Regular */
   .font-battambang,
   .font-khmer,
   [data-font="khmer"] {
-    font-family: 'Rajdhani', 'Battambang', 'Khmer OS Battambang', system-ui, sans-serif !important;
+    font-family: 'Rajdhani', 'Kantumruy', 'Khmer OS Kantumruy', system-ui, sans-serif !important;
   }
 
   /* Hide scrollbar globally */
@@ -167,36 +169,36 @@
 }
 
 /* =========================================================
-   CYBER DARK MODE BORDER THEME (#19E2FF with softened opacity)
+   SANCTUARY DARK MODE BORDER THEME (Deep Teal & Subtle Gold)
    ========================================================= */
 @media screen {
   .dark {
-    --cyber-border: rgba(25, 226, 255, 0.35);
-    --cyber-border-glow: rgba(25, 226, 255, 0.6);
-    --cyber-divider: rgba(25, 226, 255, 0.2);
-    --tw-border-color: rgba(25, 226, 255, 0.35);
-    border-color: rgba(25, 226, 255, 0.35);
+    --cyber-border: rgba(45, 110, 124, 0.42);
+    --cyber-border-glow: rgba(226, 189, 66, 0.5);
+    --cyber-divider: rgba(45, 110, 124, 0.26);
+    --tw-border-color: rgba(45, 110, 124, 0.42);
+    border-color: rgba(45, 110, 124, 0.42);
   }
 
-  /* Softened Cyber border for cards, sidebars, headers, modals, and tables (excluding official paper documents & print sections) */
-  .dark [class*="border"]:not([class~="border-transparent"]):not([class~="border-0"]):not([class~="border-none"]):not([class*="border-black"]):not([class*="border-slate-950"]):not([class*="border-red-"]):not([class*="border-emerald-"]):not([class*="border-green-"]):not([class*="border-rose-"]):not([class*="border-amber-"]):not([class*="border-yellow-"]):not([class*="border-orange-"]):not([class*="border-t-white"]):not([class*="after:border-"]):not([class*="before:border-"]):not(.print-section):not(.print-section *):not(#invitation-letter-a5):not(#invitation-letter-a5 *):not(.document-paper):not(.document-paper *) {
-    border-color: rgba(25, 226, 255, 0.35) !important;
+  /* Refined dark-mode borders for cards, sidebars, headers, modals, and tables (excluding official paper documents & print sections) */
+  .dark [class*="border"]:not([class~="border-transparent"]):not([class~="border-0"]):not([class~="border-none"]):not([class*="border-black"]):not([class*="border-slate-950"]):not([class*="border-red-"]):not([class*="border-emerald-"]):not([class*="border-green-"]):not([class*="border-rose-"]):not([class*="border-amber-"]):not([class*="border-yellow-"]):not([class*="border-orange-"]):not([class*="border-t-white"]):not([class*="border-[#E2BD42]"]):not([class*="after:border-"]):not([class*="before:border-"]):not(.print-section):not(.print-section *):not(#invitation-letter-a5):not(#invitation-letter-a5 *):not(.document-paper):not(.document-paper *) {
+    border-color: rgba(45, 110, 124, 0.42) !important;
   }
 
   /* Active indicator or thick left-border accent */
   .dark [class*="border-l-4"]:not([class~="border-transparent"]):not(.print-section):not(.print-section *) {
-    border-color: rgba(25, 226, 255, 0.85) !important;
+    border-color: rgba(226, 189, 66, 0.78) !important;
   }
 
-  /* Subtle hover glow for interactive borders */
+  /* Subtle gold hover highlight for interactive borders */
   .dark button[class*="border"]:hover:not([class~="border-transparent"]):not(.print-section):not(.print-section *),
   .dark [class*="hover:border-"]:hover:not(.print-section):not(.print-section *) {
-    border-color: rgba(25, 226, 255, 0.65) !important;
+    border-color: rgba(226, 189, 66, 0.5) !important;
   }
 
-  /* Softened Cyber list & table dividers */
+  /* Softened list & table dividers */
   .dark [class*="divide-"]:not([class~="divide-transparent"]):not([class*="divide-black"]):not([class*="divide-red-"]):not([class*="divide-emerald-"]):not(.print-section):not(.print-section *) > :not([hidden]) ~ :not([hidden]) {
-    border-color: rgba(25, 226, 255, 0.2) !important;
+    border-color: rgba(45, 110, 124, 0.26) !important;
   }
 
   /* Softened horizontal dividers inside cards and sections */
@@ -205,7 +207,7 @@
   .dark div[class*="h-px"][class*="dark:bg-slate-800"]:not(.print-section *),
   .dark div[class*="h-px"][class*="dark:bg-slate-700"]:not(.print-section *),
   .dark hr:not(.no-cyber):not(.print-section *):not(#invitation-letter-a5 *) {
-    background-color: rgba(25, 226, 255, 0.2) !important;
+    background-color: rgba(45, 110, 124, 0.26) !important;
   }
 
   /* Strict preservation for official letter documents, certificates, and print templates */
