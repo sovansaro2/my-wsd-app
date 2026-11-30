@@ -197,7 +197,6 @@ export default function App() {
   const [showNotifications, setShowNotifications] = useState(false);
   const [unreadCount, setUnreadCount] = useState(0);
   const [selectedNotification, setSelectedNotification] = useState<any>(null);
-  const [openSystemLogsDirectly, setOpenSystemLogsDirectly] = useState(false);
   const [showOutboxModal, setShowOutboxModal] = useState(false);
   const [showDesktopMenu, setShowDesktopMenu] = useState(false);
   const desktopMenuRef = useRef<HTMLDivElement>(null);
@@ -772,20 +771,20 @@ export default function App() {
         </div>
       </header>
 
-      <header className="md:hidden fixed top-0 left-0 right-0 pt-[env(safe-area-inset-top)] bg-[#12323A] dark:bg-[#0B171B] border-b border-[#1E4F5A]/50 dark:border-teal-900/40 z-50">
-        <div className="min-h-[4.25rem] py-2 pl-[max(1.15rem,env(safe-area-inset-left))] pr-[max(0.65rem,env(safe-area-inset-right))] flex items-center justify-between gap-2">
+      <header className="md:hidden fixed top-0 left-0 right-0 pt-[env(safe-area-inset-top)] bg-[#12323A]/95 dark:bg-[#0B171B]/95 backdrop-blur-xl border-b border-white/[0.08] shadow-[0_2px_14px_rgba(0,0,0,0.12)] z-50">
+        <div className="min-h-[3.5rem] py-1.5 pl-[max(1.1rem,env(safe-area-inset-left))] pr-[max(0.55rem,env(safe-area-inset-right))] flex items-center justify-between gap-2">
           <div className="min-w-0 flex-1">
             <div className="flex items-center gap-2 min-w-0">
-              <h1 className={`text-white select-none truncate leading-snug ${
+              <h1 className={`text-white select-none truncate leading-tight ${
                 language === 'en'
-                  ? 'font-rajdhani font-bold text-lg tracking-wide'
-                  : 'font-title text-[16px] tracking-normal'
+                  ? 'font-rajdhani font-bold text-[17px] tracking-wide'
+                  : 'font-title text-[15.5px] tracking-normal'
               }`}>
                 {mobileHeaderTitle}
               </h1>
               <NetworkStatusBadge className="text-[#E2BD42]" onClick={() => setShowOutboxModal(true)} />
             </div>
-            <p className="text-[10.5px] text-teal-100/75 font-battambang truncate mt-0.5">
+            <p className="text-[10.5px] text-teal-100/70 font-battambang truncate mt-0.5 leading-tight">
               {language === 'en' ? 'Wat Veary Bakaram · Wat Snay Duoc' : 'វត្តវារីបាការាម · វត្តស្នាយដួច'}
             </p>
           </div>
@@ -793,11 +792,11 @@ export default function App() {
             <button 
               onClick={handleOpenNotifications}
               aria-label="ការជូនដំណឹង"
-              className="relative w-10 h-10 text-white active:opacity-70 rounded-full transition-opacity flex items-center justify-center cursor-pointer"
+              className="relative w-11 h-11 text-white active:scale-90 rounded-full transition-transform flex items-center justify-center cursor-pointer"
             >
               <Bell className="w-[21px] h-[21px]" />
               {unreadCount > 0 && (
-                <span className="absolute top-1.5 right-1.5 min-w-4 h-4 bg-red-500 rounded-full flex items-center justify-center text-[9px] text-white font-rajdhani font-bold border border-[#12323A] dark:border-[#0B171B] px-1">
+                <span className="absolute top-2 right-2 min-w-4 h-4 bg-[#D93838] rounded-full flex items-center justify-center text-[9px] text-white font-rajdhani font-bold border border-[#12323A] dark:border-[#0B171B] px-1">
                   {unreadCount > 9 ? '9+' : unreadCount}
                 </span>
               )}
@@ -808,25 +807,30 @@ export default function App() {
 
       <AnimatePresence>
         {showNotifications && (
-          <div>
+          <div className="fixed inset-0 z-[70] flex items-end sm:items-center justify-center sm:p-4">
             <motion.div 
               initial={{ opacity: 0 }} 
               animate={{ opacity: 1 }} 
               exit={{ opacity: 0 }}
+              transition={{ duration: 0.18 }}
               onClick={() => setShowNotifications(false)}
-              className="fixed inset-0 bg-black/50 dark:bg-black/65 z-[60]"
+              className="fixed inset-0 bg-black/50 backdrop-blur-[2px]"
             />
             <motion.div 
-              initial={{ opacity: 0, scale: 0.95, y: -20 }} 
-              animate={{ opacity: 1, scale: 1, y: 0 }} 
-              exit={{ opacity: 0, scale: 0.95, y: -20 }}
-              className="fixed left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 w-[92%] max-w-md max-h-[calc(100dvh-env(safe-area-inset-top)-env(safe-area-inset-bottom)-2rem)] bg-white dark:bg-[#10252C] border border-[#EAE6DC] dark:border-teal-900/40 z-[70] shadow-2xl rounded-[24px] flex flex-col overflow-hidden"
+              initial={{ opacity: 0, y: 60 }} 
+              animate={{ opacity: 1, y: 0 }} 
+              exit={{ opacity: 0, y: 60 }}
+              transition={{ type: 'spring', damping: 28, stiffness: 320 }}
+              className="relative w-full sm:max-w-md max-h-[82dvh] bg-white dark:bg-[#10252C] border-t sm:border border-black/[0.06] dark:border-white/[0.08] z-10 shadow-2xl rounded-t-[28px] sm:rounded-[24px] flex flex-col overflow-hidden pb-[env(safe-area-inset-bottom)]"
             >
-              <div className="flex items-center justify-between p-5 border-b border-[#F0ECE2] dark:border-teal-900/40">
-                <h3 className="font-title text-lg text-[#12323A] dark:text-white flex items-center gap-2">
+              <div className="sm:hidden flex justify-center pt-2.5 pb-1 shrink-0">
+                <span className="w-10 h-1 rounded-full bg-slate-300 dark:bg-slate-600" />
+              </div>
+              <div className="flex items-center justify-between px-5 py-3.5 sm:py-4 border-b border-[#EFECE4] dark:border-white/[0.07]">
+                <h3 className="font-title text-base sm:text-lg text-[#12323A] dark:text-white flex items-center gap-2">
                   ការជូនដំណឹង
                   {unreadCount > 0 && (
-                    <span className="text-rose-500 text-xs font-bold font-rajdhani tabular-nums">
+                    <span className="text-[#982B2B] dark:text-red-400 text-xs font-bold font-rajdhani tabular-nums">
                       ({unreadCount})
                     </span>
                   )}
@@ -835,42 +839,42 @@ export default function App() {
                   {notifications.length > 0 && (
                     <button 
                       onClick={handleClearAllNotifications}
-                      className="p-2 hover:text-rose-500 text-[#7D878A] rounded-full transition-colors flex items-center justify-center mr-1 cursor-pointer"
+                      className="w-9 h-9 hover:text-[#982B2B] text-[#7D878A] rounded-full transition-colors flex items-center justify-center cursor-pointer"
                       title="លុបទាំងអស់"
                       aria-label="លុបទាំងអស់"
                     >
-                      <Trash2 className="w-5 h-5" />
+                      <Trash2 className="w-4 h-4" />
                     </button>
                   )}
                   <button 
                     onClick={() => setShowNotifications(false)}
                     aria-label="បិទ"
-                    className="p-2 text-[#6B7477] hover:text-[#12323A] dark:text-slate-400 dark:hover:text-white transition-colors cursor-pointer"
+                    className="w-9 h-9 text-[#6B7477] hover:text-[#12323A] dark:text-slate-400 dark:hover:text-white transition-colors flex items-center justify-center cursor-pointer"
                   >
                     <X className="w-5 h-5" />
                   </button>
                 </div>
               </div>
 
-              <div className="flex-1 overflow-y-auto bg-[#F8F6F0]/50 dark:bg-[#0B171B]/40">
-                <div className="divide-y divide-[#F0ECE2] dark:divide-teal-900/40">
+              <div className="flex-1 overflow-y-auto ios-scroll bg-[#F4F2EC]/40 dark:bg-[#091418]/40">
+                <div className="divide-y divide-[#EFECE4] dark:divide-white/[0.06]">
                   {notifications.length > 0 ? (
                     notifications.map((notif: any) => (
                       <div 
                         key={notif.id}
                         onClick={() => handleNotificationClick(notif)}
-                        className="p-4 hover:bg-[#F8F6F0] dark:hover:bg-teal-950/40 transition-colors cursor-pointer bg-white dark:bg-transparent"
+                        className="px-5 py-3.5 hover:bg-[#FAF8F4] dark:hover:bg-white/[0.03] active:bg-[#F2EFE8] transition-colors cursor-pointer bg-white dark:bg-transparent"
                       >
                         <div className="flex items-start gap-3">
-                          <div className="p-1 text-[#163F48] dark:text-[#E2BD42] shrink-0 mt-0.5">
+                          <div className="pt-0.5 text-[#163F48] dark:text-[#E2BD42] shrink-0">
                             <Bell className="w-4 h-4" />
                           </div>
                           <div className="flex-1 min-w-0">
-                            <p className="text-[14px] text-[#12323A] dark:text-white font-battambang leading-normal mb-1">{notif.title}</p>
+                            <p className="text-[14px] font-medium text-[#12323A] dark:text-white font-battambang leading-snug mb-1">{notif.title}</p>
                             <p className="text-[13px] text-[#5C6669] dark:text-slate-400 font-battambang leading-relaxed">{notif.message}</p>
-                            <p className="text-[11px] text-[#8A9497] dark:text-slate-500 mt-2.5 flex items-center gap-1.5">
+                            <p className="text-[11px] text-[#8A9497] dark:text-slate-500 mt-2 flex items-center gap-1.5 font-rajdhani tabular-nums">
                               <span>{new Date(notif.created_at).toLocaleDateString('km-KH')}</span>
-                              <span>•</span>
+                              <span aria-hidden="true">·</span>
                               <span>{new Date(notif.created_at).toLocaleTimeString('km-KH', {hour: '2-digit', minute:'2-digit'})}</span>
                             </p>
                           </div>
@@ -878,8 +882,8 @@ export default function App() {
                       </div>
                     ))
                   ) : (
-                    <div className="py-12 px-4 text-center">
-                      <Bell className="w-8 h-8 text-[#B4BCBE] dark:text-slate-500 mx-auto mb-3" />
+                    <div className="py-14 px-4 text-center">
+                      <Bell className="w-8 h-8 text-[#B4BCBE] dark:text-slate-500 mx-auto mb-2.5" />
                       <p className="text-[#6B7477] dark:text-slate-400 text-[14px] font-battambang">មិនមានការជូនដំណឹងថ្មីទេ</p>
                     </div>
                   )}
@@ -892,54 +896,57 @@ export default function App() {
 
       <AnimatePresence>
         {selectedNotification && (
-          <div>
+          <div className="fixed inset-0 z-[90] flex items-end sm:items-center justify-center sm:p-4">
             <motion.div 
               initial={{ opacity: 0 }} 
               animate={{ opacity: 1 }} 
               exit={{ opacity: 0 }}
+              transition={{ duration: 0.18 }}
               onClick={() => setSelectedNotification(null)}
-              className="fixed inset-0 bg-black/60 z-[80]"
+              className="fixed inset-0 bg-black/55 backdrop-blur-[2px]"
             />
             <motion.div 
-              initial={{ opacity: 0, scale: 0.9, y: 20 }} 
-              animate={{ opacity: 1, scale: 1, y: 0 }} 
-              exit={{ opacity: 0, scale: 0.9, y: 20 }}
-              className="fixed left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 w-[90%] max-w-sm bg-white dark:bg-[#10252C] border border-[#EAE6DC] dark:border-teal-900/40 z-[90] shadow-2xl rounded-[24px] overflow-hidden flex flex-col"
+              initial={{ opacity: 0, y: 50 }} 
+              animate={{ opacity: 1, y: 0 }} 
+              exit={{ opacity: 0, y: 50 }}
+              transition={{ type: 'spring', damping: 28, stiffness: 320 }}
+              className="relative w-full sm:max-w-sm bg-white dark:bg-[#10252C] border-t sm:border border-black/[0.06] dark:border-white/[0.08] z-10 shadow-2xl rounded-t-[28px] sm:rounded-[24px] overflow-hidden flex flex-col pb-[env(safe-area-inset-bottom)]"
             >
-              <div className="p-6 pb-5 border-b border-[#F0ECE2] dark:border-teal-900/40 flex items-center justify-between">
-                <div className="flex items-center gap-2.5">
+              <div className="sm:hidden flex justify-center pt-2.5 pb-1 shrink-0">
+                <span className="w-10 h-1 rounded-full bg-slate-300 dark:bg-slate-600" />
+              </div>
+              <div className="px-5 py-4 border-b border-[#EFECE4] dark:border-white/[0.07] flex items-center justify-between">
+                <div className="flex items-center gap-2.5 min-w-0">
                   <Bell className={`w-5 h-5 shrink-0 ${
                     selectedNotification.type === 'income' ? 'text-emerald-600 dark:text-emerald-400' : 
-                    selectedNotification.type === 'expense' ? 'text-rose-600 dark:text-rose-400' : 
+                    selectedNotification.type === 'expense' ? 'text-[#982B2B] dark:text-red-400' : 
                     'text-[#163F48] dark:text-[#E2BD42]'
                   }`} />
-                  <h3 className="font-title text-[#12323A] dark:text-white text-lg">
+                  <h3 className="font-title text-[#12323A] dark:text-white text-base sm:text-lg truncate">
                     {selectedNotification.title}
                   </h3>
                 </div>
                 <button 
                   onClick={() => setSelectedNotification(null)}
-                  className="p-2 text-[#6B7477] hover:text-[#12323A] dark:text-slate-400 dark:hover:text-white transition-colors cursor-pointer"
+                  className="w-9 h-9 text-[#6B7477] hover:text-[#12323A] dark:text-slate-400 dark:hover:text-white transition-colors flex items-center justify-center cursor-pointer shrink-0"
                 >
                   <X className="w-5 h-5" />
                 </button>
               </div>
               
-              <div className="p-6">
-                <p className="text-[15px] text-[#4C5659] dark:text-slate-300 font-battambang leading-relaxed mb-6">
+              <div className="p-5">
+                <p className="text-[14.5px] text-[#4C5659] dark:text-slate-300 font-battambang leading-relaxed mb-5">
                   {selectedNotification.message}
                 </p>
                 
-                <div className="flex flex-col gap-2">
-                  <p className="text-xs text-[#8A9497] dark:text-slate-500 flex items-center gap-2">
-                    ពេលវេលា៖ {new Date(selectedNotification.created_at).toLocaleDateString('km-KH')} {new Date(selectedNotification.created_at).toLocaleTimeString('km-KH', {hour: '2-digit', minute:'2-digit'})}
-                  </p>
-                </div>
+                <p className="text-xs text-[#8A9497] dark:text-slate-500 font-rajdhani tabular-nums">
+                  ពេលវេលា៖ {new Date(selectedNotification.created_at).toLocaleDateString('km-KH')} · {new Date(selectedNotification.created_at).toLocaleTimeString('km-KH', {hour: '2-digit', minute:'2-digit'})}
+                </p>
                 
-                <div className="mt-8 flex gap-3">
+                <div className="mt-6 flex gap-2.5">
                   <button
                     onClick={() => setSelectedNotification(null)}
-                    className="flex-1 py-3 px-4 rounded-xl text-[#5C6669] dark:text-slate-300 border border-[#EAE6DC] dark:border-teal-900/40 hover:bg-[#F8F6F0] dark:hover:bg-teal-950/40 transition-colors cursor-pointer"
+                    className="flex-1 h-11 rounded-xl text-sm text-[#5C6669] dark:text-slate-300 border border-[#EAE6DC] dark:border-white/[0.1] hover:bg-[#F4F2EC] dark:hover:bg-white/[0.04] active:scale-[0.98] transition-all cursor-pointer"
                   >
                     បិទ
                   </button>
@@ -954,7 +961,7 @@ export default function App() {
                       setShowNotifications(false);
                       setSelectedNotification(null);
                     }}
-                    className="flex-1 py-3 px-4 rounded-xl text-white bg-[#163F48] hover:bg-[#12323A] transition-colors shadow-sm cursor-pointer"
+                    className="flex-1 h-11 rounded-xl text-sm font-medium text-white bg-[#163F48] hover:bg-[#12323A] active:scale-[0.98] transition-all shadow-sm cursor-pointer"
                   >
                     ទៅកាន់ទំព័រ
                   </button>
@@ -965,12 +972,18 @@ export default function App() {
         )}
       </AnimatePresence>
 
-      <div className="flex-1 flex flex-col min-w-0 pt-[calc(4.35rem+env(safe-area-inset-top))] pb-[calc(5rem+env(safe-area-inset-bottom))] md:pt-0 md:pb-0">
-        <main className="flex-1 w-full max-w-7xl mx-auto px-3.5 sm:px-6 lg:px-8 py-4 md:py-7">
-          <div className="h-full">
+      <div className="flex-1 flex flex-col min-w-0 pt-[calc(3.65rem+env(safe-area-inset-top))] pb-[calc(4.8rem+env(safe-area-inset-bottom))] md:pt-0 md:pb-0">
+        <main className="flex-1 w-full max-w-7xl mx-auto px-3.5 sm:px-6 lg:px-8 py-3.5 md:py-7">
+          <motion.div
+            key={activeTab}
+            initial={{ opacity: 0, y: 6 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={{ duration: 0.18, ease: [0.16, 1, 0.3, 1] }}
+            className="h-full"
+          >
             <Suspense fallback={
               <div className="py-24 flex flex-col items-center justify-center gap-3">
-                <div className="w-8 h-8 border-3 border-[#12323A] dark:border-[#E2BD42] border-t-transparent rounded-full animate-spin" />
+                <div className="w-7 h-7 border-[2.5px] border-[#163F48] dark:border-[#E2BD42] border-t-transparent rounded-full animate-spin" />
                 <span className="text-xs text-[#6B7477] dark:text-slate-400 font-battambang">កំពុងដំណើរការ...</span>
               </div>
             }>
@@ -1039,17 +1052,10 @@ export default function App() {
                 onUpdateCurrentUser={setCurrentUser}
                 userRole={userRole}
                 actualRole={actualRole}
-                onViewModeChange={(mode) => setUserRole(mode)}
                 onLogout={handleLogout}
-                initialSystemLogsOpen={openSystemLogsDirectly}
-                onClearInitialSystemLogsOpen={() => setOpenSystemLogsDirectly(false)}
                 onManageUsers={() => setActiveTab('admin_panel')}
                 onCertificates={() => setActiveTab('certificates')}
                 onReports={() => setActiveTab('reports')}
-                onHistory={() => {
-                  setActiveTab('history');
-                  window.scrollTo({ top: 0, behavior: 'smooth' });
-                }}
               />
             )}
             
@@ -1093,7 +1099,7 @@ export default function App() {
               )
             )}
             </Suspense>
-          </div>
+          </motion.div>
         </main>
 
         {/* Desktop Website Footer */}
@@ -1170,113 +1176,78 @@ export default function App() {
         </footer>
       </div>
 
-      {/* Mobile Sacred Deep Teal Bottom Navigation Bar (Matching Mockups 01-05) */}
-      <nav className="md:hidden fixed bottom-0 left-0 right-0 bg-[#12323A] dark:bg-[#0B171B] border-t border-[#1E4F5A]/50 dark:border-teal-900/40 z-40 pt-2 pb-[max(0.55rem,env(safe-area-inset-bottom))] pl-[env(safe-area-inset-left)] pr-[env(safe-area-inset-right)]">
-        <div className="flex items-center justify-around max-w-lg mx-auto px-1">
-          <button
-            onClick={() => handleMobileTabClick('home')}
-            aria-label={t('nav_home')}
-            className="flex flex-col items-center justify-center flex-1 min-h-[46px] py-0.5 px-1 transition-transform active:scale-95 relative cursor-pointer"
-          >
-            <div className="flex items-center justify-center w-10 h-7">
-              <Home className={`h-[21px] w-[21px] transition-colors ${
-                activeTab === 'home' || activeTab === 'history' || activeTab === 'calendar'
-                  ? 'text-[#E2BD42] stroke-[2.1]'
-                  : 'text-[#E2BD42]/55 stroke-[1.6]'
-              }`} />
-            </div>
-            <span className={`text-[11px] font-battambang mt-0.5 whitespace-nowrap leading-tight transition-colors ${
-              activeTab === 'home' || activeTab === 'history' || activeTab === 'calendar'
-                ? 'text-white font-semibold'
-                : 'text-teal-100/65 font-normal'
-            }`}>
-              {t('nav_home')}
-            </span>
-          </button>
-          
-          <button
-            onClick={() => handleMobileTabClick('records')}
-            aria-label={t('nav_finance')}
-            className="flex flex-col items-center justify-center flex-1 min-h-[46px] py-0.5 px-0.5 transition-transform active:scale-95 relative cursor-pointer"
-          >
-            <div className="flex items-center justify-center w-10 h-7">
-              <CircleDollarSign className={`h-[21px] w-[21px] transition-colors ${
-                activeTab === 'records'
-                  ? 'text-[#E2BD42] stroke-[2.1]'
-                  : 'text-[#E2BD42]/55 stroke-[1.6]'
-              }`} />
-            </div>
-            <span className={`text-[11px] font-battambang mt-0.5 whitespace-nowrap leading-tight transition-colors ${
-              activeTab === 'records'
-                ? 'text-white font-semibold'
-                : 'text-teal-100/65 font-normal'
-            }`}>
-              {t('nav_finance')}
-            </span>
-          </button>
-
-          <button
-            onClick={() => handleMobileTabClick('categories')}
-            aria-label={t('nav_list')}
-            className="flex flex-col items-center justify-center flex-1 min-h-[46px] py-0.5 px-0.5 transition-transform active:scale-95 relative cursor-pointer"
-          >
-            <div className="flex items-center justify-center w-10 h-7">
-              <List className={`h-[21px] w-[21px] transition-colors ${
-                activeTab === 'categories'
-                  ? 'text-[#E2BD42] stroke-[2.1]'
-                  : 'text-[#E2BD42]/55 stroke-[1.6]'
-              }`} />
-            </div>
-            <span className={`text-[11px] font-battambang mt-0.5 whitespace-nowrap leading-tight transition-colors ${
-              activeTab === 'categories'
-                ? 'text-white font-semibold'
-                : 'text-teal-100/65 font-normal'
-            }`}>
-              {t('nav_list')}
-            </span>
-          </button>
-
-          <button
-            onClick={() => handleMobileTabClick('donations')}
-            aria-label={language === 'en' ? 'Donations' : 'បរិច្ចាគ'}
-            className="flex flex-col items-center justify-center flex-1 min-h-[46px] py-0.5 px-0.5 transition-transform active:scale-95 relative cursor-pointer"
-          >
-            <div className="flex items-center justify-center w-10 h-7">
-              <Heart className={`h-[21px] w-[21px] transition-colors ${
-                activeTab === 'donations'
-                  ? 'text-[#E2BD42] stroke-[2.1]'
-                  : 'text-[#E2BD42]/55 stroke-[1.6]'
-              }`} />
-            </div>
-            <span className={`text-[11px] font-battambang mt-0.5 whitespace-nowrap leading-tight transition-colors ${
-              activeTab === 'donations'
-                ? 'text-white font-semibold'
-                : 'text-teal-100/65 font-normal'
-            }`}>
-              {language === 'en' ? 'Donate' : 'បរិច្ចាគ'}
-            </span>
-          </button>
-          
-          <button
-            onClick={() => handleMobileTabClick('account')}
-            aria-label={t('nav_account')}
-            className="flex flex-col items-center justify-center flex-1 min-h-[46px] py-0.5 px-0.5 transition-transform active:scale-95 relative cursor-pointer"
-          >
-            <div className="flex items-center justify-center w-10 h-7">
-              <User className={`h-[21px] w-[21px] transition-colors ${
-                ['account', 'users', 'certificates', 'reports', 'admin_panel'].includes(activeTab)
-                  ? 'text-[#E2BD42] stroke-[2.1]'
-                  : 'text-[#E2BD42]/55 stroke-[1.6]'
-              }`} />
-            </div>
-            <span className={`text-[11px] font-battambang mt-0.5 whitespace-nowrap leading-tight transition-colors ${
-              ['account', 'users', 'certificates', 'reports', 'admin_panel'].includes(activeTab)
-                ? 'text-white font-semibold'
-                : 'text-teal-100/65 font-normal'
-            }`}>
-              {t('nav_account')}
-            </span>
-          </button>
+      {/* Mobile Native Frosted Bottom Tab Bar with Gliding Active Indicator */}
+      <nav className="md:hidden fixed bottom-0 left-0 right-0 bg-[#102B32]/95 dark:bg-[#0B171B]/95 backdrop-blur-xl border-t border-white/[0.08] shadow-[0_-4px_20px_rgba(0,0,0,0.14)] z-40 pb-[max(0.45rem,env(safe-area-inset-bottom))] pl-[env(safe-area-inset-left)] pr-[env(safe-area-inset-right)]">
+        <div className="grid grid-cols-5 items-center max-w-lg mx-auto px-1">
+          {[
+            {
+              id: 'home' as const,
+              label: t('nav_home'),
+              ariaLabel: t('nav_home'),
+              icon: Home,
+              active: activeTab === 'home' || activeTab === 'history' || activeTab === 'calendar',
+            },
+            {
+              id: 'records' as const,
+              label: t('nav_finance'),
+              ariaLabel: t('nav_finance'),
+              icon: CircleDollarSign,
+              active: activeTab === 'records',
+            },
+            {
+              id: 'categories' as const,
+              label: t('nav_list'),
+              ariaLabel: t('nav_list'),
+              icon: List,
+              active: activeTab === 'categories',
+            },
+            {
+              id: 'donations' as const,
+              label: language === 'en' ? 'Donate' : 'បរិច្ចាគ',
+              ariaLabel: language === 'en' ? 'Donations' : 'បរិច្ចាគ',
+              icon: Heart,
+              active: activeTab === 'donations',
+            },
+            {
+              id: 'account' as const,
+              label: t('nav_account'),
+              ariaLabel: t('nav_account'),
+              icon: User,
+              active: ['account', 'users', 'certificates', 'reports', 'admin_panel'].includes(activeTab),
+            },
+          ].map((tabItem) => {
+            const Icon = tabItem.icon;
+            return (
+              <button
+                key={tabItem.id}
+                onClick={() => handleMobileTabClick(tabItem.id)}
+                aria-label={tabItem.ariaLabel}
+                className="flex flex-col items-center justify-center min-h-[54px] pt-2 pb-1 px-0.5 transition-transform active:scale-90 relative cursor-pointer"
+              >
+                {tabItem.active && (
+                  <motion.span
+                    layoutId="mobile-tab-indicator"
+                    transition={{ type: 'spring', stiffness: 420, damping: 32 }}
+                    className="absolute top-0 w-7 h-[2.5px] rounded-b-full bg-[#E2BD42]"
+                  />
+                )}
+                <Icon
+                  className={`h-[21px] w-[21px] transition-all duration-150 ${
+                    tabItem.active
+                      ? 'text-[#E2BD42] stroke-[2.2] -translate-y-[1px]'
+                      : 'text-teal-100/55 stroke-[1.6]'
+                  }`}
+                />
+                <span
+                  className={`text-[10.5px] font-battambang mt-1 whitespace-nowrap leading-tight transition-colors ${
+                    tabItem.active ? 'text-white font-semibold' : 'text-teal-100/60 font-normal'
+                  }`}
+                >
+                  {tabItem.label}
+                </span>
+              </button>
+            );
+          })}
         </div>
       </nav>
       

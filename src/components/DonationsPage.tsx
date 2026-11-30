@@ -18,7 +18,7 @@ import {
   AlertTriangle,
   CheckCircle2,
   ExternalLink,
-  Filter,
+  ArrowUpDown,
 } from 'lucide-react';
 import { api } from '../lib/apiClient';
 import { useLanguage } from '../contexts/LanguageContext';
@@ -63,7 +63,7 @@ interface HundredKDonor {
 }
 
 interface ContributionTypeOption {
-  key: string; // 'all' | 'seil_all' | `cat:${source_id}` | `seil:${source_id}`
+  key: string;
   label: string;
   sourceType: 'all' | 'seil_all' | 'category' | 'seil';
   donorCount: number;
@@ -76,7 +76,7 @@ const toKhmerNum = (num: number | string): string => {
   return num
     .toString()
     .split('')
-    .map(digit => (khmerNumbers[parseInt(digit, 10)] !== undefined ? khmerNumbers[parseInt(digit, 10)] : digit))
+    .map((digit) => (khmerNumbers[parseInt(digit, 10)] !== undefined ? khmerNumbers[parseInt(digit, 10)] : digit))
     .join('');
 };
 
@@ -107,7 +107,6 @@ export default function DonationsPage({
   const [totalRecordsCount, setTotalRecordsCount] = useState(0);
   const [highTierDonors, setHighTierDonors] = useState<HundredKDonor[]>([]);
 
-  // Global search & view filters
   const [searchTerm, setSearchTerm] = useState('');
   const [activeView, setActiveView] = useState<'by_type' | 'top_benefactors' | 'high_tier'>('by_type');
   const [selectedTypeKey, setSelectedTypeKey] = useState<string>('all');
@@ -117,7 +116,6 @@ export default function DonationsPage({
   const [copiedKey, setCopiedKey] = useState<string | null>(null);
   const searchInputRef = useRef<HTMLInputElement>(null);
 
-  // Admin Edit / Delete states
   const [editingRecord, setEditingRecord] = useState<{
     id: string;
     donor_name: string;
@@ -176,12 +174,21 @@ export default function DonationsPage({
     return () => window.removeEventListener('wsd-data-refreshed', onRefreshed);
   }, []);
 
-  // Reset pagination when filters change
   useEffect(() => {
     setDisplayLimit(25);
   }, [searchTerm, activeView, selectedTypeKey, sortBy]);
 
-  // Extract all real contribution types dynamically from donor records
+  useEffect(() => {
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') {
+        if (editingRecord && !isSaving) setEditingRecord(null);
+        if (deletingRecord && !isDeleting) setDeletingRecord(null);
+      }
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, [editingRecord, deletingRecord, isSaving, isDeleting]);
+
   const contributionTypes = useMemo<ContributionTypeOption[]>(() => {
     const categoryMap = new Map<string, { label: string; donors: Set<string>; records: number; total: number }>();
     const seilDonors = new Set<string>();
@@ -218,7 +225,7 @@ export default function DonationsPage({
     const list: ContributionTypeOption[] = [
       {
         key: 'all',
-        label: isKm ? 'ទាំងអស់' : 'All Types',
+        label: isKm ? 'ប្រភេទទាំងអស់' : 'All Categories',
         sourceType: 'all',
         donorCount: allDonors.length,
         recordCount: totalRecordsCount,
@@ -256,13 +263,11 @@ export default function DonationsPage({
     [contributionTypes, selectedTypeKey]
   );
 
-  // Build filtered donor list (scoped to contribution type when in by_type mode, and filtered globally by searchTerm)
   const displayedDonors = useMemo<DonorGroup[]>(() => {
     const q = searchTerm.trim().toLowerCase();
 
     const scoped = allDonors
       .map((donor) => {
-        // Filter records by selected contribution type when on 'by_type' tab
         let matchedRecords = donor.records;
         if (activeView === 'by_type' && selectedTypeKey !== 'all') {
           if (selectedTypeKey === 'seil_all') {
@@ -277,7 +282,6 @@ export default function DonationsPage({
 
         if (matchedRecords.length === 0) return null;
 
-        // Global search matches donor name, locations, record names, notes, OR source_name
         if (q) {
           const donorMatch =
             donor.name.toLowerCase().includes(q) ||
@@ -292,9 +296,7 @@ export default function DonationsPage({
         }
 
         const scopedTotal = matchedRecords.reduce((sum, r) => sum + (Number(r.amount) || 0), 0);
-        const scopedLocations = Array.from(
-          new Set(matchedRecords.map((r) => r.note).filter(Boolean))
-        );
+        const scopedLocations = Array.from(new Set(matchedRecords.map((r) => r.note).filter(Boolean)));
 
         return {
           name: donor.name,
@@ -306,10 +308,8 @@ export default function DonationsPage({
       })
       .filter((d): d is DonorGroup => d !== null);
 
-    // Sort
-    const effectiveSort = activeView === 'top_benefactors' ? sortBy : sortBy;
     scoped.sort((a, b) => {
-      if (effectiveSort === 'count') {
+      if (sortBy === 'count') {
         if (b.contributions_count !== a.contributions_count) {
           return b.contributions_count - a.contributions_count;
         }
@@ -334,9 +334,14 @@ export default function DonationsPage({
     );
   }, [highTierDonors, searchTerm]);
 
-  const displayedRecordsTotal = useMemo(
-    () => displayedDonors.reduce((sum, d) => sum + d.contributions_count, 0),
+  const displayedTotalAmount = useMemo(
+    () => displayedDonors.reduce((sum, d) => sum + d.total_amount, 0),
     [displayedDonors]
+  );
+
+  const highTierTotalAmount = useMemo(
+    () => filteredHighTier.reduce((sum, d) => sum + (Number(d.amount) || 0), 0),
+    [filteredHighTier]
   );
 
   const toggleDonorExpand = (name: string) => {
@@ -364,16 +369,18 @@ export default function DonationsPage({
     setTimeout(() => setCopiedKey(null), 2000);
   };
 
-  // Admin Edit / Delete handlers
-  const handleOpenEdit = (rec: {
-    id: string;
-    name?: string;
-    amount: number;
-    date?: string;
-    note?: string;
-    source_name: string;
-    source_type: 'category' | 'seil';
-  }, donorName: string) => {
+  const handleOpenEdit = (
+    rec: {
+      id: string;
+      name?: string;
+      amount: number;
+      date?: string;
+      note?: string;
+      source_name: string;
+      source_type: 'category' | 'seil';
+    },
+    donorName: string
+  ) => {
     const effectiveName = rec.name || donorName;
     setEditingRecord({
       id: rec.id,
@@ -444,13 +451,16 @@ export default function DonationsPage({
     }
   };
 
-  const handleOpenDelete = (rec: {
-    id: string;
-    name?: string;
-    amount: number;
-    source_name: string;
-    source_type: 'category' | 'seil';
-  }, donorName: string) => {
+  const handleOpenDelete = (
+    rec: {
+      id: string;
+      name?: string;
+      amount: number;
+      source_name: string;
+      source_type: 'category' | 'seil';
+    },
+    donorName: string
+  ) => {
     setDeletingRecord({
       id: rec.id,
       name: rec.name || donorName,
@@ -489,525 +499,594 @@ export default function DonationsPage({
     return <LoadingScreen />;
   }
 
+  const showCategorySidebar = activeView === 'by_type' && contributionTypes.length > 1;
+
   return (
-    <div className="flex flex-col pb-8 md:pb-4 font-battambang transition-colors duration-200">
-      <div className="w-full pt-1 space-y-5 sm:space-y-6">
+    <div className="w-full max-w-6xl mx-auto flex flex-col pb-10 md:pb-6 font-battambang transition-colors duration-200">
+      <div className="w-full pt-1 space-y-5">
         {error && (
-          <div className="bg-rose-50 dark:bg-rose-500/10 text-rose-700 dark:text-rose-400 p-3.5 rounded-2xl text-sm border border-rose-200 dark:border-rose-500/20">
+          <div className="bg-red-50 dark:bg-red-950/30 text-[#982B2B] dark:text-red-300 px-4 py-3 rounded-2xl text-sm border border-red-200 dark:border-red-900/50">
             {error}
           </div>
         )}
 
-        {/* Section 1: Sacred Deep Teal Hero Card (Matching Mockup 04 — ចូលរួមបុណ្យ) */}
-        <section className="bg-[#163F48] dark:bg-[#0F2A31] rounded-[24px] p-6 sm:p-8 text-white border border-[#1E4F5A]/60 dark:border-teal-900/50 shadow-[0_6px_22px_rgba(18,50,58,0.12)]">
-          <div className="space-y-2.5">
-            <h2 className="font-title text-[26px] sm:text-4xl text-white leading-snug">
-              {isKm ? 'រួមចំណែកក្នុងកិច្ចការបុណ្យ' : 'Monastery Benefactors & Donations'}
-            </h2>
-            <p className="text-sm sm:text-[15px] text-teal-50/85 leading-relaxed">
-              {isKm
-                ? 'សូមអនុមោទនាចំពោះសទ្ធាជ្រះថ្លារបស់សប្បុរសជនទាំងអស់ តាមប្រភេទនៃការចូលរួមបរិច្ចាគនីមួយៗ'
-                : 'Honoring all benefactors across every ceremony, Seil offering, and construction project.'}
-            </p>
-            <p className="text-xs sm:text-sm font-semibold text-[#E2BD42] tracking-wide pt-0.5">
-              {isKm ? 'សប្បុរសធម៌ • សាមគ្គី • ការអភិវឌ្ឍ' : 'Generosity • Solidarity • Development'}
-            </p>
-          </div>
+        {/* 1. Compact Sanctuary Banner & Key Figures */}
+        <section className="bg-gradient-to-br from-[#184650] via-[#143942] to-[#0F2C34] dark:from-[#12323A] dark:via-[#0F2A31] dark:to-[#0A1D22] rounded-[20px] p-5 sm:p-7 text-white border border-white/[0.08] shadow-[0_8px_24px_rgba(14,44,52,0.16)]">
+          <div className="flex flex-col lg:flex-row lg:items-end lg:justify-between gap-5">
+            <div className="space-y-1.5 max-w-2xl">
+              <p className="text-xs font-medium text-[#E2BD42] tracking-wide">
+                {isKm ? 'បញ្ជីកិត្តិយសសប្បុរសជន · វត្តស្នាយដួច' : 'Benefactor Honor Roll · Wat Snay Duoc'}
+              </p>
+              <h2 className="font-title text-xl sm:text-2xl text-white leading-snug text-balance">
+                {isKm ? 'សប្បុរសជន និងការចូលរួមបរិច្ចាគ' : 'Monastery Benefactors & Donations'}
+              </h2>
+              <p className="text-[13.5px] sm:text-sm text-teal-50/80 leading-relaxed">
+                {isKm
+                  ? 'សូមអនុមោទនាចំពោះសទ្ធាជ្រះថ្លារបស់សប្បុរសជនទាំងអស់ ដែលបានរួមចំណែកក្នុងកិច្ចការបុណ្យ និងការកសាងវត្ត'
+                  : 'Honoring benefactors across ceremonies, Seil offerings, and monastery development projects.'}
+              </p>
+            </div>
 
-          {/* Transparent 3-column summary row */}
-          <div className="mt-5 pt-4 border-t border-white/15 grid grid-cols-3 divide-x divide-white/15 text-center">
-            <div className="px-2">
-              <div className="font-rajdhani font-bold text-xl sm:text-2xl text-white tabular-nums leading-tight">
-                {formatNum(allDonors.length)}
+            <div className="grid grid-cols-3 divide-x divide-white/15 pt-4 lg:pt-0 border-t lg:border-t-0 border-white/15 lg:min-w-[340px] text-center">
+              <div className="px-3">
+                <div className="font-rajdhani font-bold text-xl sm:text-2xl text-white tabular-nums leading-tight">
+                  {formatNum(allDonors.length)}
+                </div>
+                <div className="text-[11px] sm:text-xs text-teal-100/75 mt-0.5 whitespace-nowrap">
+                  {isKm ? 'សប្បុរសជន' : 'Donors'}
+                </div>
               </div>
-              <div className="text-[11px] sm:text-xs text-teal-100/75 mt-0.5">
-                {isKm ? 'សប្បុរសជន' : 'Donors'}
+              <div className="px-3">
+                <div className="font-rajdhani font-bold text-xl sm:text-2xl text-[#E2BD42] tabular-nums leading-tight">
+                  {formatNum(Math.max(0, contributionTypes.length - 1))}
+                </div>
+                <div className="text-[11px] sm:text-xs text-teal-100/75 mt-0.5 whitespace-nowrap">
+                  {isKm ? 'ប្រភេទបរិច្ចាគ' : 'Categories'}
+                </div>
               </div>
-            </div>
-            <div className="px-2">
-              <div className="font-rajdhani font-bold text-xl sm:text-2xl text-[#E2BD42] tabular-nums leading-tight">
-                {formatNum(Math.max(0, contributionTypes.length - 1))}
-              </div>
-              <div className="text-[11px] sm:text-xs text-teal-100/75 mt-0.5">
-                {isKm ? 'ប្រភេទបរិច្ចាគ' : 'Categories'}
-              </div>
-            </div>
-            <div className="px-2">
-              <div className="font-rajdhani font-bold text-xl sm:text-2xl text-white tabular-nums leading-tight">
-                {formatNum(totalRecordsCount)}
-              </div>
-              <div className="text-[11px] sm:text-xs text-teal-100/75 mt-0.5">
-                {isKm ? 'កំណត់ត្រាសរុប' : 'Records'}
+              <div className="px-3">
+                <div className="font-rajdhani font-bold text-xl sm:text-2xl text-white tabular-nums leading-tight">
+                  {formatNum(totalRecordsCount)}
+                </div>
+                <div className="text-[11px] sm:text-xs text-teal-100/75 mt-0.5 whitespace-nowrap">
+                  {isKm ? 'កំណត់ត្រាសរុប' : 'Records'}
+                </div>
               </div>
             </div>
           </div>
         </section>
 
-        {/* Section 2: Global Search Input (ស្វែងរកសប្បុរសជនទូទាំងប្រព័ន្ធ) */}
-        <section aria-label={isKm ? 'ស្វែងរកសប្បុរសជនទូទាំងប្រព័ន្ធ' : 'Global Donor Search'} className="space-y-2.5">
-          <div className="flex items-center justify-between px-1">
-            <h3 className="font-title text-lg sm:text-xl text-[#12323A] dark:text-white">
-              {isKm ? 'ស្វែងរកសប្បុរសជន (Global)' : 'Global Donor Search'}
-            </h3>
-            <span className="text-xs text-[#6B7477] dark:text-slate-400">
-              {activeView === 'high_tier'
-                ? isKm
-                  ? `បង្ហាញ ${toKhmerNum(filteredHighTier.length)} នាក់`
-                  : `${filteredHighTier.length} donors`
-                : isKm
-                  ? `រកឃើញ ${toKhmerNum(displayedDonors.length)} នាក់ · ${toKhmerNum(displayedRecordsTotal)} កំណត់ត្រា`
-                  : `${displayedDonors.length} donors · ${displayedRecordsTotal} records`}
-            </span>
+        {/* 2. Unified Directory Container */}
+        <section className="app-card rounded-[20px] overflow-hidden">
+          {/* Primary Navigation Tabs */}
+          <div className="border-b border-[#EAE6DC] dark:border-teal-900/40 px-4 sm:px-6 flex items-center gap-5 sm:gap-7 overflow-x-auto no-scrollbar">
+            <button
+              type="button"
+              onClick={() => {
+                setActiveView('by_type');
+                setSortBy('amount');
+              }}
+              className={`min-h-[48px] flex items-center gap-2 text-sm font-semibold border-b-2 transition-colors cursor-pointer whitespace-nowrap shrink-0 ${
+                activeView === 'by_type'
+                  ? 'border-[#163F48] text-[#12323A] dark:border-[#E2BD42] dark:text-[#E2BD42]'
+                  : 'border-transparent text-[#6B7477] dark:text-slate-400 hover:text-[#12323A] dark:hover:text-slate-200'
+              }`}
+            >
+              <Layers className="w-4 h-4 shrink-0" />
+              <span>{isKm ? 'បញ្ជីសប្បុរសជន' : 'Benefactors'}</span>
+            </button>
+
+            <button
+              type="button"
+              onClick={() => {
+                setActiveView('top_benefactors');
+                setSortBy('count');
+              }}
+              className={`min-h-[48px] flex items-center gap-2 text-sm font-semibold border-b-2 transition-colors cursor-pointer whitespace-nowrap shrink-0 ${
+                activeView === 'top_benefactors'
+                  ? 'border-[#163F48] text-[#12323A] dark:border-[#E2BD42] dark:text-[#E2BD42]'
+                  : 'border-transparent text-[#6B7477] dark:text-slate-400 hover:text-[#12323A] dark:hover:text-slate-200'
+              }`}
+            >
+              <Award className="w-4 h-4 shrink-0" />
+              <span>{t('dashboard_top_benefactors')}</span>
+            </button>
+
+            <button
+              type="button"
+              onClick={() => setActiveView('high_tier')}
+              className={`min-h-[48px] flex items-center gap-2 text-sm font-semibold border-b-2 transition-colors cursor-pointer whitespace-nowrap shrink-0 ${
+                activeView === 'high_tier'
+                  ? 'border-[#163F48] text-[#12323A] dark:border-[#E2BD42] dark:text-[#E2BD42]'
+                  : 'border-transparent text-[#6B7477] dark:text-slate-400 hover:text-[#12323A] dark:hover:text-slate-200'
+              }`}
+            >
+              <Heart className="w-4 h-4 shrink-0" />
+              <span>{t('dashboard_high_donors')}</span>
+              <span className="text-xs font-rajdhani font-semibold opacity-70 tabular-nums">
+                ({isKm ? toKhmerNum(highTierDonors.length) : highTierDonors.length})
+              </span>
+            </button>
           </div>
 
-          <div className="relative flex items-center">
-            <Search className="w-5 h-5 text-[#6B7477] dark:text-slate-400 absolute left-4 pointer-events-none" />
-            <input
-              ref={searchInputRef}
-              type="text"
-              value={searchTerm}
-              onChange={(e) => setSearchTerm(e.target.value)}
-              placeholder={
-                isKm
-                  ? 'ស្វែងរកឈ្មោះសប្បុរសជន ទីកន្លែង ឬឈ្មោះកម្មវិធីបុណ្យ...'
-                  : 'Search donor name, location, or project...'
-              }
-              className="w-full pl-11 pr-11 py-3.5 text-sm sm:text-base bg-white dark:bg-[#10252C] border border-[#EAE6DC] dark:border-teal-900/50 rounded-[20px] shadow-[0_2px_10px_rgba(18,50,58,0.03)] text-[#12323A] dark:text-white placeholder-[#8A9497] dark:placeholder-slate-500 focus:outline-none focus:border-[#12323A] dark:focus:border-[#E2BD42] transition-colors font-battambang"
-            />
-            {searchTerm && (
-              <button
-                type="button"
-                onClick={() => setSearchTerm('')}
-                aria-label={isKm ? 'សម្អាត' : 'Clear'}
-                className="absolute right-3.5 p-1.5 text-[#7D878A] hover:text-[#12323A] dark:hover:text-white cursor-pointer"
-              >
-                <X className="w-4 h-4" />
-              </button>
-            )}
-          </div>
-        </section>
-
-        {/* Section 3: Unified Donor Directory Card (By Type, Top Benefactors, High-Tier) */}
-        <section className="bg-white dark:bg-[#10252C] rounded-[24px] border border-[#EAE6DC] dark:border-teal-900/40 shadow-[0_2px_10px_rgba(18,50,58,0.03)] overflow-hidden">
-          {/* Primary View Tabs */}
-          <div className="flex flex-col sm:flex-row sm:items-center justify-between border-b border-[#F0ECE2] dark:border-teal-900/40 px-4 pt-3 pb-2 sm:pb-0 gap-2">
-            <div className="flex items-center gap-3 sm:gap-5 overflow-x-auto no-scrollbar">
-              <button
-                type="button"
-                onClick={() => setActiveView('by_type')}
-                className={`flex items-center gap-1.5 py-2.5 px-1 text-sm font-semibold border-b-2 transition-colors cursor-pointer whitespace-nowrap shrink-0 ${
-                  activeView === 'by_type'
-                    ? 'border-[#12323A] text-[#12323A] dark:border-[#E2BD42] dark:text-[#E2BD42]'
-                    : 'border-transparent text-[#6B7477] dark:text-slate-400 hover:text-[#12323A] dark:hover:text-slate-200'
-                }`}
-              >
-                <Layers className="w-4 h-4 shrink-0" />
-                <span>{isKm ? 'តាមប្រភេទបរិច្ចាគ' : 'By Type'}</span>
-              </button>
-
-              <button
-                type="button"
-                onClick={() => {
-                  setActiveView('top_benefactors');
-                  setSortBy('count');
-                }}
-                className={`flex items-center gap-1.5 py-2.5 px-1 text-sm font-semibold border-b-2 transition-colors cursor-pointer whitespace-nowrap shrink-0 ${
-                  activeView === 'top_benefactors'
-                    ? 'border-[#12323A] text-[#12323A] dark:border-[#E2BD42] dark:text-[#E2BD42]'
-                    : 'border-transparent text-[#6B7477] dark:text-slate-400 hover:text-[#12323A] dark:hover:text-slate-200'
-                }`}
-              >
-                <Award className="w-4 h-4 shrink-0 text-[#C59A1B] dark:text-[#E2BD42]" />
-                <span>{t('dashboard_top_benefactors')}</span>
-                <span className="text-xs font-rajdhani font-semibold opacity-75">
-                  ({isKm ? toKhmerNum(allDonors.length) : allDonors.length})
-                </span>
-              </button>
-
-              <button
-                type="button"
-                onClick={() => setActiveView('high_tier')}
-                className={`flex items-center gap-1.5 py-2.5 px-1 text-sm font-semibold border-b-2 transition-colors cursor-pointer whitespace-nowrap shrink-0 ${
-                  activeView === 'high_tier'
-                    ? 'border-[#12323A] text-[#12323A] dark:border-[#E2BD42] dark:text-[#E2BD42]'
-                    : 'border-transparent text-[#6B7477] dark:text-slate-400 hover:text-[#12323A] dark:hover:text-slate-200'
-                }`}
-              >
-                <Heart className="w-4 h-4 shrink-0 text-[#C59A1B] dark:text-[#E2BD42]" />
-                <span>{t('dashboard_high_donors')}</span>
-                <span className="text-xs font-rajdhani font-semibold opacity-75">
-                  ({isKm ? toKhmerNum(highTierDonors.length) : highTierDonors.length})
-                </span>
-              </button>
-            </div>
-
-            {/* Sort controls for By Type & Top Benefactors */}
-            {activeView !== 'high_tier' && (
-              <div className="flex items-center gap-1.5 self-end sm:self-auto pb-1.5 sm:pb-0 text-xs shrink-0">
-                <button
-                  type="button"
-                  onClick={() => setSortBy('amount')}
-                  className={`px-2.5 py-1 rounded-lg border text-xs cursor-pointer transition-colors whitespace-nowrap ${
-                    sortBy === 'amount'
-                      ? 'border-[#12323A] text-[#12323A] dark:border-[#E2BD42] dark:text-[#E2BD42] font-semibold'
-                      : 'border-transparent text-[#6B7477] dark:text-slate-400 hover:text-[#12323A] dark:hover:text-white'
-                  }`}
-                >
-                  {t('dashboard_sort_amount')}
-                </button>
-                <button
-                  type="button"
-                  onClick={() => setSortBy('count')}
-                  className={`px-2.5 py-1 rounded-lg border text-xs cursor-pointer transition-colors whitespace-nowrap ${
-                    sortBy === 'count'
-                      ? 'border-[#12323A] text-[#12323A] dark:border-[#E2BD42] dark:text-[#E2BD42] font-semibold'
-                      : 'border-transparent text-[#6B7477] dark:text-slate-400 hover:text-[#12323A] dark:hover:text-white'
-                  }`}
-                >
-                  {t('dashboard_sort_count')}
-                </button>
-              </div>
-            )}
-          </div>
-
-          {/* Contribution Type Filter Strip (visible when activeView === 'by_type') */}
-          {activeView === 'by_type' && contributionTypes.length > 1 && (
-            <div className="px-4 py-3 border-b border-[#F0ECE2] dark:border-teal-900/40 space-y-2.5">
-              {/* Quick dropdown for selecting any exact contribution category */}
-              <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
-                <div className="flex items-center gap-2 text-xs font-semibold text-[#12323A] dark:text-slate-200">
-                  <Filter className="w-3.5 h-3.5 text-[#12323A] dark:text-[#E2BD42] shrink-0" />
-                  <span>{isKm ? 'ជ្រើសរើសប្រភេទនៃការចូលរួមបរិច្ចាគ៖' : 'Filter by contribution type:'}</span>
-                </div>
-                <select
-                  aria-label={isKm ? 'ប្រភេទនៃការចូលរួមបរិច្ចាគ' : 'Contribution type'}
-                  value={selectedTypeKey}
-                  onChange={(e) => setSelectedTypeKey(e.target.value)}
-                  className="w-full sm:w-auto sm:min-w-[240px] max-w-full px-3 py-1.5 text-xs sm:text-sm bg-white dark:bg-[#0B171B] border border-[#EAE6DC] dark:border-teal-900/50 rounded-xl text-[#12323A] dark:text-white focus:outline-none focus:border-[#12323A] dark:focus:border-[#E2BD42] cursor-pointer font-battambang"
-                >
-                  {contributionTypes.map((opt) => (
-                    <option key={opt.key} value={opt.key}>
-                      {opt.label} ({isKm ? toKhmerNum(opt.donorCount) : opt.donorCount} {isKm ? 'នាក់' : 'donors'})
-                    </option>
-                  ))}
-                </select>
-              </div>
-
-              {/* Clean horizontal scroll of type tabs (hairline borders, NO tinted fill boxes) */}
-              <div className="flex items-center gap-2 overflow-x-auto no-scrollbar pb-0.5">
-                {contributionTypes.map((opt) => {
-                  const isSelected = selectedTypeKey === opt.key;
-                  return (
-                    <button
-                      key={opt.key}
-                      type="button"
-                      onClick={() => setSelectedTypeKey(opt.key)}
-                      className={`px-3 py-1.5 rounded-xl border text-xs sm:text-[13px] whitespace-nowrap shrink-0 transition-colors cursor-pointer ${
-                        isSelected
-                          ? 'border-[#12323A] text-[#12323A] dark:border-[#E2BD42] dark:text-[#E2BD42] font-semibold'
-                          : 'border-[#EAE6DC] dark:border-teal-900/40 text-[#5C6669] dark:text-slate-400 hover:border-[#12323A]/40 hover:text-[#12323A] dark:hover:text-slate-200'
-                      }`}
-                    >
-                      <span>{opt.label}</span>
-                      <span className="ml-1.5 font-rajdhani font-semibold opacity-75 tabular-nums">
-                        {isKm ? toKhmerNum(opt.donorCount) : opt.donorCount}
-                      </span>
-                    </button>
-                  );
-                })}
-              </div>
-
-              {/* Selected category inline total summary */}
-              {selectedTypeMeta && selectedTypeMeta.key !== 'all' && (
-                <div className="flex flex-wrap items-center justify-between gap-2 pt-1 text-xs text-[#5C6669] dark:text-slate-300">
-                  <span className="font-medium text-[#12323A] dark:text-white">
-                    {selectedTypeMeta.label}
-                  </span>
-                  <div className="flex items-center gap-3">
-                    <span>
-                      {isKm ? 'សប្បុរសជន៖ ' : 'Donors: '}
-                      <strong className="font-rajdhani tabular-nums text-[#12323A] dark:text-white">
-                        {formatNum(selectedTypeMeta.donorCount)}
-                      </strong>
-                    </span>
-                    <span aria-hidden="true">·</span>
-                    <span>
-                      {isKm ? 'បច្ច័យសរុប៖ ' : 'Total: '}
-                      <strong className="font-rajdhani tabular-nums text-emerald-700 dark:text-emerald-400">
-                        ៛ {formatNum(selectedTypeMeta.totalAmount)}
-                      </strong>
-                    </span>
-                  </div>
-                </div>
-              )}
-            </div>
-          )}
-
-          {/* LIST VIEW 1 & 2: By Type & Top Benefactors */}
-          {activeView !== 'high_tier' && (
-            <div>
-              {displayedDonors.length === 0 ? (
-                <div className="py-14 px-4 text-center">
-                  <User className="w-8 h-8 text-[#B8C0C2] dark:text-slate-600 mx-auto mb-2" />
-                  <p className="text-sm sm:text-base text-[#6B7477] dark:text-slate-400">
-                    {searchTerm
-                      ? isKm
-                        ? `រកមិនឃើញសប្បុរសជនឈ្មោះ «${searchTerm}» ឡើយ`
-                        : `No donors found matching "${searchTerm}".`
-                      : t('common_no_data')}
-                  </p>
-                  {(searchTerm || selectedTypeKey !== 'all') && (
-                    <button
-                      type="button"
-                      onClick={() => {
-                        setSearchTerm('');
-                        setSelectedTypeKey('all');
-                      }}
-                      className="mt-3 text-xs sm:text-sm font-semibold text-[#12323A] dark:text-[#E2BD42] hover:underline cursor-pointer"
-                    >
-                      {isKm ? 'បង្ហាញសប្បុរសជនទាំងអស់' : 'Show all donors'}
-                    </button>
-                  )}
-                </div>
-              ) : (
-                <div className="divide-y divide-[#F0ECE2] dark:divide-teal-900/40">
-                  {displayedDonors.slice(0, displayLimit).map((donor, index) => {
-                    const isExpanded = !!expandedDonors[donor.name];
-                    const isCopied = copiedKey === donor.name;
-                    const uniqueSources = Array.from(new Set(donor.records.map((r) => r.source_name)));
-                    const rankColor =
-                      index === 0
-                        ? 'text-[#C59A1B] dark:text-[#E2BD42] font-bold text-[15px]'
-                        : index === 1
-                          ? 'text-[#A8841E] dark:text-[#E2BD42]/90 font-bold text-sm'
-                          : index === 2
-                            ? 'text-[#8C6E1D] dark:text-[#E2BD42]/75 font-semibold text-sm'
-                            : 'text-[#8A9497] dark:text-slate-500 font-medium text-sm';
-
-                    return (
-                      <div key={donor.name}>
-                        <div
-                          onClick={() => toggleDonorExpand(donor.name)}
-                          className="flex items-start sm:items-center justify-between gap-3 px-4 py-3.5 hover:bg-[#FAF8F3] dark:hover:bg-teal-950/30 transition-colors cursor-pointer select-none"
-                        >
-                          <div className="flex items-start sm:items-center gap-3 min-w-0 flex-1">
-                            <span className={`w-6 shrink-0 text-center font-rajdhani tabular-nums pt-0.5 sm:pt-0 ${rankColor}`}>
-                              {isKm ? toKhmerNum(index + 1) : index + 1}
-                            </span>
-
-                            <div className="min-w-0 flex-1">
-                              <div className="flex items-center gap-2 flex-wrap">
-                                <span className="font-semibold text-[15px] sm:text-base text-[#12323A] dark:text-white leading-snug">
-                                  {donor.name}
-                                </span>
-                                {donor.locations.length > 0 && (
-                                  <span className="inline-flex items-center gap-1 text-xs text-[#6B7477] dark:text-slate-400">
-                                    <MapPin className="w-3 h-3 shrink-0" />
-                                    <span className="truncate max-w-[180px] sm:max-w-[260px]">
-                                      {donor.locations.join(', ')}
-                                    </span>
-                                  </span>
-                                )}
-                              </div>
-
-                              <div className="flex items-center gap-1.5 mt-1 text-xs text-[#6B7477] dark:text-slate-400 flex-wrap">
-                                <span className="whitespace-nowrap">
-                                  <span className="font-rajdhani font-semibold tabular-nums text-[#163F48] dark:text-[#E2BD42]">
-                                    {isKm ? toKhmerNum(donor.contributions_count) : donor.contributions_count}
-                                  </span>{' '}
-                                  {isKm ? 'លើក' : '×'}
-                                </span>
-                                {uniqueSources.length > 0 && (
-                                  <>
-                                    <span aria-hidden="true">·</span>
-                                    <span className="truncate max-w-[220px] sm:max-w-[420px]">
-                                      {uniqueSources.slice(0, 2).join(', ')}
-                                      {uniqueSources.length > 2
-                                        ? isKm
-                                          ? ` +${toKhmerNum(uniqueSources.length - 2)}`
-                                          : ` +${uniqueSources.length - 2}`
-                                        : ''}
-                                    </span>
-                                  </>
-                                )}
-                              </div>
-                            </div>
-                          </div>
-
-                          <div className="flex items-center gap-1.5 sm:gap-2.5 shrink-0">
-                            <span className="text-[15px] sm:text-base font-bold text-emerald-700 dark:text-emerald-400 font-rajdhani tabular-nums whitespace-nowrap">
-                              ៛ {formatNum(donor.total_amount)}
-                            </span>
-
-                            <button
-                              type="button"
-                              onClick={(e) => {
-                                e.stopPropagation();
-                                handleCopyDonor(donor);
-                              }}
-                              title={isKm ? 'ចម្លងព័ត៌មាន' : 'Copy summary'}
-                              className="p-1.5 text-[#8A9497] hover:text-[#12323A] dark:hover:text-white transition-colors cursor-pointer"
-                            >
-                              {isCopied ? (
-                                <Check className="w-4 h-4 text-emerald-600 dark:text-emerald-400" />
-                              ) : (
-                                <Copy className="w-4 h-4" />
-                              )}
-                            </button>
-
-                            <span className="text-[#8A9497] dark:text-slate-500 p-0.5">
-                              {isExpanded ? <ChevronUp className="w-4 h-4" /> : <ChevronDown className="w-4 h-4" />}
-                            </span>
-                          </div>
-                        </div>
-
-                        {/* Expandable Itemized Contribution History */}
-                        {isExpanded && (
-                          <div className="px-4 sm:px-6 pb-4 pt-2 border-t border-[#F0ECE2] dark:border-teal-900/40 bg-[#FAF8F3]/60 dark:bg-[#0B171B]/35">
-                            <div className="text-[11px] font-semibold text-[#6B7477] dark:text-slate-400 mb-2">
-                              {isKm ? 'ប្រវត្តិចូលរួមបរិច្ចាគលម្អិត' : 'Contribution History'}
-                            </div>
-                            <div className="divide-y divide-dashed divide-[#EAE6DC] dark:divide-teal-900/40">
-                              {donor.records.map((rec, rIdx) => (
-                                <div
-                                  key={rec.id || rIdx}
-                                  className="flex items-center justify-between gap-3 py-2.5 text-xs sm:text-sm"
-                                >
-                                  <div className="min-w-0 flex-1">
-                                    <p className="font-medium text-[#12323A] dark:text-slate-100 truncate">
-                                      {rec.source_name}
-                                      {rec.name && rec.name !== donor.name && (
-                                        <span className="ml-1.5 text-xs text-[#6B7477] dark:text-slate-400 font-normal">
-                                          ({isKm ? 'ឈ្មោះកត់ត្រា៖ ' : 'As: '}
-                                          <span className="font-medium text-[#12323A] dark:text-slate-200">{rec.name}</span>)
-                                        </span>
-                                      )}
-                                    </p>
-                                    <div className="flex items-center gap-2 text-[11px] sm:text-xs text-[#7D878A] dark:text-slate-400 mt-0.5 flex-wrap">
-                                      <span className="inline-flex items-center gap-1 font-rajdhani tabular-nums">
-                                        <Calendar className="w-3 h-3 shrink-0" />
-                                        <span>{formatRecordDate(rec.date) || '—'}</span>
-                                      </span>
-                                      {rec.note && (
-                                        <>
-                                          <span>•</span>
-                                          <span className="truncate max-w-[200px] sm:max-w-xs">{rec.note}</span>
-                                        </>
-                                      )}
-                                      {rec.is_cross_listed && (
-                                        <>
-                                          <span>•</span>
-                                          <span className="text-[#163F48] dark:text-[#E2BD42]">
-                                            {rec.cross_listed_info ||
-                                              (isKm
-                                                ? 'កត់ទាំងក្នុងចំណូលចំណាយ & បញ្ជីកសាង (រាប់តែម្ដង)'
-                                                : 'Cross-listed (counted once)')}
-                                          </span>
-                                        </>
-                                      )}
-                                    </div>
-                                  </div>
-
-                                  <div className="shrink-0 flex items-center gap-2.5 sm:gap-3">
-                                    <span className="font-semibold text-emerald-700 dark:text-emerald-400 font-rajdhani tabular-nums">
-                                      ៛ {formatNum(rec.amount)}
-                                    </span>
-                                    {userRole === 'admin' && (
-                                      <div className="flex items-center gap-1.5 pl-2 border-l border-[#EAE6DC] dark:border-teal-900/50">
-                                        <button
-                                          type="button"
-                                          onClick={(e) => {
-                                            e.stopPropagation();
-                                            handleOpenEdit(rec, donor.name);
-                                          }}
-                                          className="inline-flex items-center gap-1 text-xs text-[#163F48] dark:text-[#E2BD42] hover:opacity-75 p-1 cursor-pointer"
-                                          title={isKm ? 'កែប្រែ' : 'Edit'}
-                                        >
-                                          <Pencil className="w-3.5 h-3.5" />
-                                          <span className="hidden sm:inline">{isKm ? 'កែ' : 'Edit'}</span>
-                                        </button>
-                                        <button
-                                          type="button"
-                                          onClick={(e) => {
-                                            e.stopPropagation();
-                                            handleOpenDelete(rec, donor.name);
-                                          }}
-                                          className="inline-flex items-center gap-1 text-xs text-rose-500 hover:text-rose-700 p-1 cursor-pointer"
-                                          title={isKm ? 'លុប' : 'Delete'}
-                                        >
-                                          <Trash2 className="w-3.5 h-3.5" />
-                                          <span className="hidden sm:inline">{isKm ? 'លុប' : 'Delete'}</span>
-                                        </button>
-                                      </div>
-                                    )}
-                                  </div>
-                                </div>
-                              ))}
-                            </div>
-                          </div>
-                        )}
-                      </div>
-                    );
-                  })}
-                </div>
-              )}
-
-              {displayedDonors.length > displayLimit && (
-                <div className="p-3.5 text-center border-t border-[#F0ECE2] dark:border-teal-900/40">
+          {/* Streamlined Search + Filter + Sort Toolbar */}
+          <div className="p-4 sm:px-6 sm:py-4 border-b border-[#EAE6DC] dark:border-teal-900/40 space-y-3">
+            <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-2.5">
+              {/* Search Field */}
+              <div className="relative flex-1 flex items-center">
+                <Search className="w-4 h-4 text-[#7D878A] dark:text-slate-400 absolute left-3.5 pointer-events-none" />
+                <input
+                  ref={searchInputRef}
+                  type="text"
+                  value={searchTerm}
+                  onChange={(e) => setSearchTerm(e.target.value)}
+                  placeholder={
+                    isKm
+                      ? 'ស្វែងរកឈ្មោះសប្បុរសជន ទីកន្លែង ឬឈ្មោះបញ្ជី...'
+                      : 'Search donor name, location, or project...'
+                  }
+                  className="w-full h-11 pl-10 pr-10 text-sm bg-[#FAF8F4] dark:bg-[#0B171B] border border-[#EAE6DC] dark:border-teal-900/50 rounded-xl text-[#12323A] dark:text-white placeholder-[#8A9497] dark:placeholder-slate-500 focus:outline-none focus:border-[#163F48] dark:focus:border-[#E2BD42] transition-colors font-battambang"
+                />
+                {searchTerm && (
                   <button
                     type="button"
-                    onClick={() => setDisplayLimit((prev) => prev + 30)}
-                    className="text-xs sm:text-sm font-semibold text-[#12323A] dark:text-[#E2BD42] hover:underline cursor-pointer"
+                    onClick={() => setSearchTerm('')}
+                    aria-label={isKm ? 'សម្អាត' : 'Clear'}
+                    className="absolute right-2 min-w-[36px] min-h-[36px] flex items-center justify-center text-[#7D878A] hover:text-[#12323A] dark:hover:text-white cursor-pointer"
                   >
-                    {isKm
-                      ? `បង្ហាញបន្ថែម (${toKhmerNum(displayedDonors.length - displayLimit)})`
-                      : `Show More (${displayedDonors.length - displayLimit})`}
+                    <X className="w-4 h-4" />
+                  </button>
+                )}
+              </div>
+
+              {/* Mobile Category Selector (hidden on lg where desktop sidebar handles it) */}
+              {showCategorySidebar && (
+                <div className="lg:hidden relative">
+                  <select
+                    aria-label={isKm ? 'ប្រភេទនៃការចូលរួមបរិច្ចាគ' : 'Contribution type'}
+                    value={selectedTypeKey}
+                    onChange={(e) => setSelectedTypeKey(e.target.value)}
+                    className="w-full sm:w-56 h-11 px-3.5 text-sm bg-[#FAF8F4] dark:bg-[#0B171B] border border-[#EAE6DC] dark:border-teal-900/50 rounded-xl text-[#12323A] dark:text-white focus:outline-none focus:border-[#163F48] dark:focus:border-[#E2BD42] cursor-pointer font-battambang"
+                  >
+                    {contributionTypes.map((opt) => (
+                      <option key={opt.key} value={opt.key}>
+                        {opt.label} ({isKm ? toKhmerNum(opt.donorCount) : opt.donorCount})
+                      </option>
+                    ))}
+                  </select>
+                </div>
+              )}
+
+              {/* Sort Segmented Control */}
+              {activeView !== 'high_tier' && (
+                <div className="inline-flex items-center h-11 p-1 rounded-xl bg-[#F4F1EA] dark:bg-[#0B171B] border border-[#EAE6DC] dark:border-teal-900/50 shrink-0">
+                  <button
+                    type="button"
+                    onClick={() => setSortBy('amount')}
+                    className={`h-full px-3 rounded-lg text-xs font-semibold transition-colors cursor-pointer whitespace-nowrap flex items-center gap-1.5 ${
+                      sortBy === 'amount'
+                        ? 'bg-white dark:bg-[#163F48] text-[#12323A] dark:text-white shadow-xs'
+                        : 'text-[#6B7477] dark:text-slate-400 hover:text-[#12323A] dark:hover:text-slate-200'
+                    }`}
+                  >
+                    <ArrowUpDown className="w-3.5 h-3.5 shrink-0 opacity-75" />
+                    <span>{t('dashboard_sort_amount')}</span>
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setSortBy('count')}
+                    className={`h-full px-3 rounded-lg text-xs font-semibold transition-colors cursor-pointer whitespace-nowrap ${
+                      sortBy === 'count'
+                        ? 'bg-white dark:bg-[#163F48] text-[#12323A] dark:text-white shadow-xs'
+                        : 'text-[#6B7477] dark:text-slate-400 hover:text-[#12323A] dark:hover:text-slate-200'
+                    }`}
+                  >
+                    {t('dashboard_sort_count')}
                   </button>
                 </div>
               )}
             </div>
-          )}
 
-          {/* LIST VIEW 3: High-Tier Donors (Public & Transparent — amounts always visible) */}
-          {activeView === 'high_tier' && (
-            <div>
-              <div className="grid grid-cols-1 md:grid-cols-2">
-                {filteredHighTier.length === 0 ? (
-                  <div className="col-span-full py-12 text-center text-[#7D878A] dark:text-slate-500 text-sm">
-                    {t('common_no_data')}
+            {/* Quiet Contextual Summary Strip */}
+            <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-[#6B7477] dark:text-slate-400">
+              <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
+                {activeView === 'high_tier' ? (
+                  <>
+                    <span>
+                      {isKm ? 'បង្ហាញ ' : 'Showing '}
+                      <strong className="font-rajdhani tabular-nums text-[#12323A] dark:text-white">
+                        {formatNum(filteredHighTier.length)}
+                      </strong>
+                      {isKm ? ' នាក់' : ' donors'}
+                    </span>
+                    <span aria-hidden="true">·</span>
+                    <span>
+                      {isKm ? 'បច្ច័យសរុប ' : 'Total '}
+                      <strong className="font-rajdhani tabular-nums text-[#163F48] dark:text-[#E2BD42]">
+                        ៛ {formatNum(highTierTotalAmount)}
+                      </strong>
+                    </span>
+                  </>
+                ) : (
+                  <>
+                    {activeView === 'by_type' && selectedTypeMeta && selectedTypeMeta.key !== 'all' && (
+                      <>
+                        <span className="font-semibold text-[#12323A] dark:text-white">
+                          {selectedTypeMeta.label}
+                        </span>
+                        <span aria-hidden="true">·</span>
+                      </>
+                    )}
+                    <span>
+                      <strong className="font-rajdhani tabular-nums text-[#12323A] dark:text-white">
+                        {formatNum(displayedDonors.length)}
+                      </strong>{' '}
+                      {isKm ? 'នាក់' : 'donors'}
+                    </span>
+                    <span aria-hidden="true">·</span>
+                    <span>
+                      {isKm ? 'បច្ច័យសរុប ' : 'Total '}
+                      <strong className="font-rajdhani tabular-nums text-[#163F48] dark:text-[#E2BD42]">
+                        ៛ {formatNum(displayedTotalAmount)}
+                      </strong>
+                    </span>
+                  </>
+                )}
+              </div>
+
+              {(searchTerm || (activeView === 'by_type' && selectedTypeKey !== 'all')) && (
+                <button
+                  type="button"
+                  onClick={() => {
+                    setSearchTerm('');
+                    setSelectedTypeKey('all');
+                  }}
+                  className="text-xs font-semibold text-[#163F48] dark:text-[#E2BD42] hover:underline cursor-pointer"
+                >
+                  {isKm ? 'បង្ហាញទាំងអស់' : 'Reset filters'}
+                </button>
+              )}
+            </div>
+          </div>
+
+          {/* Main Content Body */}
+          {activeView !== 'high_tier' ? (
+            <div className={showCategorySidebar ? 'grid grid-cols-1 lg:grid-cols-12' : 'w-full'}>
+              {/* Desktop Category Index Sidebar */}
+              {showCategorySidebar && (
+                <aside className="hidden lg:block lg:col-span-4 border-r border-[#EAE6DC] dark:border-teal-900/40 bg-[#FAF8F4]/50 dark:bg-[#0B171B]/30">
+                  <div className="px-5 py-3 border-b border-[#EAE6DC] dark:border-teal-900/40">
+                    <h3 className="text-xs font-semibold text-[#6B7477] dark:text-slate-400">
+                      {isKm ? 'ប្រភេទនៃការចូលរួមបរិច្ចាគ' : 'Contribution Categories'}
+                    </h3>
+                  </div>
+                  <div className="divide-y divide-[#EAE6DC]/70 dark:divide-teal-900/30 max-h-[640px] overflow-y-auto">
+                    {contributionTypes.map((opt) => {
+                      const isSelected = selectedTypeKey === opt.key;
+                      return (
+                        <button
+                          key={opt.key}
+                          type="button"
+                          onClick={() => setSelectedTypeKey(opt.key)}
+                          className={`w-full text-left px-5 py-3 transition-colors cursor-pointer flex items-center justify-between gap-3 ${
+                            isSelected
+                              ? 'bg-white dark:bg-[#10252C] text-[#12323A] dark:text-[#E2BD42] font-semibold'
+                              : 'text-[#4B5659] dark:text-slate-300 hover:bg-white/70 dark:hover:bg-[#10252C]/60'
+                          }`}
+                        >
+                          <div className="min-w-0 flex-1">
+                            <div className="text-[13.5px] truncate leading-snug">{opt.label}</div>
+                            <div className="text-[11px] text-[#7D878A] dark:text-slate-400 font-rajdhani tabular-nums mt-0.5">
+                              ៛ {formatNum(opt.totalAmount)}
+                            </div>
+                          </div>
+                          <span
+                            className={`text-xs font-rajdhani font-semibold tabular-nums shrink-0 ${
+                              isSelected
+                                ? 'text-[#163F48] dark:text-[#E2BD42]'
+                                : 'text-[#8A9497] dark:text-slate-500'
+                            }`}
+                          >
+                            {isKm ? toKhmerNum(opt.donorCount) : opt.donorCount}
+                          </span>
+                        </button>
+                      );
+                    })}
+                  </div>
+                </aside>
+              )}
+
+              {/* Benefactor Ledger List */}
+              <div className={showCategorySidebar ? 'lg:col-span-8' : 'w-full'}>
+                {displayedDonors.length === 0 ? (
+                  <div className="py-16 px-6 text-center">
+                    <User className="w-8 h-8 text-[#B8C0C2] dark:text-slate-600 mx-auto mb-2.5" />
+                    <p className="text-sm text-[#6B7477] dark:text-slate-400">
+                      {searchTerm
+                        ? isKm
+                          ? `រកមិនឃើញសប្បុរសជនឈ្មោះ «${searchTerm}» ឡើយ`
+                          : `No donors found matching "${searchTerm}".`
+                        : t('common_no_data')}
+                    </p>
+                    {(searchTerm || selectedTypeKey !== 'all') && (
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setSearchTerm('');
+                          setSelectedTypeKey('all');
+                        }}
+                        className="mt-3 text-xs sm:text-sm font-semibold text-[#163F48] dark:text-[#E2BD42] hover:underline cursor-pointer"
+                      >
+                        {isKm ? 'បង្ហាញសប្បុរសជនទាំងអស់' : 'Show all donors'}
+                      </button>
+                    )}
                   </div>
                 ) : (
-                  filteredHighTier.slice(0, displayLimit).map((donor, index) => (
+                  <div className="divide-y divide-[#EFECE4] dark:divide-teal-900/40">
+                    {displayedDonors.slice(0, displayLimit).map((donor, index) => {
+                      const isExpanded = !!expandedDonors[donor.name];
+                      const isCopied = copiedKey === donor.name;
+                      const uniqueSources = Array.from(new Set(donor.records.map((r) => r.source_name)));
+                      const rankColor =
+                        index === 0
+                          ? 'text-[#9A7B1C] dark:text-[#E2BD42] font-bold'
+                          : index === 1
+                          ? 'text-[#A8841E] dark:text-[#E2BD42]/90 font-bold'
+                          : index === 2
+                          ? 'text-[#8C6E1D] dark:text-[#E2BD42]/75 font-semibold'
+                          : 'text-[#8A9497] dark:text-slate-500 font-medium';
+
+                      return (
+                        <div key={donor.name}>
+                          <div
+                            onClick={() => toggleDonorExpand(donor.name)}
+                            role="button"
+                            tabIndex={0}
+                            onKeyDown={(e) => {
+                              if (e.key === 'Enter' || e.key === ' ') {
+                                e.preventDefault();
+                                toggleDonorExpand(donor.name);
+                              }
+                            }}
+                            className="min-h-[64px] flex items-center justify-between gap-3 px-4 sm:px-6 py-3.5 hover:bg-[#FAF8F4] dark:hover:bg-teal-950/30 transition-colors cursor-pointer select-none"
+                          >
+                            <div className="flex items-start gap-3 min-w-0 flex-1">
+                              <span
+                                className={`w-6 shrink-0 text-right text-sm font-rajdhani tabular-nums pt-0.5 ${rankColor}`}
+                              >
+                                {isKm ? toKhmerNum(index + 1) : index + 1}
+                              </span>
+
+                              <div className="min-w-0 flex-1">
+                                <div className="font-semibold text-[15px] text-[#12323A] dark:text-white leading-snug truncate">
+                                  {donor.name}
+                                </div>
+
+                                <div className="flex items-center gap-1.5 mt-0.5 text-xs text-[#6B7477] dark:text-slate-400 flex-wrap">
+                                  <span className="whitespace-nowrap">
+                                    <span className="font-rajdhani font-semibold tabular-nums text-[#163F48] dark:text-[#E2BD42]">
+                                      {isKm ? toKhmerNum(donor.contributions_count) : donor.contributions_count}
+                                    </span>{' '}
+                                    {isKm ? 'លើក' : 'times'}
+                                  </span>
+
+                                  {uniqueSources.length > 0 && (
+                                    <>
+                                      <span aria-hidden="true">·</span>
+                                      <span className="truncate max-w-[180px] sm:max-w-[300px]">
+                                        {uniqueSources[0]}
+                                        {uniqueSources.length > 1
+                                          ? isKm
+                                            ? ` +${toKhmerNum(uniqueSources.length - 1)}`
+                                            : ` +${uniqueSources.length - 1}`
+                                          : ''}
+                                      </span>
+                                    </>
+                                  )}
+
+                                  {donor.locations.length > 0 && (
+                                    <>
+                                      <span aria-hidden="true" className="hidden sm:inline">
+                                        ·
+                                      </span>
+                                      <span className="hidden sm:inline-flex items-center gap-1 truncate max-w-[180px]">
+                                        <MapPin className="w-3 h-3 shrink-0 opacity-75" />
+                                        <span className="truncate">{donor.locations[0]}</span>
+                                      </span>
+                                    </>
+                                  )}
+                                </div>
+                              </div>
+                            </div>
+
+                            <div className="flex items-center gap-2 shrink-0">
+                              <span className="text-[15px] font-bold text-[#163F48] dark:text-[#E2BD42] font-rajdhani tabular-nums whitespace-nowrap">
+                                ៛ {formatNum(donor.total_amount)}
+                              </span>
+                              <span className="w-7 h-7 flex items-center justify-center text-[#8A9497] dark:text-slate-500">
+                                {isExpanded ? <ChevronUp className="w-4 h-4" /> : <ChevronDown className="w-4 h-4" />}
+                              </span>
+                            </div>
+                          </div>
+
+                          {/* Expandable Contribution Details */}
+                          {isExpanded && (
+                            <div className="px-4 sm:px-6 pb-4 pt-3 border-t border-[#EFECE4] dark:border-teal-900/40 bg-[#FAF8F4]/70 dark:bg-[#0B171B]/40">
+                              <div className="flex items-center justify-between gap-2 mb-2.5 pl-9">
+                                <div className="flex flex-wrap items-center gap-2 text-xs text-[#6B7477] dark:text-slate-400">
+                                  <span className="font-semibold text-[#12323A] dark:text-slate-200">
+                                    {isKm ? 'ប្រវត្តិចូលរួមលម្អិត' : 'Contribution Details'}
+                                  </span>
+                                  {donor.locations.length > 0 && (
+                                    <>
+                                      <span aria-hidden="true">·</span>
+                                      <span className="inline-flex items-center gap-1">
+                                        <MapPin className="w-3 h-3 shrink-0" />
+                                        <span>{donor.locations.join(', ')}</span>
+                                      </span>
+                                    </>
+                                  )}
+                                </div>
+
+                                <button
+                                  type="button"
+                                  onClick={(e) => {
+                                    e.stopPropagation();
+                                    handleCopyDonor(donor);
+                                  }}
+                                  className="inline-flex items-center gap-1.5 text-xs font-medium text-[#163F48] dark:text-[#E2BD42] hover:underline cursor-pointer shrink-0 py-1"
+                                >
+                                  {isCopied ? (
+                                    <>
+                                      <Check className="w-3.5 h-3.5" />
+                                      <span>{isKm ? 'បានចម្លង' : 'Copied'}</span>
+                                    </>
+                                  ) : (
+                                    <>
+                                      <Copy className="w-3.5 h-3.5" />
+                                      <span>{isKm ? 'ចម្លង' : 'Copy'}</span>
+                                    </>
+                                  )}
+                                </button>
+                              </div>
+
+                              <div className="divide-y divide-dashed divide-[#E5E0D5] dark:divide-teal-900/40 pl-9">
+                                {donor.records.map((rec, rIdx) => (
+                                  <div
+                                    key={rec.id || rIdx}
+                                    className="flex items-center justify-between gap-3 py-2.5 text-xs sm:text-sm"
+                                  >
+                                    <div className="min-w-0 flex-1">
+                                      <p className="font-medium text-[#12323A] dark:text-slate-100 truncate">
+                                        {rec.source_name}
+                                        {rec.name && rec.name !== donor.name && (
+                                          <span className="ml-1.5 text-xs text-[#6B7477] dark:text-slate-400 font-normal">
+                                            ({rec.name})
+                                          </span>
+                                        )}
+                                      </p>
+                                      <div className="flex items-center gap-2 text-[11.5px] text-[#7D878A] dark:text-slate-400 mt-0.5 flex-wrap">
+                                        <span className="inline-flex items-center gap-1 font-rajdhani tabular-nums">
+                                          <Calendar className="w-3 h-3 shrink-0" />
+                                          <span>{formatRecordDate(rec.date) || '—'}</span>
+                                        </span>
+                                        {rec.note && (
+                                          <>
+                                            <span aria-hidden="true">·</span>
+                                            <span className="truncate max-w-[200px] sm:max-w-xs">{rec.note}</span>
+                                          </>
+                                        )}
+                                        {rec.is_cross_listed && (
+                                          <>
+                                            <span aria-hidden="true">·</span>
+                                            <span className="text-[#9A7B1C] dark:text-[#E2BD42]">
+                                              {rec.cross_listed_info ||
+                                                (isKm
+                                                  ? 'កត់ត្រាស្ទួន (រាប់តែម្ដង)'
+                                                  : 'Cross-listed (counted once)')}
+                                            </span>
+                                          </>
+                                        )}
+                                      </div>
+                                    </div>
+
+                                    <div className="shrink-0 flex items-center gap-2">
+                                      <span className="font-semibold text-[#163F48] dark:text-[#E2BD42] font-rajdhani tabular-nums whitespace-nowrap">
+                                        ៛ {formatNum(rec.amount)}
+                                      </span>
+                                      {userRole === 'admin' && (
+                                        <div className="flex items-center gap-0.5 pl-2 border-l border-[#E5E0D5] dark:border-teal-900/50">
+                                          <button
+                                            type="button"
+                                            onClick={(e) => {
+                                              e.stopPropagation();
+                                              handleOpenEdit(rec, donor.name);
+                                            }}
+                                            className="min-w-[34px] min-h-[34px] flex items-center justify-center text-[#163F48] dark:text-[#E2BD42] hover:opacity-70 cursor-pointer"
+                                            title={isKm ? 'កែប្រែ' : 'Edit'}
+                                          >
+                                            <Pencil className="w-3.5 h-3.5" />
+                                          </button>
+                                          <button
+                                            type="button"
+                                            onClick={(e) => {
+                                              e.stopPropagation();
+                                              handleOpenDelete(rec, donor.name);
+                                            }}
+                                            className="min-w-[34px] min-h-[34px] flex items-center justify-center text-[#982B2B] dark:text-red-400 hover:opacity-70 cursor-pointer"
+                                            title={isKm ? 'លុប' : 'Delete'}
+                                          >
+                                            <Trash2 className="w-3.5 h-3.5" />
+                                          </button>
+                                        </div>
+                                      )}
+                                    </div>
+                                  </div>
+                                ))}
+                              </div>
+                            </div>
+                          )}
+                        </div>
+                      );
+                    })}
+                  </div>
+                )}
+
+                {displayedDonors.length > displayLimit && (
+                  <div className="py-4 px-6 text-center border-t border-[#EFECE4] dark:border-teal-900/40">
+                    <button
+                      type="button"
+                      onClick={() => setDisplayLimit((prev) => prev + 30)}
+                      className="min-h-[40px] px-5 text-xs sm:text-sm font-semibold text-[#163F48] dark:text-[#E2BD42] hover:underline cursor-pointer"
+                    >
+                      {isKm
+                        ? `បង្ហាញបន្ថែម (${toKhmerNum(displayedDonors.length - displayLimit)} នាក់ទៀត)`
+                        : `Show More (${displayedDonors.length - displayLimit} remaining)`}
+                    </button>
+                  </div>
+                )}
+              </div>
+            </div>
+          ) : (
+            /* High-Tier Donors Ledger (Public & Transparent — amounts always visible) */
+            <div>
+              {filteredHighTier.length === 0 ? (
+                <div className="py-16 px-6 text-center text-[#7D878A] dark:text-slate-500 text-sm">
+                  {t('common_no_data')}
+                </div>
+              ) : (
+                <div className="grid grid-cols-1 md:grid-cols-2">
+                  {filteredHighTier.slice(0, displayLimit).map((donor, index) => (
                     <div
                       key={donor.id || index}
-                      className="flex items-center justify-between p-4 hover:bg-[#FAF8F3] dark:hover:bg-teal-950/30 transition-colors border-b border-[#F0ECE2] dark:border-teal-900/40 md:odd:border-r"
+                      className="min-h-[64px] flex items-center justify-between gap-3 px-4 sm:px-6 py-3.5 hover:bg-[#FAF8F4] dark:hover:bg-teal-950/30 transition-colors border-b border-[#EFECE4] dark:border-teal-900/40 md:odd:border-r"
                     >
-                      <div className="flex items-center gap-3 min-w-0 pr-2">
+                      <div className="flex items-start gap-3 min-w-0 flex-1">
                         <span
-                          className={`w-6 shrink-0 text-center text-sm font-semibold font-rajdhani tabular-nums ${
+                          className={`w-6 shrink-0 text-right text-sm font-rajdhani tabular-nums pt-0.5 ${
                             index < 3
-                              ? 'text-[#C59A1B] dark:text-[#E2BD42]'
-                              : 'text-[#8A9497] dark:text-slate-500'
+                              ? 'text-[#9A7B1C] dark:text-[#E2BD42] font-bold'
+                              : 'text-[#8A9497] dark:text-slate-500 font-medium'
                           }`}
                         >
                           {isKm ? toKhmerNum(index + 1) : index + 1}
                         </span>
-                        <div className="min-w-0">
-                          <span className="font-semibold text-[15px] text-[#12323A] dark:text-white block leading-snug">
+                        <div className="min-w-0 flex-1">
+                          <span className="font-semibold text-[15px] text-[#12323A] dark:text-white block leading-snug truncate">
                             {donor.name}
                           </span>
-                          <span className="text-xs sm:text-sm text-[#6B7477] dark:text-slate-400 block mt-0.5 truncate">
+                          <span className="text-xs text-[#6B7477] dark:text-slate-400 block mt-0.5 truncate">
                             {donor.category_name}
                           </span>
                         </div>
                       </div>
 
-                      <div className="shrink-0 flex items-center gap-2.5 sm:gap-3">
-                        <span className="text-sm sm:text-base font-bold text-emerald-700 dark:text-emerald-400 font-rajdhani tabular-nums whitespace-nowrap">
+                      <div className="shrink-0 flex items-center gap-2">
+                        <span className="text-[15px] font-bold text-[#163F48] dark:text-[#E2BD42] font-rajdhani tabular-nums whitespace-nowrap">
                           ៛ {formatNum(donor.amount)}
                         </span>
                         {userRole === 'admin' && (
-                          <div className="flex items-center gap-1.5 pl-2 border-l border-[#EAE6DC] dark:border-teal-900/50">
+                          <div className="flex items-center gap-0.5 pl-2 border-l border-[#E5E0D5] dark:border-teal-900/50">
                             <button
                               type="button"
                               onClick={() =>
@@ -1022,7 +1101,7 @@ export default function DonationsPage({
                                   donor.name
                                 )
                               }
-                              className="p-1 text-[#163F48] dark:text-[#E2BD42] hover:opacity-75 cursor-pointer"
+                              className="min-w-[34px] min-h-[34px] flex items-center justify-center text-[#163F48] dark:text-[#E2BD42] hover:opacity-70 cursor-pointer"
                               title={isKm ? 'កែប្រែ' : 'Edit'}
                             >
                               <Pencil className="w-3.5 h-3.5" />
@@ -1041,7 +1120,7 @@ export default function DonationsPage({
                                   donor.name
                                 )
                               }
-                              className="p-1 text-rose-500 hover:text-rose-700 cursor-pointer"
+                              className="min-w-[34px] min-h-[34px] flex items-center justify-center text-[#982B2B] dark:text-red-400 hover:opacity-70 cursor-pointer"
                               title={isKm ? 'លុប' : 'Delete'}
                             >
                               <Trash2 className="w-3.5 h-3.5" />
@@ -1050,20 +1129,20 @@ export default function DonationsPage({
                         )}
                       </div>
                     </div>
-                  ))
-                )}
-              </div>
+                  ))}
+                </div>
+              )}
 
               {filteredHighTier.length > displayLimit && (
-                <div className="p-3.5 text-center border-t border-[#F0ECE2] dark:border-teal-900/40">
+                <div className="py-4 px-6 text-center border-t border-[#EFECE4] dark:border-teal-900/40">
                   <button
                     type="button"
                     onClick={() => setDisplayLimit((prev) => prev + 30)}
-                    className="text-xs sm:text-sm font-semibold text-[#12323A] dark:text-[#E2BD42] hover:underline cursor-pointer"
+                    className="min-h-[40px] px-5 text-xs sm:text-sm font-semibold text-[#163F48] dark:text-[#E2BD42] hover:underline cursor-pointer"
                   >
                     {isKm
-                      ? `បង្ហាញបន្ថែម (${toKhmerNum(filteredHighTier.length - displayLimit)})`
-                      : `Show More (${filteredHighTier.length - displayLimit})`}
+                      ? `បង្ហាញបន្ថែម (${toKhmerNum(filteredHighTier.length - displayLimit)} នាក់ទៀត)`
+                      : `Show More (${filteredHighTier.length - displayLimit} remaining)`}
                   </button>
                 </div>
               )}
@@ -1071,33 +1150,39 @@ export default function DonationsPage({
           )}
         </section>
 
-        {/* Admin Edit Record Modal */}
+        {/* Admin Edit Record Modal (Native Bottom Sheet on mobile) */}
         {editingRecord && (
-          <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/55">
+          <div
+            onClick={() => !isSaving && setEditingRecord(null)}
+            className="fixed inset-0 z-50 flex items-end sm:items-center justify-center sm:p-4 bg-black/55 backdrop-blur-[2px]"
+          >
             <div
-              className="bg-white dark:bg-[#10252C] border border-[#EAE6DC] dark:border-teal-900/50 rounded-[24px] w-full max-w-lg shadow-2xl overflow-hidden"
+              className="bg-white dark:bg-[#10252C] border-t sm:border border-black/[0.06] dark:border-white/[0.08] rounded-t-[28px] sm:rounded-[24px] w-full sm:max-w-lg shadow-2xl overflow-hidden pb-[env(safe-area-inset-bottom)]"
               onClick={(e) => e.stopPropagation()}
             >
-              <div className="px-5 py-4 border-b border-[#F0ECE2] dark:border-teal-900/40 flex items-center justify-between">
+              <div className="sm:hidden flex justify-center pt-2.5 pb-1">
+                <span className="w-10 h-1 rounded-full bg-slate-300 dark:bg-slate-600" />
+              </div>
+              <div className="px-5 py-3.5 sm:py-4 border-b border-[#EFECE4] dark:border-white/[0.07] flex items-center justify-between">
                 <div className="flex items-center gap-2">
-                  <Pencil className="w-5 h-5 text-[#12323A] dark:text-[#E2BD42]" />
-                  <h3 className="text-base sm:text-lg font-semibold text-[#12323A] dark:text-white">
+                  <Pencil className="w-4 h-4 text-[#163F48] dark:text-[#E2BD42]" />
+                  <h3 className="text-base font-semibold text-[#12323A] dark:text-white">
                     {isKm ? 'កែប្រែកំណត់ត្រាបច្ច័យ' : 'Edit Contribution Record'}
                   </h3>
                 </div>
                 <button
                   type="button"
                   onClick={() => setEditingRecord(null)}
-                  className="text-gray-400 hover:text-gray-600 dark:hover:text-slate-200 cursor-pointer p-1"
+                  className="min-w-[36px] min-h-[36px] flex items-center justify-center text-gray-400 hover:text-[#12323A] dark:hover:text-slate-200 cursor-pointer"
                 >
                   <X className="w-5 h-5" />
                 </button>
               </div>
 
               <div className="p-5 space-y-4">
-                <div className="text-xs text-[#5C6669] dark:text-slate-300 flex items-center justify-between pb-2 border-b border-[#F0ECE2] dark:border-teal-900/40">
-                  <span>
-                    {isKm ? 'ប្រភពបញ្ជី៖ ' : 'Source List: '}
+                <div className="text-xs text-[#5C6669] dark:text-slate-300 flex items-center justify-between pb-2.5 border-b border-[#EFECE4] dark:border-teal-900/40">
+                  <span className="truncate pr-2">
+                    {isKm ? 'ប្រភពបញ្ជី៖ ' : 'Source: '}
                     <strong className="text-[#12323A] dark:text-white font-medium">{editingRecord.source_name}</strong>
                   </span>
                   {onNavigateTab && (
@@ -1108,7 +1193,7 @@ export default function DonationsPage({
                         setEditingRecord(null);
                         onNavigateTab(dest);
                       }}
-                      className="inline-flex items-center gap-1 text-[#163F48] dark:text-[#E2BD42] hover:underline cursor-pointer"
+                      className="inline-flex items-center gap-1 text-[#163F48] dark:text-[#E2BD42] hover:underline cursor-pointer shrink-0"
                     >
                       <span>{isKm ? 'បើកបញ្ជីដើម' : 'Open List'}</span>
                       <ExternalLink className="w-3 h-3" />
@@ -1117,27 +1202,27 @@ export default function DonationsPage({
                 </div>
 
                 {editError && (
-                  <div className="p-3 text-xs text-rose-600 dark:text-rose-400 border border-rose-200 dark:border-rose-900/50 rounded-xl flex items-start gap-2">
+                  <div className="p-3 text-xs text-[#982B2B] dark:text-red-400 border border-red-200 dark:border-red-900/50 rounded-xl flex items-start gap-2">
                     <AlertTriangle className="w-4 h-4 shrink-0 mt-0.5" />
                     <span>{editError}</span>
                   </div>
                 )}
 
                 <div>
-                  <label className="block text-xs font-semibold text-[#12323A] dark:text-slate-300 mb-1">
-                    {isKm ? 'ឈ្មោះសប្បុរសជន / អ្នកចូលរួម' : 'Donor Name'} <span className="text-rose-500">*</span>
+                  <label className="block text-xs font-semibold text-[#12323A] dark:text-slate-300 mb-1.5">
+                    {isKm ? 'ឈ្មោះសប្បុរសជន / អ្នកចូលរួម' : 'Donor Name'} <span className="text-[#982B2B]">*</span>
                   </label>
                   <input
                     type="text"
                     value={editName}
                     onChange={(e) => setEditName(e.target.value)}
-                    className="w-full px-3 py-2 text-sm bg-white dark:bg-[#0B171B] border border-[#EAE6DC] dark:border-teal-900/50 rounded-xl focus:outline-none focus:border-[#12323A] dark:focus:border-[#E2BD42] text-[#12323A] dark:text-white"
+                    className="w-full px-3.5 py-2.5 text-sm bg-white dark:bg-[#0B171B] border border-[#EAE6DC] dark:border-teal-900/50 rounded-xl focus:outline-none focus:border-[#163F48] dark:focus:border-[#E2BD42] text-[#12323A] dark:text-white"
                   />
                 </div>
 
                 <div>
-                  <label className="block text-xs font-semibold text-[#12323A] dark:text-slate-300 mb-1">
-                    {isKm ? 'ចំនួនបច្ច័យ (ប្រាក់រៀល ៛)' : 'Amount (KHR ៛)'} <span className="text-rose-500">*</span>
+                  <label className="block text-xs font-semibold text-[#12323A] dark:text-slate-300 mb-1.5">
+                    {isKm ? 'ចំនួនបច្ច័យ (ប្រាក់រៀល ៛)' : 'Amount (KHR ៛)'} <span className="text-[#982B2B]">*</span>
                   </label>
                   <div className="relative">
                     <input
@@ -1146,45 +1231,46 @@ export default function DonationsPage({
                       step="100"
                       value={editAmount}
                       onChange={(e) => setEditAmount(e.target.value)}
-                      className="w-full pl-3 pr-10 py-2 text-sm bg-white dark:bg-[#0B171B] border border-[#EAE6DC] dark:border-teal-900/50 rounded-xl focus:outline-none focus:border-[#12323A] dark:focus:border-[#E2BD42] font-rajdhani font-semibold text-[#12323A] dark:text-white"
+                      className="w-full pl-3.5 pr-10 py-2.5 text-sm bg-white dark:bg-[#0B171B] border border-[#EAE6DC] dark:border-teal-900/50 rounded-xl focus:outline-none focus:border-[#163F48] dark:focus:border-[#E2BD42] font-rajdhani font-semibold text-[#12323A] dark:text-white"
                     />
-                    <span className="absolute right-3 top-1/2 -translate-y-1/2 text-xs font-bold text-[#7D878A]">
+                    <span className="absolute right-3.5 top-1/2 -translate-y-1/2 text-xs font-bold text-[#7D878A]">
                       ៛
                     </span>
                   </div>
                 </div>
 
-                <div>
-                  <label className="block text-xs font-semibold text-[#12323A] dark:text-slate-300 mb-1">
-                    {isKm ? 'កាលបរិច្ឆេទ' : 'Date'}
-                  </label>
-                  <input
-                    type="date"
-                    value={editDate}
-                    onChange={(e) => setEditDate(e.target.value)}
-                    className="w-full px-3 py-2 text-sm bg-white dark:bg-[#0B171B] border border-[#EAE6DC] dark:border-teal-900/50 rounded-xl focus:outline-none focus:border-[#12323A] dark:focus:border-[#E2BD42] font-rajdhani text-[#12323A] dark:text-white"
-                  />
-                </div>
-
-                <div>
-                  <label className="block text-xs font-semibold text-[#12323A] dark:text-slate-300 mb-1">
-                    {isKm ? 'កំណត់ចំណាំ / ទីលំនៅ' : 'Note / Location'}
-                  </label>
-                  <input
-                    type="text"
-                    value={editNote}
-                    onChange={(e) => setEditNote(e.target.value)}
-                    className="w-full px-3 py-2 text-sm bg-white dark:bg-[#0B171B] border border-[#EAE6DC] dark:border-teal-900/50 rounded-xl focus:outline-none focus:border-[#12323A] dark:focus:border-[#E2BD42] text-[#12323A] dark:text-white"
-                  />
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
+                  <div>
+                    <label className="block text-xs font-semibold text-[#12323A] dark:text-slate-300 mb-1.5">
+                      {isKm ? 'កាលបរិច្ឆេទ' : 'Date'}
+                    </label>
+                    <input
+                      type="date"
+                      value={editDate}
+                      onChange={(e) => setEditDate(e.target.value)}
+                      className="w-full px-3.5 py-2.5 text-sm bg-white dark:bg-[#0B171B] border border-[#EAE6DC] dark:border-teal-900/50 rounded-xl focus:outline-none focus:border-[#163F48] dark:focus:border-[#E2BD42] font-rajdhani text-[#12323A] dark:text-white"
+                    />
+                  </div>
+                  <div>
+                    <label className="block text-xs font-semibold text-[#12323A] dark:text-slate-300 mb-1.5">
+                      {isKm ? 'កំណត់ចំណាំ / ទីលំនៅ' : 'Note / Location'}
+                    </label>
+                    <input
+                      type="text"
+                      value={editNote}
+                      onChange={(e) => setEditNote(e.target.value)}
+                      className="w-full px-3.5 py-2.5 text-sm bg-white dark:bg-[#0B171B] border border-[#EAE6DC] dark:border-teal-900/50 rounded-xl focus:outline-none focus:border-[#163F48] dark:focus:border-[#E2BD42] text-[#12323A] dark:text-white"
+                    />
+                  </div>
                 </div>
               </div>
 
-              <div className="px-5 py-3.5 border-t border-[#F0ECE2] dark:border-teal-900/40 flex items-center justify-end gap-2.5">
+              <div className="px-5 py-3.5 border-t border-[#EFECE4] dark:border-teal-900/40 flex items-center justify-end gap-2.5">
                 <button
                   type="button"
                   onClick={() => setEditingRecord(null)}
                   disabled={isSaving}
-                  className="px-4 py-2 text-xs sm:text-sm font-medium text-[#6B7477] dark:text-slate-300 hover:text-[#12323A] dark:hover:text-white cursor-pointer"
+                  className="px-4 py-2 text-sm font-medium text-[#6B7477] dark:text-slate-300 hover:text-[#12323A] dark:hover:text-white cursor-pointer"
                 >
                   {isKm ? 'បោះបង់' : 'Cancel'}
                 </button>
@@ -1192,28 +1278,34 @@ export default function DonationsPage({
                   type="button"
                   onClick={handleSaveEdit}
                   disabled={isSaving}
-                  className="px-4 py-2 text-xs sm:text-sm font-medium text-white bg-[#12323A] hover:bg-[#163F48] transition-colors rounded-xl flex items-center gap-2 cursor-pointer disabled:opacity-50"
+                  className="px-5 py-2 text-sm font-medium text-white bg-[#163F48] hover:bg-[#12323A] transition-colors rounded-xl flex items-center gap-2 cursor-pointer disabled:opacity-50"
                 >
                   {isSaving && <Loader2 className="w-4 h-4 animate-spin" />}
-                  <span>{isKm ? 'រក្សាទុកការកែប្រែ' : 'Save Changes'}</span>
+                  <span>{isKm ? 'រក្សាទុក' : 'Save'}</span>
                 </button>
               </div>
             </div>
           </div>
         )}
 
-        {/* Admin Delete Record Modal */}
+        {/* Admin Delete Record Modal (Native Bottom Sheet on mobile) */}
         {deletingRecord && (
-          <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/55">
+          <div
+            onClick={() => !isDeleting && setDeletingRecord(null)}
+            className="fixed inset-0 z-50 flex items-end sm:items-center justify-center sm:p-4 bg-black/55 backdrop-blur-[2px]"
+          >
             <div
-              className="bg-white dark:bg-[#10252C] border border-[#EAE6DC] dark:border-teal-900/50 rounded-[24px] w-full max-w-md shadow-2xl overflow-hidden p-6 text-center"
+              className="bg-white dark:bg-[#10252C] border-t sm:border border-black/[0.06] dark:border-white/[0.08] rounded-t-[28px] sm:rounded-[24px] w-full sm:max-w-md shadow-2xl overflow-hidden p-6 pb-[max(1.5rem,env(safe-area-inset-bottom))] text-center"
               onClick={(e) => e.stopPropagation()}
             >
+              <div className="sm:hidden flex justify-center -mt-3 mb-4">
+                <span className="w-10 h-1 rounded-full bg-slate-300 dark:bg-slate-600" />
+              </div>
               <div className="flex justify-center mb-3">
-                <AlertTriangle className="w-10 h-10 text-rose-500" />
+                <AlertTriangle className="w-9 h-9 text-[#982B2B] dark:text-red-400" />
               </div>
 
-              <h3 className="text-lg font-bold text-[#12323A] dark:text-white mb-2">
+              <h3 className="text-base sm:text-lg font-bold text-[#12323A] dark:text-white mb-2">
                 {isKm ? 'បញ្ជាក់ការលុបកំណត់ត្រា' : 'Confirm Delete Record'}
               </h3>
 
@@ -1222,7 +1314,7 @@ export default function DonationsPage({
                   <>
                     តើលោកអ្នកពិតជាចង់លុបកំណត់ត្រារបស់{' '}
                     <strong className="text-[#12323A] dark:text-white">{deletingRecord.name}</strong> ចំនួន{' '}
-                    <strong className="text-emerald-700 dark:text-emerald-400 font-rajdhani font-bold">
+                    <strong className="text-[#163F48] dark:text-[#E2BD42] font-rajdhani font-bold">
                       {deletingRecord.amount.toLocaleString()} ៛
                     </strong>{' '}
                     ពី «<span className="font-semibold">{deletingRecord.source_name}</span>» មែនទេ?
@@ -1230,7 +1322,7 @@ export default function DonationsPage({
                 ) : (
                   <>
                     Delete record for <strong className="text-[#12323A] dark:text-white">{deletingRecord.name}</strong> (
-                    <strong className="text-emerald-700 dark:text-emerald-400 font-rajdhani font-bold">
+                    <strong className="text-[#163F48] dark:text-[#E2BD42] font-rajdhani font-bold">
                       {deletingRecord.amount.toLocaleString()} KHR
                     </strong>
                     ) from "{deletingRecord.source_name}"?
@@ -1238,14 +1330,14 @@ export default function DonationsPage({
                 )}
               </p>
 
-              <p className="text-xs text-rose-500 mb-5">
+              <p className="text-xs text-[#982B2B] dark:text-red-400 mb-5">
                 {isKm
                   ? 'សកម្មភាពនេះនឹងលុបចេញពីមូលដ្ឋានទិន្នន័យជាអចិន្ត្រៃយ៍។'
                   : 'This action is permanent and cannot be undone.'}
               </p>
 
               {deleteError && (
-                <div className="mb-4 p-2.5 text-xs text-rose-600 dark:text-rose-400 border border-rose-200 dark:border-rose-900/50 rounded-xl">
+                <div className="mb-4 p-2.5 text-xs text-[#982B2B] dark:text-red-400 border border-red-200 dark:border-red-900/50 rounded-xl">
                   {deleteError}
                 </div>
               )}
@@ -1255,7 +1347,7 @@ export default function DonationsPage({
                   type="button"
                   onClick={() => setDeletingRecord(null)}
                   disabled={isDeleting}
-                  className="px-4 py-2 text-xs sm:text-sm font-medium text-[#6B7477] dark:text-slate-300 hover:text-[#12323A] dark:hover:text-white cursor-pointer"
+                  className="px-4 py-2 text-sm font-medium text-[#6B7477] dark:text-slate-300 hover:text-[#12323A] dark:hover:text-white cursor-pointer"
                 >
                   {isKm ? 'បោះបង់' : 'Cancel'}
                 </button>
@@ -1263,7 +1355,7 @@ export default function DonationsPage({
                   type="button"
                   onClick={handleConfirmDelete}
                   disabled={isDeleting}
-                  className="px-4 py-2 text-xs sm:text-sm font-medium text-white bg-rose-600 hover:bg-rose-700 transition-colors rounded-xl flex items-center gap-2 cursor-pointer disabled:opacity-50"
+                  className="px-5 py-2 text-sm font-medium text-white bg-[#982B2B] hover:bg-[#7E2222] transition-colors rounded-xl flex items-center gap-2 cursor-pointer disabled:opacity-50"
                 >
                   {isDeleting && <Loader2 className="w-4 h-4 animate-spin" />}
                   <span>{isKm ? 'លុបកំណត់ត្រា' : 'Delete Record'}</span>
@@ -1273,7 +1365,7 @@ export default function DonationsPage({
           </div>
         )}
 
-        {/* Toast */}
+        {/* Toast Notification */}
         {toastMessage && (
           <div className="fixed bottom-20 md:bottom-6 right-6 z-50 flex items-center gap-2.5 px-4 py-2.5 bg-[#12323A] text-white rounded-2xl shadow-lg text-xs sm:text-sm">
             <CheckCircle2 className="w-4 h-4 text-[#E2BD42] shrink-0" />

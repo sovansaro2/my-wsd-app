@@ -71,7 +71,7 @@ const PeriodCard = React.memo(function PeriodCard({
     <div 
       onClick={() => onClick(period)}
       style={{ contentVisibility: 'auto', containIntrinsicSize: '0 140px' }}
-      className="relative flex flex-col items-center justify-between p-2.5 sm:p-4 bg-white dark:bg-[#10252C] rounded-xl sm:rounded-2xl border border-[#EAE6DC] dark:border-teal-900/40 hover:border-[#163F48]/45 dark:hover:border-[#E2BD42]/50 hover:shadow-sm transition-all duration-200 active:scale-95 cursor-pointer group text-center overflow-hidden"
+      className="relative flex flex-col items-center justify-between p-2.5 sm:p-4 app-card rounded-[16px] sm:rounded-[20px] hover:border-[#163F48]/35 dark:hover:border-[#E2BD42]/45 hover:shadow-md transition-all duration-150 active:scale-[0.95] cursor-pointer group text-center overflow-hidden"
     >
       {!isAdmin && (
         <div className="absolute inset-0 z-20 bg-[#0B171B]/50 dark:bg-black/60 flex flex-col items-center justify-center pointer-events-none transition-all">
@@ -640,24 +640,24 @@ export default function Records({ userRole, onAddRecord }: RecordsProps = {}) {
   };
 
   if (isLoading) {
-    return <LoadingScreen className="h-full bg-[#F8F6F0] dark:bg-[#0B171B] transition-colors duration-200" />;
+    return <LoadingScreen className="h-full transition-colors duration-200" />;
   }
 
   if (!selectedPeriod || userRole !== 'admin') {
     return (
       <>
-      <div className="flex flex-col md:bg-transparent bg-[#F8F6F0] dark:bg-[#0B171B] transition-colors duration-200 pb-24 md:pb-4 font-battambang relative">
-        <div className="bg-[#F8F6F0]/95 dark:bg-[#0B171B]/95 backdrop-blur-sm md:bg-white md:dark:bg-[#10252C] md:rounded-2xl md:border md:border-[#EAE6DC] dark:md:border-teal-900/40 px-4 sm:px-6 pt-4 pb-3.5 border-b border-[#EAE6DC] dark:border-teal-900/40 z-10 sticky top-0 md:static md:mb-6">
+      <div className="flex flex-col transition-colors duration-200 pb-6 md:pb-4 font-battambang relative">
+        <div className="app-card rounded-[20px] px-4 sm:px-6 py-3.5 sm:py-4 mb-4 sm:mb-5">
           <div className="w-full flex items-center justify-between gap-3">
-            <div>
-              <h1 className="text-base sm:text-xl font-title text-[#12323A] dark:text-white">{t('records_title')}</h1>
+            <div className="min-w-0">
+              <h1 className="text-base sm:text-xl font-title text-[#12323A] dark:text-white leading-tight truncate">{t('records_title')}</h1>
               <p className="text-[11px] sm:text-xs text-[#5C7378] dark:text-slate-400 mt-0.5">{t('records_total_periods', { count: periods.length })}</p>
             </div>
             {userRole === 'admin' && (
               <div className="flex items-center gap-2 shrink-0">
                 <button
                   onClick={() => setShowExcelImport(true)}
-                  className="inline-flex items-center gap-1.5 px-3 py-2 text-xs sm:text-sm font-medium text-[#163F48] dark:text-[#E2BD42] bg-white dark:bg-[#10252C] border border-[#EAE6DC] dark:border-teal-900/50 hover:border-[#163F48] dark:hover:border-[#E2BD42] rounded-xl transition-colors cursor-pointer whitespace-nowrap"
+                  className="inline-flex items-center justify-center gap-1.5 min-h-[38px] px-3 py-2 text-xs sm:text-sm font-medium text-[#163F48] dark:text-[#E2BD42] bg-transparent border border-[#E5E0D5] dark:border-white/[0.12] hover:border-[#163F48] dark:hover:border-[#E2BD42] rounded-xl transition-all active:scale-95 cursor-pointer whitespace-nowrap"
                   title={language === 'en' ? 'Import from Excel (.xlsb / .xlsx / .xls / .csv)' : 'នាំចូលទិន្នន័យពី Excel (.xlsb / .xlsx / .xls)'}
                 >
                   <FileSpreadsheet className="w-4 h-4" />
@@ -665,7 +665,7 @@ export default function Records({ userRole, onAddRecord }: RecordsProps = {}) {
                 </button>
                 <button 
                   onClick={openAddSeilModal}
-                  className="flex items-center gap-1.5 px-3.5 py-2 bg-[#163F48] hover:bg-[#12323A] text-white text-xs sm:text-sm font-medium rounded-xl transition-colors shadow-sm cursor-pointer whitespace-nowrap shrink-0"
+                  className="flex items-center justify-center gap-1.5 min-h-[38px] px-3.5 py-2 bg-[#163F48] hover:bg-[#12323A] text-white text-xs sm:text-sm font-medium rounded-xl transition-all active:scale-95 shadow-sm cursor-pointer whitespace-nowrap shrink-0"
                 >
                   <Plus className="w-4 h-4" />
                   <span>{t('records_btn_add_new')}</span>
@@ -675,7 +675,7 @@ export default function Records({ userRole, onAddRecord }: RecordsProps = {}) {
           </div>
         </div>
 
-        <div className="flex-1 md:overflow-visible overflow-y-auto px-3 sm:px-4 md:px-0 py-4 md:py-0">
+        <div className="flex-1 w-full">
           <div className="w-full">
             <div className="grid grid-cols-3 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 gap-2.5 sm:gap-4">
               {periods.map(period => (

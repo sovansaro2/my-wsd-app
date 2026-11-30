@@ -112,7 +112,7 @@ export default function ImageSlider() {
 
   if (total === 0) {
     return (
-      <div className="relative w-full overflow-hidden rounded-[24px] border border-[#EAE6DC] dark:border-teal-900/40 bg-[#163F48] dark:bg-[#0F2A31] select-none aspect-[16/10] sm:aspect-[16/9] max-h-[250px] sm:max-h-[300px] md:max-h-[340px] flex flex-col items-center justify-center text-center px-6">
+      <div className="relative w-full overflow-hidden rounded-[20px] border border-black/[0.06] dark:border-white/[0.08] shadow-[0_6px_22px_rgba(14,44,52,0.12)] bg-[#163F48] dark:bg-[#0F2A31] select-none aspect-[16/10] sm:aspect-[16/9] max-h-[240px] sm:max-h-[300px] md:max-h-[340px] flex flex-col items-center justify-center text-center px-6">
         <img
           src="/logo.png"
           alt="វត្តស្នាយដួច"
@@ -130,7 +130,7 @@ export default function ImageSlider() {
 
   return (
     <div
-      className="relative w-full overflow-hidden rounded-[24px] border border-[#EAE6DC] dark:border-teal-900/40 bg-[#12323A] select-none aspect-[16/10] sm:aspect-[16/9] max-h-[250px] sm:max-h-[300px] md:max-h-[340px]"
+      className="relative w-full overflow-hidden rounded-[20px] border border-black/[0.06] dark:border-white/[0.08] shadow-[0_6px_22px_rgba(14,44,52,0.12)] bg-[#12323A] select-none aspect-[16/10] sm:aspect-[16/9] max-h-[240px] sm:max-h-[300px] md:max-h-[340px]"
       onMouseEnter={() => setIsPaused(true)}
       onMouseLeave={() => setIsPaused(false)}
       onTouchStart={handleTouchStart}

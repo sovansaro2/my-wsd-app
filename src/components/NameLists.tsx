@@ -15,6 +15,7 @@ import { FONT_EMBED_CSS } from '../lib/fontEmbed';
 import { playSuccessSound } from '../lib/sound';
 import CeremonyExpenseReportModal from './CeremonyExpenseReportModal';
 import { khmerNumberToWords } from '../lib/khmerNumberToWords';
+import type { CustomTableColumn } from '../lib/excelImportParser';
 
 const ExcelImportModal = lazy(() => import('./ExcelImportModal'));
 
@@ -71,13 +72,13 @@ const CategoryCard = React.memo(function CategoryCard({
     <button
       onClick={() => onClick(category)}
       style={{ contentVisibility: 'auto', containIntrinsicSize: '0 140px' }}
-      className={`relative flex flex-col items-center justify-between p-2.5 sm:p-4 bg-white dark:bg-[#10252C] rounded-xl sm:rounded-2xl border ${
+      className={`relative flex flex-col items-center justify-between p-2.5 sm:p-4 app-card rounded-[16px] sm:rounded-[20px] ${
         isRed
-          ? 'border-[#E8D2D2] dark:border-rose-900/40 hover:border-[#982B2B]/55 dark:hover:border-rose-700/70'
+          ? 'hover:border-[#982B2B]/45 dark:hover:border-rose-600/60'
           : isAmber 
-          ? 'border-[#E6DAB6] dark:border-amber-900/40 hover:border-[#9A7B1C]/60 dark:hover:border-[#E2BD42]/60' 
-          : 'border-[#EAE6DC] dark:border-teal-900/40 hover:border-[#163F48]/45 dark:hover:border-[#E2BD42]/50'
-      } hover:shadow-sm transition-all duration-200 active:scale-95 group text-center overflow-hidden cursor-pointer`}
+          ? 'hover:border-[#9A7B1C]/50 dark:hover:border-[#E2BD42]/55' 
+          : 'hover:border-[#163F48]/35 dark:hover:border-[#E2BD42]/45'
+      } hover:shadow-md transition-all duration-150 active:scale-[0.95] group text-center overflow-hidden cursor-pointer`}
     >
       {!isAdmin && (
         <div className="absolute inset-0 z-20 bg-[#0B171B]/50 dark:bg-black/60 flex flex-col items-center justify-center pointer-events-none transition-all">
@@ -175,6 +176,7 @@ export default function NameLists({ userRole, onManageNameLists }: { userRole?: 
   const [referrer, setReferrer] = useState('');
   const [traiLiang, setTraiLiang] = useState('');
   const [others, setOthers] = useState('');
+  const [customCells, setCustomCells] = useState<Record<string, string>>({});
   const [notifyPublic, setNotifyPublic] = useState(false);
   const [is100kDonor, setIs100kDonor] = useState(false);
   const [isSaving, setIsSaving] = useState(false);
@@ -314,6 +316,7 @@ export default function NameLists({ userRole, onManageNameLists }: { userRole?: 
     setReferrer('');
     setTraiLiang('');
     setOthers('');
+    setCustomCells({});
     setNotifyPublic(false);
     setIs100kDonor(false);
     setIsRecordModalOpen(true);
@@ -337,6 +340,13 @@ export default function NameLists({ userRole, onManageNameLists }: { userRole?: 
     setReferrer(record.referrer || '');
     setTraiLiang(record.metadata?.trai_liang || '');
     setOthers(record.metadata?.others || '');
+    const initialCells: Record<string, string> = {};
+    if (record.metadata?._cells && typeof record.metadata._cells === 'object') {
+      for (const [k, v] of Object.entries(record.metadata._cells)) {
+        initialCells[k] = v !== null && v !== undefined ? String(v) : '';
+      }
+    }
+    setCustomCells(initialCells);
     setNotifyPublic(false);
     setIs100kDonor(record.is_100k_donor || false);
     setIsRecordModalOpen(true);
@@ -344,21 +354,65 @@ export default function NameLists({ userRole, onManageNameLists }: { userRole?: 
 
   const handleSaveRecord = async () => {
     const isKathinaList = selectedCategory?.name?.includes('កឋិន');
-    if (!name.trim() || (!isKathinaList && !amount.trim()) || !selectedCategory) return;
+    const activeDynamicSchema: CustomTableColumn[] | null =
+      records.find((r) => Array.isArray(r.metadata?._table_schema) && r.metadata._table_schema.length > 0)
+        ?.metadata?._table_schema || null;
+
+    let resolvedName = name.split('\n').map(l => l.trim()).filter(Boolean).join('\n');
+    let resolvedAmount = parseFloat(amount) || 0;
+    let resolvedNote = note.trim() || null;
+    let resolvedReferrer = referrer.trim() || null;
+    let metadataPayload: Record<string, any> = {
+      trai_liang: traiLiang.trim() || null,
+      others: others.trim() || null,
+    };
+
+    if (activeDynamicSchema && activeDynamicSchema.length > 0) {
+      const nextCells: Record<string, string | number> = {};
+      for (const col of activeDynamicSchema) {
+        const rawVal = (customCells[col.key] ?? '').trim();
+        if (col.type === 'currency' || col.role === 'amount' || col.role === 'income' || col.role === 'expense') {
+          const cleanedNum = Number(rawVal.replace(/[,៛\s$]/g, ''));
+          if (rawVal && Number.isFinite(cleanedNum) && col.currencyUnit !== 'USD') {
+            nextCells[col.key] = cleanedNum;
+          } else {
+            nextCells[col.key] = rawVal;
+          }
+          if ((col.role === 'amount' || col.role === 'income' || col.role === 'expense') && Number.isFinite(cleanedNum) && cleanedNum >= 0) {
+            resolvedAmount = cleanedNum;
+          }
+        } else {
+          nextCells[col.key] = rawVal;
+        }
+        if (col.role === 'name' && rawVal) resolvedName = rawVal;
+        if (col.role === 'note') resolvedNote = rawVal || null;
+        if (col.role === 'referrer') resolvedReferrer = rawVal || null;
+      }
+      if (!resolvedName) {
+        const firstFilled = activeDynamicSchema
+          .map((col) => String(nextCells[col.key] ?? '').trim())
+          .find(Boolean);
+        if (firstFilled) resolvedName = firstFilled;
+      }
+      metadataPayload = {
+        ...metadataPayload,
+        _table_schema: activeDynamicSchema,
+        _cells: nextCells,
+      };
+    }
+
+    if (!resolvedName || (!isKathinaList && !activeDynamicSchema && !amount.trim()) || !selectedCategory) return;
     
     setIsSaving(true);
     try {
       const recordData = {
         category_id: selectedCategory.id,
-        name: name.split('\n').map(l => l.trim()).filter(Boolean).join('\n'),
-        amount: parseFloat(amount) || 0,
-        note: note.trim() || null,
-        referrer: referrer.trim() || null,
+        name: resolvedName,
+        amount: resolvedAmount,
+        note: resolvedNote,
+        referrer: resolvedReferrer,
         is_100k_donor: is100kDonor,
-        metadata: {
-            trai_liang: traiLiang.trim() || null,
-            others: others.trim() || null
-        },
+        metadata: metadataPayload,
         ...(notifyPublic && !editingRecord ? { notify_public: true, category_name: selectedCategory.name } : {})
       };
 
@@ -378,7 +432,6 @@ export default function NameLists({ userRole, onManageNameLists }: { userRole?: 
       setTimeout(() => setShowSuccessPopup(false), 3000);
     } catch (error) {
       console.error('Error saving record:', error);
-      alert(t('list_alert_error'));
     } finally {
       setIsSaving(false);
     }
@@ -624,6 +677,9 @@ export default function NameLists({ userRole, onManageNameLists }: { userRole?: 
   const isListClosed = closedLists.includes(selectedCategory?.name || '');
   const isKathina = selectedCategory?.name?.includes('កឋិន');
   const isExpenseList = selectedCategory?.name?.includes('ចំណាយ') || selectedCategory?.name === 'បញ្ជីថវិការចំណាយក្នុងកម្មវិធីបុណ្យ';
+  const dynamicSchema: CustomTableColumn[] | null =
+    records.find((r) => Array.isArray(r.metadata?._table_schema) && r.metadata._table_schema.length > 0)
+      ?.metadata?._table_schema || null;
   const hasAnyNote = filteredRecords.some(r => r.note || r.metadata?.trai_liang || r.metadata?.others);
 
   const getCategoryIcon = (name: string) => {
@@ -665,18 +721,18 @@ export default function NameLists({ userRole, onManageNameLists }: { userRole?: 
 
     return (
       <>
-      <div className="flex flex-col md:bg-transparent bg-[#F8F6F0] dark:bg-[#0B171B] transition-colors duration-200 pb-24 md:pb-4 font-battambang md:overflow-visible overflow-y-auto">
-        <div className="bg-[#F8F6F0]/95 dark:bg-[#0B171B]/95 backdrop-blur-sm md:bg-white md:dark:bg-[#10252C] md:rounded-2xl md:border md:border-[#EAE6DC] dark:md:border-teal-900/40 px-4 sm:px-6 pt-4 pb-3.5 shadow-none dark:shadow-none border-b border-[#EAE6DC] dark:border-teal-900/40 z-10 sticky top-0 md:static md:mb-6">
+      <div className="flex flex-col transition-colors duration-200 pb-6 md:pb-4 font-battambang">
+        <div className="app-card rounded-[20px] px-4 sm:px-6 py-3.5 sm:py-4 mb-4 sm:mb-5">
           <div className="w-full flex items-center justify-between gap-3">
-            <div>
-              <h2 className="text-base sm:text-xl font-title text-[#12323A] dark:text-white leading-normal">{t('lists_main_title')}</h2>
+            <div className="min-w-0">
+              <h2 className="text-base sm:text-xl font-title text-[#12323A] dark:text-white leading-tight truncate">{t('lists_main_title')}</h2>
               <p className="text-[11px] sm:text-xs text-[#5C7378] dark:text-slate-400 mt-0.5">សរុប {categories.length} បញ្ជី</p>
             </div>
             {userRole === 'admin' && (
               <div className="flex items-center gap-2 shrink-0">
                 <button
                   onClick={() => setShowExcelImport(true)}
-                  className="inline-flex items-center gap-1.5 px-3 py-2 text-xs sm:text-sm font-medium text-[#163F48] dark:text-[#E2BD42] bg-white dark:bg-[#10252C] border border-[#EAE6DC] dark:border-teal-900/50 hover:border-[#163F48] dark:hover:border-[#E2BD42] rounded-xl transition-colors focus:outline-none cursor-pointer whitespace-nowrap"
+                  className="inline-flex items-center justify-center gap-1.5 min-h-[38px] px-3 py-2 text-xs sm:text-sm font-medium text-[#163F48] dark:text-[#E2BD42] bg-transparent border border-[#E5E0D5] dark:border-white/[0.12] hover:border-[#163F48] dark:hover:border-[#E2BD42] rounded-xl transition-all active:scale-95 focus:outline-none cursor-pointer whitespace-nowrap"
                   title={language === 'en' ? 'Import from Excel (.xlsb / .xlsx / .xls / .csv)' : 'នាំចូលទិន្នន័យពី Excel (.xlsb / .xlsx / .xls)'}
                 >
                   <FileSpreadsheet className="w-4 h-4" />
@@ -684,7 +740,7 @@ export default function NameLists({ userRole, onManageNameLists }: { userRole?: 
                 </button>
                 <button 
                   onClick={openAddCatModal}
-                  className="inline-flex items-center gap-1.5 px-3.5 py-2 bg-[#163F48] hover:bg-[#12323A] text-white text-xs sm:text-sm font-medium rounded-xl transition-colors shadow-sm focus:outline-none cursor-pointer whitespace-nowrap shrink-0"
+                  className="inline-flex items-center justify-center gap-1.5 min-h-[38px] px-3.5 py-2 bg-[#163F48] hover:bg-[#12323A] text-white text-xs sm:text-sm font-medium rounded-xl transition-all active:scale-95 shadow-sm focus:outline-none cursor-pointer whitespace-nowrap shrink-0"
                   title={t('lists_add_new_folder')}
                 >
                   <Plus className="w-4 h-4" />
@@ -694,15 +750,15 @@ export default function NameLists({ userRole, onManageNameLists }: { userRole?: 
             )}
           </div>
         </div>
-        <div className="px-3 sm:px-4 md:px-0 py-4 md:py-0 w-full">
+        <div className="w-full">
           {roofCat && (
-            <div className="mb-6">
-              <h3 className="text-[13px] sm:text-sm font-medium text-[#4A6369] dark:text-slate-400 mb-3 font-battambang">
+            <div className="mb-5">
+              <h3 className="text-[13px] sm:text-sm font-medium text-[#4A6369] dark:text-slate-400 mb-2.5 px-0.5 font-battambang">
                 {t('lists_category_roof')}
               </h3>
               <button 
                 onClick={() => handleCategoryClick(roofCat)}
-                className="w-full text-left bg-gradient-to-r from-[#163F48] to-[#12323A] rounded-2xl p-4 sm:p-5 border border-[#E2BD42]/25 shadow-md shadow-[#163F48]/15 relative overflow-hidden transition-transform active:scale-[0.99] cursor-pointer"
+                className="w-full text-left bg-gradient-to-br from-[#184650] via-[#143942] to-[#0F2C34] rounded-[20px] p-4 sm:p-5 border border-[#E2BD42]/20 shadow-[0_8px_24px_rgba(14,44,52,0.16)] relative overflow-hidden transition-transform active:scale-[0.985] cursor-pointer"
               >
                 {userRole !== 'admin' && (
                   <div className="absolute inset-0 z-30 bg-[#0B171B]/50 dark:bg-black/60 flex items-center justify-center pointer-events-none transition-all">
@@ -988,9 +1044,9 @@ export default function NameLists({ userRole, onManageNameLists }: { userRole?: 
                 <span>{isExpenseList ? 'ចំនួនមុខចំណាយសរុប' : t('list_total_records')}៖ <span className="text-zinc-900 dark:text-white font-medium">{filteredRecords.length} មុខ</span></span>
               )}
             </div>
-            {(selectedCategory?.name === 'លុយចងដៃខ្ចី' || selectedCategory?.name === 'បញ្ជីឈ្មោះបុណ្យផ្កា' || selectedCategory?.name === 'ទិញកណ្ដឹងដាក់ដំបូលព្រះវិហារ' || selectedCategory?.name === 'ទិញកម្រាលព្រំ (វគ្គ១)' || selectedCategory?.name === 'ទិញកម្រាលព្រំ (វគ្គ២)' || isExpenseList) && (
+            {(selectedCategory?.name === 'លុយចងដៃខ្ចី' || selectedCategory?.name === 'បញ្ជីឈ្មោះបុណ្យផ្កា' || selectedCategory?.name === 'ទិញកណ្ដឹងដាក់ដំបូលព្រះវិហារ' || selectedCategory?.name === 'ទិញកម្រាលព្រំ (វគ្គ១)' || selectedCategory?.name === 'ទិញកម្រាលព្រំ (វគ្គ២)' || isExpenseList || (Boolean(dynamicSchema) && totalAmount > 0)) && (
               <div className="text-[13.5px] font-medium text-zinc-600 dark:text-slate-400 font-battambang">
-                {isExpenseList ? 'សរុបការចំណាយ' : t('list_total_amount')}៖ <span className={`font-medium ${isExpenseList ? 'text-amber-600 dark:text-amber-400 font-bold' : 'text-zinc-900 dark:text-white'}`}>{formatCurrency(totalAmount)}</span>
+                {isExpenseList ? 'សរុបការចំណាយ' : t('list_total_amount')}៖ <span className={`font-medium font-rajdhani ${isExpenseList ? 'text-amber-600 dark:text-amber-400 font-bold' : 'text-zinc-900 dark:text-white font-semibold'}`}>{formatCurrency(totalAmount)}</span>
               </div>
             )}
           </div>
@@ -1014,35 +1070,54 @@ export default function NameLists({ userRole, onManageNameLists }: { userRole?: 
                 exit={{ opacity: 0 }}
                 className="bg-white dark:bg-[#10252C] border border-[#EAE6DC] dark:border-teal-900/40 rounded-xl overflow-hidden mt-1 shadow-sm"
               >
-                {isKathina && (
+                {(isKathina || (dynamicSchema && dynamicSchema.length > 3)) && (
                   <div className="sm:hidden px-3 py-1.5 bg-[#F8F6F0] dark:bg-[#0B171B]/60 border-b border-[#EAE6DC] dark:border-teal-900/40 flex items-center justify-between text-[11px] text-[#5C7378] dark:text-slate-400 font-battambang">
-                    <span>តារាងឈ្មោះកឋិន (អាចអូសឆ្វេង-ស្ដាំដើម្បីមើលពេញលេញ)</span>
+                    <span>{dynamicSchema ? 'តារាងទិន្នន័យតាម Sheet (អូសឆ្វេង-ស្ដាំដើម្បីមើលពេញ)' : 'តារាងឈ្មោះកឋិន (អាចអូសឆ្វេង-ស្ដាំដើម្បីមើលពេញលេញ)'}</span>
                     <span className="font-rajdhani font-semibold">← →</span>
                   </div>
                 )}
                 <div className="overflow-x-auto scrollbar-thin">
-                  <table className={`w-full text-left border-collapse ${isKathina ? 'min-w-[620px] sm:min-w-[720px]' : (isExpenseList ? 'min-w-[580px]' : 'min-w-[460px]')}`}>
+                  <table className={`w-full text-left border-collapse ${dynamicSchema ? (dynamicSchema.length > 3 ? 'min-w-[640px]' : 'min-w-[460px]') : isKathina ? 'min-w-[620px] sm:min-w-[720px]' : (isExpenseList ? 'min-w-[580px]' : 'min-w-[460px]')}`}>
                     <thead>
                       <tr className="bg-[#F3EFE6] dark:bg-[#0D2026] border-b border-[#EAE6DC] dark:border-teal-900/40 text-[#12323A] dark:text-slate-200 text-[12px] sm:text-[14px] font-battambang font-medium">
                         <th className="px-2 sm:px-3 py-2.5 sm:py-3 w-10 sm:w-12 text-center whitespace-nowrap border-r border-[#EAE6DC] dark:border-teal-900/40">ល.រ</th>
-                        <th className={`px-3 sm:px-4 py-2.5 sm:py-3 border-r border-[#EAE6DC] dark:border-teal-900/40 ${isKathina ? 'min-w-[240px] sm:min-w-[300px]' : 'w-full min-w-[180px]'}`}>
-                          {isExpenseList ? 'មុខទំនិញ / បរិយាយការចំណាយ' : 'ឈ្មោះសប្បុរសជន'}
-                        </th>
-                        {isExpenseList && (
+                        {dynamicSchema ? (
+                          dynamicSchema.map((col) => (
+                            <th
+                              key={col.key}
+                              className={`px-3 sm:px-4 py-2.5 sm:py-3 whitespace-nowrap border-r border-[#EAE6DC] dark:border-teal-900/40 ${
+                                col.align === 'right'
+                                  ? 'text-right'
+                                  : col.align === 'center'
+                                  ? 'text-center'
+                                  : 'text-left'
+                              } ${col.role === 'name' ? 'min-w-[180px]' : ''}`}
+                            >
+                              {col.label}
+                            </th>
+                          ))
+                        ) : (
                           <>
-                            <th className="px-2 sm:px-3 py-2.5 sm:py-3 w-24 sm:min-w-[130px] text-center whitespace-nowrap border-r border-[#EAE6DC] dark:border-teal-900/40">អ្នកចាត់ចែង/អ្នកទិញ</th>
-                            <th className="px-2.5 sm:px-4 py-2.5 sm:py-3 w-24 sm:w-32 whitespace-nowrap text-right border-r border-[#EAE6DC] dark:border-teal-900/40">ទឹកប្រាក់</th>
+                            <th className={`px-3 sm:px-4 py-2.5 sm:py-3 border-r border-[#EAE6DC] dark:border-teal-900/40 ${isKathina ? 'min-w-[240px] sm:min-w-[300px]' : 'w-full min-w-[180px]'}`}>
+                              {isExpenseList ? 'មុខទំនិញ / បរិយាយការចំណាយ' : 'ឈ្មោះសប្បុរសជន'}
+                            </th>
+                            {isExpenseList && (
+                              <>
+                                <th className="px-2 sm:px-3 py-2.5 sm:py-3 w-24 sm:min-w-[130px] text-center whitespace-nowrap border-r border-[#EAE6DC] dark:border-teal-900/40">អ្នកចាត់ចែង/អ្នកទិញ</th>
+                                <th className="px-2.5 sm:px-4 py-2.5 sm:py-3 w-24 sm:w-32 whitespace-nowrap text-right border-r border-[#EAE6DC] dark:border-teal-900/40">ទឹកប្រាក់</th>
+                              </>
+                            )}
+                            {isKathina && (
+                              <>
+                                <th className="px-2.5 sm:px-3 py-2.5 sm:py-3 w-24 sm:w-28 text-center whitespace-nowrap border-r border-[#EAE6DC] dark:border-teal-900/40">ត្រៃ/លៀង</th>
+                                <th className="px-2.5 sm:px-3 py-2.5 sm:py-3 w-24 sm:w-28 text-right whitespace-nowrap border-r border-[#EAE6DC] dark:border-teal-900/40">ថវិកា</th>
+                                <th className="px-2.5 sm:px-3 py-2.5 sm:py-3 w-28 sm:min-w-[140px] text-center whitespace-nowrap border-r border-[#EAE6DC] dark:border-teal-900/40">ផ្សេងៗ</th>
+                              </>
+                            )}
+                            {!isKathina && !isExpenseList && (
+                              <th className="px-2 sm:px-4 py-2.5 sm:py-3 w-20 sm:w-28 whitespace-nowrap text-right border-r border-gray-200 dark:border-slate-700">ថវិកា</th>
+                            )}
                           </>
-                        )}
-                        {isKathina && (
-                          <>
-                            <th className="px-2.5 sm:px-3 py-2.5 sm:py-3 w-24 sm:w-28 text-center whitespace-nowrap border-r border-[#EAE6DC] dark:border-teal-900/40">ត្រៃ/លៀង</th>
-                            <th className="px-2.5 sm:px-3 py-2.5 sm:py-3 w-24 sm:w-28 text-right whitespace-nowrap border-r border-[#EAE6DC] dark:border-teal-900/40">ថវិកា</th>
-                            <th className="px-2.5 sm:px-3 py-2.5 sm:py-3 w-28 sm:min-w-[140px] text-center whitespace-nowrap border-r border-[#EAE6DC] dark:border-teal-900/40">ផ្សេងៗ</th>
-                          </>
-                        )}
-                        {!isKathina && !isExpenseList && (
-                          <th className="px-2 sm:px-4 py-2.5 sm:py-3 w-20 sm:w-28 whitespace-nowrap text-right border-r border-gray-200 dark:border-slate-700">ថវិកា</th>
                         )}
                         <th className="px-1.5 sm:px-3 py-2.5 sm:py-3 w-20 sm:w-24 text-center whitespace-nowrap">សកម្មភាព</th>
                       </tr>
@@ -1064,58 +1139,107 @@ export default function NameLists({ userRole, onManageNameLists }: { userRole?: 
                                 {index + 1}
                               </span>
                             </td>
-                            <td className={`px-3 sm:px-4 py-2 sm:py-3 align-middle border-r border-[#EAE6DC] dark:border-teal-900/40 ${isKathina ? 'min-w-[240px] sm:min-w-[300px]' : ''}`}>
-                              <div className="flex flex-col justify-center">
-                                <span className="font-normal text-[14px] sm:text-[15px] text-gray-900 dark:text-white leading-relaxed font-battambang break-words">
-                                  {record.name}
-                                </span>
-                                {record.note && (
-                                  <span className="text-[11px] sm:text-[12px] text-gray-500 dark:text-slate-400 mt-1 flex items-center gap-1.5 font-battambang">
-                                    <span className="w-1 h-1 rounded-full bg-gray-300 dark:bg-slate-600 shrink-0"></span>
-                                    <span className="line-clamp-1">{record.note}</span>
-                                  </span>
+                            {dynamicSchema ? (
+                              dynamicSchema.map((col) => {
+                                const cells = record.metadata?._cells || {};
+                                let cellVal: any = cells[col.key];
+                                if (cellVal === undefined) {
+                                  if (col.role === 'name') cellVal = record.name;
+                                  else if (col.role === 'amount' || col.role === 'income' || col.role === 'expense') cellVal = record.amount;
+                                  else if (col.role === 'note') cellVal = record.note || '';
+                                  else if (col.role === 'referrer') cellVal = record.referrer || '';
+                                  else cellVal = '';
+                                }
+                                const isNumericCell = typeof cellVal === 'number';
+                                const displayVal = isNumericCell
+                                  ? cellVal > 0
+                                    ? col.currencyUnit === 'USD'
+                                      ? `$${cellVal.toLocaleString()}`
+                                      : `${cellVal.toLocaleString()}៛`
+                                    : '-'
+                                  : String(cellVal ?? '').trim() || '-';
+
+                                return (
+                                  <td
+                                    key={col.key}
+                                    className={`px-3 sm:px-4 py-2 sm:py-3 align-middle border-r border-[#EAE6DC] dark:border-teal-900/40 ${
+                                      col.align === 'right'
+                                        ? 'text-right whitespace-nowrap'
+                                        : col.align === 'center'
+                                        ? 'text-center whitespace-nowrap'
+                                        : 'text-left'
+                                    }`}
+                                  >
+                                    <span
+                                      className={
+                                        col.align === 'right' || col.type === 'currency' || col.type === 'number'
+                                          ? 'text-[13px] sm:text-[15px] font-semibold text-[#163F48] dark:text-[#E2BD42] font-rajdhani tabular-nums'
+                                          : col.type === 'date'
+                                          ? 'text-[12.5px] sm:text-[14px] text-gray-600 dark:text-slate-300 font-rajdhani'
+                                          : 'text-[13.5px] sm:text-[15px] text-gray-900 dark:text-white leading-relaxed font-battambang break-words'
+                                      }
+                                    >
+                                      {displayVal}
+                                    </span>
+                                  </td>
+                                );
+                              })
+                            ) : (
+                              <>
+                                <td className={`px-3 sm:px-4 py-2 sm:py-3 align-middle border-r border-[#EAE6DC] dark:border-teal-900/40 ${isKathina ? 'min-w-[240px] sm:min-w-[300px]' : ''}`}>
+                                  <div className="flex flex-col justify-center">
+                                    <span className="font-normal text-[14px] sm:text-[15px] text-gray-900 dark:text-white leading-relaxed font-battambang break-words">
+                                      {record.name}
+                                    </span>
+                                    {record.note && (
+                                      <span className="text-[11px] sm:text-[12px] text-gray-500 dark:text-slate-400 mt-1 flex items-center gap-1.5 font-battambang">
+                                        <span className="w-1 h-1 rounded-full bg-gray-300 dark:bg-slate-600 shrink-0"></span>
+                                        <span className="line-clamp-1">{record.note}</span>
+                                      </span>
+                                    )}
+                                  </div>
+                                </td>
+                                {isExpenseList && (
+                                  <>
+                                    <td className="px-2 sm:px-3 py-2 sm:py-3 text-center align-middle border-r border-[#EAE6DC] dark:border-teal-900/40">
+                                      <span className="text-[12.5px] sm:text-[14px] text-gray-800 dark:text-slate-200 font-battambang whitespace-nowrap">
+                                        {record.referrer || '-'}
+                                      </span>
+                                    </td>
+                                    <td className="px-2.5 sm:px-4 py-2 sm:py-3 align-middle text-right border-r border-[#EAE6DC] dark:border-teal-900/40">
+                                      <span className="text-[13px] sm:text-[15px] font-semibold text-red-600 dark:text-red-400 whitespace-nowrap font-rajdhani">
+                                        {formatCurrency(record.amount)}
+                                      </span>
+                                    </td>
+                                  </>
                                 )}
-                              </div>
-                            </td>
-                            {isExpenseList && (
-                              <>
-                                <td className="px-2 sm:px-3 py-2 sm:py-3 text-center align-middle border-r border-[#EAE6DC] dark:border-teal-900/40">
-                                  <span className="text-[12.5px] sm:text-[14px] text-gray-800 dark:text-slate-200 font-battambang whitespace-nowrap">
-                                    {record.referrer || '-'}
-                                  </span>
-                                </td>
-                                <td className="px-2.5 sm:px-4 py-2 sm:py-3 align-middle text-right border-r border-[#EAE6DC] dark:border-teal-900/40">
-                                  <span className="text-[13px] sm:text-[15px] font-semibold text-red-600 dark:text-red-400 whitespace-nowrap font-rajdhani">
-                                    {formatCurrency(record.amount)}
-                                  </span>
-                                </td>
+                                {isKathina && (
+                                  <>
+                                    <td className="px-2.5 sm:px-3 py-2 sm:py-3 text-center align-middle border-r border-[#EAE6DC] dark:border-teal-900/40 whitespace-nowrap">
+                                      <span className="text-[13px] sm:text-[14px] text-gray-800 dark:text-slate-200 font-battambang">
+                                        {record.metadata?.trai_liang || '-'}
+                                      </span>
+                                    </td>
+                                    <td className="px-2.5 sm:px-3 py-2 sm:py-3 text-right align-middle border-r border-[#EAE6DC] dark:border-teal-900/40 whitespace-nowrap">
+                                      <span className="text-[13px] sm:text-[15px] font-semibold text-[#163F48] dark:text-[#E2BD42] font-rajdhani">
+                                        {record.amount > 0 ? `${record.amount.toLocaleString()} ៛` : '-'}
+                                      </span>
+                                    </td>
+                                    <td className="px-2.5 sm:px-3 py-2 sm:py-3 text-center align-middle border-r border-[#EAE6DC] dark:border-teal-900/40">
+                                      <span className="text-[13px] sm:text-[14px] text-gray-800 dark:text-slate-200 font-battambang">
+                                        {record.metadata?.others || '-'}
+                                      </span>
+                                    </td>
+                                  </>
+                                )}
+                                {!isKathina && !isExpenseList && (
+                                  <td className="px-2 sm:px-4 py-2 sm:py-3 align-middle text-right border-r border-[#EAE6DC] dark:border-teal-900/40">
+                                    <span className="text-[13px] sm:text-[15px] font-medium text-[#163F48] dark:text-[#E2BD42] whitespace-nowrap font-rajdhani">
+                                      {formatCurrency(record.amount)}
+                                    </span>
+                                  </td>
+                                )}
                               </>
-                            )}
-                            {isKathina && (
-                              <>
-                                <td className="px-2.5 sm:px-3 py-2 sm:py-3 text-center align-middle border-r border-[#EAE6DC] dark:border-teal-900/40 whitespace-nowrap">
-                                  <span className="text-[13px] sm:text-[14px] text-gray-800 dark:text-slate-200 font-battambang">
-                                    {record.metadata?.trai_liang || '-'}
-                                  </span>
-                                </td>
-                                <td className="px-2.5 sm:px-3 py-2 sm:py-3 text-right align-middle border-r border-[#EAE6DC] dark:border-teal-900/40 whitespace-nowrap">
-                                  <span className="text-[13px] sm:text-[15px] font-semibold text-[#163F48] dark:text-[#E2BD42] font-rajdhani">
-                                    {record.amount > 0 ? `${record.amount.toLocaleString()} ៛` : '-'}
-                                  </span>
-                                </td>
-                                <td className="px-2.5 sm:px-3 py-2 sm:py-3 text-center align-middle border-r border-[#EAE6DC] dark:border-teal-900/40">
-                                  <span className="text-[13px] sm:text-[14px] text-gray-800 dark:text-slate-200 font-battambang">
-                                    {record.metadata?.others || '-'}
-                                  </span>
-                                </td>
-                              </>
-                            )}
-                            {!isKathina && !isExpenseList && (
-                              <td className="px-2 sm:px-4 py-2 sm:py-3 align-middle text-right border-r border-[#EAE6DC] dark:border-teal-900/40">
-                                <span className="text-[13px] sm:text-[15px] font-medium text-[#163F48] dark:text-[#E2BD42] whitespace-nowrap font-rajdhani">
-                                  {formatCurrency(record.amount)}
-                                </span>
-                              </td>
                             )}
                             <td className="px-1.5 sm:px-3 py-2 sm:py-3 align-middle text-center w-20 sm:w-24">
                               <div className="flex items-center justify-center gap-1 sm:gap-1.5">
@@ -1314,92 +1438,127 @@ export default function NameLists({ userRole, onManageNameLists }: { userRole?: 
                 </div>
               )}
 
-              <div>
-                <label className="block text-sm font-medium text-gray-700 dark:text-slate-300 mb-1.5 font-battambang">
-                  {isExpenseList ? 'មុខទំនិញ ឬការចំណាយ' : t('list_name')}
-                </label>
-                <textarea
-                  rows={2}
-                  value={name}
-                  onChange={(e) => setName(e.target.value)}
-                  className="w-full border border-gray-300 dark:border-slate-600 bg-white dark:bg-slate-800 text-gray-900 dark:text-white rounded-xl px-4 py-2.5 focus:outline-none focus:ring-2 focus:ring-[#163F48] font-battambang text-[14.5px] leading-relaxed resize-y min-h-[58px]"
-                  placeholder={isExpenseList ? 'ឧ. ជួលរោង តុ កៅអី, ថ្លៃចង្ហាន់...' : t('list_name_ph')}
-                />
-              </div>
-
-              {isExpenseList && (
-                <div>
-                  <label className="block text-sm font-medium text-gray-700 dark:text-slate-300 mb-1.5 font-battambang">
-                    អ្នកចាត់ចែង ឬអ្នកទិញ / អ្នកទទួលប្រាក់
-                  </label>
-                  <input
-                    type="text"
-                    value={referrer}
-                    onChange={(e) => setReferrer(e.target.value)}
-                    className="w-full border border-gray-300 dark:border-slate-600 bg-white dark:bg-slate-800 text-gray-900 dark:text-white rounded-xl px-4 py-2.5 focus:outline-none focus:ring-2 focus:ring-[#163F48] font-battambang text-[14.5px]"
-                    placeholder="ឧ. គណៈកម្មការវត្ត, លោកអាចារ្យ, ជាង..."
-                  />
+              {dynamicSchema ? (
+                <div className="space-y-3.5">
+                  {dynamicSchema.map((col) => (
+                    <div key={col.key}>
+                      <label className="block text-sm font-medium text-gray-700 dark:text-slate-300 mb-1.5 font-battambang">
+                        {col.label}
+                      </label>
+                      <input
+                        type={col.type === 'currency' && col.currencyUnit !== 'USD' ? 'number' : 'text'}
+                        value={customCells[col.key] ?? ''}
+                        onChange={(e) => {
+                          const val = e.target.value;
+                          setCustomCells((prev) => ({ ...prev, [col.key]: val }));
+                          if (col.role === 'name') setName(val);
+                          if (col.role === 'amount' || col.role === 'income' || col.role === 'expense') {
+                            setAmount(val);
+                            if (!isExpenseList && Number(val) >= 100000) setIs100kDonor(true);
+                          }
+                          if (col.role === 'note') setNote(val);
+                          if (col.role === 'referrer') setReferrer(val);
+                        }}
+                        className={`w-full border border-gray-300 dark:border-slate-600 bg-white dark:bg-slate-800 text-gray-900 dark:text-white rounded-xl px-4 py-2.5 focus:outline-none focus:ring-2 focus:ring-[#163F48] ${
+                          col.type === 'currency' || col.type === 'number'
+                            ? 'font-rajdhani font-semibold text-base'
+                            : 'font-battambang text-[14.5px]'
+                        }`}
+                        placeholder={col.label}
+                      />
+                    </div>
+                  ))}
                 </div>
-              )}
-
-              {isKathina && (
-                <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+              ) : (
+                <>
                   <div>
                     <label className="block text-sm font-medium text-gray-700 dark:text-slate-300 mb-1.5 font-battambang">
-                      ត្រៃ/លៀង
+                      {isExpenseList ? 'មុខទំនិញ ឬការចំណាយ' : t('list_name')}
+                    </label>
+                    <textarea
+                      rows={2}
+                      value={name}
+                      onChange={(e) => setName(e.target.value)}
+                      className="w-full border border-gray-300 dark:border-slate-600 bg-white dark:bg-slate-800 text-gray-900 dark:text-white rounded-xl px-4 py-2.5 focus:outline-none focus:ring-2 focus:ring-[#163F48] font-battambang text-[14.5px] leading-relaxed resize-y min-h-[58px]"
+                      placeholder={isExpenseList ? 'ឧ. ជួលរោង តុ កៅអី, ថ្លៃចង្ហាន់...' : t('list_name_ph')}
+                    />
+                  </div>
+
+                  {isExpenseList && (
+                    <div>
+                      <label className="block text-sm font-medium text-gray-700 dark:text-slate-300 mb-1.5 font-battambang">
+                        អ្នកចាត់ចែង ឬអ្នកទិញ / អ្នកទទួលប្រាក់
+                      </label>
+                      <input
+                        type="text"
+                        value={referrer}
+                        onChange={(e) => setReferrer(e.target.value)}
+                        className="w-full border border-gray-300 dark:border-slate-600 bg-white dark:bg-slate-800 text-gray-900 dark:text-white rounded-xl px-4 py-2.5 focus:outline-none focus:ring-2 focus:ring-[#163F48] font-battambang text-[14.5px]"
+                        placeholder="ឧ. គណៈកម្មការវត្ត, លោកអាចារ្យ, ជាង..."
+                      />
+                    </div>
+                  )}
+
+                  {isKathina && (
+                    <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                      <div>
+                        <label className="block text-sm font-medium text-gray-700 dark:text-slate-300 mb-1.5 font-battambang">
+                          ត្រៃ/លៀង
+                        </label>
+                        <input
+                          type="text"
+                          value={traiLiang}
+                          onChange={(e) => setTraiLiang(e.target.value)}
+                          className="w-full border border-gray-300 dark:border-slate-600 bg-white dark:bg-slate-800 text-gray-900 dark:text-white rounded-xl px-4 py-2.5 focus:outline-none focus:ring-2 focus:ring-[#163F48] font-battambang"
+                          placeholder="បញ្ជាក់ត្រៃ ឬលៀង..."
+                        />
+                      </div>
+                      <div>
+                        <label className="block text-sm font-medium text-gray-700 dark:text-slate-300 mb-1.5 font-battambang">
+                          ផ្សេងៗ
+                        </label>
+                        <input
+                          type="text"
+                          value={others}
+                          onChange={(e) => setOthers(e.target.value)}
+                          className="w-full border border-gray-300 dark:border-slate-600 bg-white dark:bg-slate-800 text-gray-900 dark:text-white rounded-xl px-4 py-2.5 focus:outline-none focus:ring-2 focus:ring-[#163F48] font-battambang"
+                          placeholder="កំណត់សម្គាល់ផ្សេងៗ..."
+                        />
+                      </div>
+                    </div>
+                  )}
+                  
+                  <div>
+                    <label className="block text-sm font-medium text-gray-700 dark:text-slate-300 mb-1.5 font-battambang">
+                      {isExpenseList ? 'ចំនួនទឹកប្រាក់ចំណាយ (រៀល)' : (isKathina ? 'ថវិកា / ចំនួនទឹកប្រាក់ (រៀល) - បើមាន' : t('list_amount'))}
+                    </label>
+                    <input
+                      type="number"
+                      value={amount}
+                      onChange={(e) => {
+                        const val = e.target.value;
+                        setAmount(val);
+                        if (!isExpenseList && Number(val) >= 100000) setIs100kDonor(true);
+                      }}
+                      className="w-full border border-gray-300 dark:border-slate-600 bg-white dark:bg-slate-800 text-gray-900 dark:text-white rounded-xl px-4 py-2.5 focus:outline-none focus:ring-2 focus:ring-[#163F48] font-rajdhani font-semibold text-base"
+                      placeholder={t('list_amount_ph')}
+                    />
+                  </div>
+
+                  <div>
+                    <label className="block text-sm font-medium text-gray-700 dark:text-slate-300 mb-1.5 font-battambang">
+                      {isExpenseList ? 'កំណត់សម្គាល់បន្ថែម ឬលេខប័ណ្ណទូទាត់' : 'ចំណាំ ឬទីលំនៅ (ភូមិ/ឃុំ/ស្រុក)'}
                     </label>
                     <input
                       type="text"
-                      value={traiLiang}
-                      onChange={(e) => setTraiLiang(e.target.value)}
-                      className="w-full border border-gray-300 dark:border-slate-600 bg-white dark:bg-slate-800 text-gray-900 dark:text-white rounded-xl px-4 py-2.5 focus:outline-none focus:ring-2 focus:ring-[#163F48] font-battambang"
-                      placeholder="បញ្ជាក់ត្រៃ ឬលៀង..."
+                      value={note}
+                      onChange={(e) => setNote(e.target.value)}
+                      className="w-full border border-gray-300 dark:border-slate-600 bg-white dark:bg-slate-800 text-gray-900 dark:text-white rounded-xl px-4 py-2.5 focus:outline-none focus:ring-2 focus:ring-[#163F48] font-battambang text-[14.5px]"
+                      placeholder={isExpenseList ? 'ឧ. បង់ថ្លៃរួច, មានវិក្កយបត្រ...' : 'ឧ. ច្រាត់, ត្រពាំងវិហារ, ភ្នំពេញ...'}
                     />
                   </div>
-                  <div>
-                    <label className="block text-sm font-medium text-gray-700 dark:text-slate-300 mb-1.5 font-battambang">
-                      ផ្សេងៗ
-                    </label>
-                    <input
-                      type="text"
-                      value={others}
-                      onChange={(e) => setOthers(e.target.value)}
-                      className="w-full border border-gray-300 dark:border-slate-600 bg-white dark:bg-slate-800 text-gray-900 dark:text-white rounded-xl px-4 py-2.5 focus:outline-none focus:ring-2 focus:ring-[#163F48] font-battambang"
-                      placeholder="កំណត់សម្គាល់ផ្សេងៗ..."
-                    />
-                  </div>
-                </div>
+                </>
               )}
-              
-              <div>
-                <label className="block text-sm font-medium text-gray-700 dark:text-slate-300 mb-1.5 font-battambang">
-                  {isExpenseList ? 'ចំនួនទឹកប្រាក់ចំណាយ (រៀល)' : (isKathina ? 'ថវិកា / ចំនួនទឹកប្រាក់ (រៀល) - បើមាន' : t('list_amount'))}
-                </label>
-                <input
-                  type="number"
-                  value={amount}
-                  onChange={(e) => {
-                    const val = e.target.value;
-                    setAmount(val);
-                    if (!isExpenseList && Number(val) >= 100000) setIs100kDonor(true);
-                  }}
-                  className="w-full border border-gray-300 dark:border-slate-600 bg-white dark:bg-slate-800 text-gray-900 dark:text-white rounded-xl px-4 py-2.5 focus:outline-none focus:ring-2 focus:ring-[#163F48] font-rajdhani font-semibold text-base"
-                  placeholder={t('list_amount_ph')}
-                />
-              </div>
-
-              <div>
-                <label className="block text-sm font-medium text-gray-700 dark:text-slate-300 mb-1.5 font-battambang">
-                  {isExpenseList ? 'កំណត់សម្គាល់បន្ថែម ឬលេខប័ណ្ណទូទាត់' : 'ចំណាំ ឬទីលំនៅ (ភូមិ/ឃុំ/ស្រុក)'}
-                </label>
-                <input
-                  type="text"
-                  value={note}
-                  onChange={(e) => setNote(e.target.value)}
-                  className="w-full border border-gray-300 dark:border-slate-600 bg-white dark:bg-slate-800 text-gray-900 dark:text-white rounded-xl px-4 py-2.5 focus:outline-none focus:ring-2 focus:ring-[#163F48] font-battambang text-[14.5px]"
-                  placeholder={isExpenseList ? 'ឧ. បង់ថ្លៃរួច, មានវិក្កយបត្រ...' : 'ឧ. ច្រាត់, ត្រពាំងវិហារ, ភ្នំពេញ...'}
-                />
-              </div>
 
               {!isExpenseList && (
                 <div className="flex items-center gap-3 p-3.5 rounded-xl border border-gray-200 dark:border-slate-700 bg-transparent">
@@ -1449,7 +1608,12 @@ export default function NameLists({ userRole, onManageNameLists }: { userRole?: 
               </button>
               <button
                 onClick={handleSaveRecord}
-                disabled={isSaving || !name.trim() || (!isKathina && !amount.trim())}
+                disabled={
+                  isSaving ||
+                  (dynamicSchema
+                    ? !Object.values(customCells).some((v) => v.trim().length > 0)
+                    : !name.trim() || (!isKathina && !amount.trim()))
+                }
                 className="flex-1 py-3 px-4 bg-[#163F48] text-white rounded-xl text-[15px] font-battambang hover:bg-[#12323A] shadow-md shadow-[#163F48]/20 transition-all disabled:opacity-50 disabled:cursor-not-allowed flex items-center justify-center gap-2 focus:outline-none cursor-pointer"
               >
                 {isSaving ? (

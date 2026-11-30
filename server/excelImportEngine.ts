@@ -83,13 +83,23 @@ function normalizeDedupeKey(parts: Array<string | number | null | undefined>): s
     .join('||');
 }
 
+const CustomTableColumnSchema = z.object({
+  key: z.string().regex(/^[a-z0-9_]+$/).max(40),
+  label: z.string().min(1).max(120),
+  type: z.enum(['index', 'text', 'currency', 'number', 'date', 'note']),
+  role: z.enum(['ignore', 'name', 'amount', 'income', 'expense', 'type', 'date', 'note', 'referrer', 'custom']),
+  align: z.enum(['left', 'center', 'right']),
+  currencyUnit: z.enum(['KHR', 'USD']).optional(),
+});
+
 const ImportRowSchema = z.object({
   name: z.string().min(1).max(400),
-  amount: z.number().finite().positive().max(MAX_AMOUNT),
+  amount: z.number().finite().min(0).max(MAX_AMOUNT),
   note: z.string().max(600).nullable().optional(),
   referrer: z.string().max(250).nullable().optional(),
   type: z.enum(['income', 'expense']).optional(),
   record_date: z.string().max(40).nullable().optional(),
+  cells: z.record(z.string().max(40), z.union([z.string().max(500), z.number().finite()])).optional(),
 });
 
 const ImportSheetSchema = z.object({
@@ -102,6 +112,7 @@ const ImportSheetSchema = z.object({
   newFolderDescription: z.string().max(500).optional(),
   dateRangeText: z.string().max(160).optional(),
   previousBalance: z.number().finite().min(-MAX_AMOUNT).max(MAX_AMOUNT).optional(),
+  customSchema: z.array(CustomTableColumnSchema).max(25).optional(),
   rows: z.array(ImportRowSchema).min(1).max(MAX_ROWS_PER_SHEET),
 });
 
@@ -144,12 +155,15 @@ async function insertRecordsChunked(
       res.error &&
       (res.error.code === '42703' ||
         res.error.message?.includes('is_100k_donor') ||
-        res.error.message?.includes('is_high_level'))
+        res.error.message?.includes('is_high_level') ||
+        res.error.message?.includes('metadata'))
     ) {
+      const msg = res.error.message || '';
       chunk = chunk.map((r) => {
         const copy = { ...r };
-        delete copy.is_100k_donor;
-        delete copy.is_high_level;
+        if (msg.includes('is_100k_donor') || res.error?.code === '42703') delete copy.is_100k_donor;
+        if (msg.includes('is_high_level') || res.error?.code === '42703') delete copy.is_high_level;
+        if (msg.includes('metadata')) delete copy.metadata;
         return copy;
       });
       res = await client.from(table).insert(chunk).select('id');
@@ -244,17 +258,49 @@ export async function executeExcelImportBatch(
     const cleanSheetTitle = sanitizeText(sheet.sheetTitle, 200) || 'Excel Sheet';
 
     try {
-      // Sanitize rows
+      // Sanitize custom table schema (when sheet uses dynamic sheet-matched columns)
+      const sanitizedSchema = (sheet.customSchema || []).map((col) => ({
+        key: col.key,
+        label: sanitizeText(col.label, 100) || col.key,
+        type: col.type,
+        role: col.role,
+        align: col.align,
+        ...(col.currencyUnit ? { currencyUnit: col.currencyUnit } : {}),
+      }));
+
+      const allowedCellKeys = new Set(sanitizedSchema.map((c) => c.key));
+
+      // Sanitize rows (allow amount >= 0 for category custom tables; require amount > 0 for financial seil records)
       const cleanedRows = sheet.rows
-        .map((row) => ({
-          name: sanitizeText(row.name, 280),
-          amount: Math.round(Number(row.amount) * 100) / 100,
-          note: sanitizeText(row.note || '', 500) || null,
-          referrer: sanitizeText(row.referrer || '', 200) || null,
-          type: row.type === 'expense' ? ('expense' as const) : ('income' as const),
-          record_date: normalizeDateStr(row.record_date),
-        }))
-        .filter((r) => r.name.length > 0 && Number.isFinite(r.amount) && r.amount > 0);
+        .map((row) => {
+          const sanitizedCells: Record<string, string | number> = {};
+          if (row.cells && allowedCellKeys.size > 0) {
+            for (const key of allowedCellKeys) {
+              const rawCellVal = row.cells[key];
+              if (typeof rawCellVal === 'number' && Number.isFinite(rawCellVal)) {
+                sanitizedCells[key] = Math.round(rawCellVal * 100) / 100;
+              } else if (typeof rawCellVal === 'string') {
+                sanitizedCells[key] = sanitizeText(rawCellVal, 400);
+              } else {
+                sanitizedCells[key] = '';
+              }
+            }
+          }
+          return {
+            name: sanitizeText(row.name, 280),
+            amount: Math.round(Number(row.amount) * 100) / 100,
+            note: sanitizeText(row.note || '', 500) || null,
+            referrer: sanitizeText(row.referrer || '', 200) || null,
+            type: row.type === 'expense' ? ('expense' as const) : ('income' as const),
+            record_date: normalizeDateStr(row.record_date),
+            cells: sanitizedCells,
+          };
+        })
+        .filter((r) => {
+          if (r.name.length === 0 || !Number.isFinite(r.amount) || r.amount < 0) return false;
+          if (sheet.targetType === 'seil') return r.amount > 0;
+          return true;
+        });
 
       if (cleanedRows.length === 0) {
         results.push({
@@ -349,17 +395,24 @@ export async function executeExcelImportBatch(
         }
 
         const baseTime = Date.now();
-        const insertPayloads = rowsToInsert.map((row, idx) => ({
-          category_id: folderId,
-          name: row.name,
-          amount: row.amount,
-          note: row.note,
-          referrer: row.referrer,
-          is_100k_donor: row.amount >= 100000 && isHighTierIndividualDonor(row.name, folderName),
-          created_at: row.record_date
-            ? new Date(`${row.record_date}T00:00:00.000Z`).toISOString()
-            : new Date(baseTime - (rowsToInsert.length - idx) * 1000).toISOString(),
-        }));
+        const insertPayloads = rowsToInsert.map((row, idx) => {
+          const rowMetadata: Record<string, any> = {};
+          if (sanitizedSchema.length > 0) {
+            rowMetadata._table_schema = sanitizedSchema;
+            rowMetadata._cells = row.cells;
+          }
+          return {
+            category_id: folderId,
+            name: row.name,
+            amount: row.amount,
+            note: row.note,
+            referrer: row.referrer,
+            is_100k_donor: row.amount >= 100000 && isHighTierIndividualDonor(row.name, folderName),
+            ...(Object.keys(rowMetadata).length > 0 ? { metadata: rowMetadata } : {}),
+            // Descending created_at order keeps Excel row 1 at index 0 in the UI
+            created_at: new Date(baseTime - idx * 1000).toISOString(),
+          };
+        });
 
         let replacedOldCount = 0;
 
@@ -483,7 +536,7 @@ export async function executeExcelImportBatch(
           record_date: row.record_date,
           note: row.note,
           is_high_level: row.type === 'income' && row.amount >= 100000,
-          created_at: new Date(baseTime - (rowsToInsert.length - idx) * 1000).toISOString(),
+          created_at: new Date(baseTime - idx * 1000).toISOString(),
         }));
 
         let replacedOldCount = 0;

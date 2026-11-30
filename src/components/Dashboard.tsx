@@ -1,6 +1,5 @@
 import { useEffect, useState } from 'react';
 import { api } from '../lib/apiClient';
-
 import {
   CalendarDays,
   CircleDollarSign,
@@ -112,47 +111,49 @@ export default function Dashboard({
 
   return (
     <div className="flex flex-col pb-6 md:pb-4 font-battambang transition-colors duration-200">
-      <div className="w-full pt-1 pb-4 space-y-5 sm:space-y-6">
+      <div className="w-full space-y-5 sm:space-y-6">
         {error && (
-          <div className="bg-rose-50 dark:bg-rose-500/10 text-rose-700 dark:text-rose-400 p-3.5 rounded-2xl text-sm border border-rose-200 dark:border-rose-500/20">
+          <div className="bg-red-50 dark:bg-red-950/30 text-[#982B2B] dark:text-red-300 px-4 py-3 rounded-2xl text-sm border border-red-200 dark:border-red-900/40">
             {error}
           </div>
         )}
 
-        {/* Section 1: Photo Slider Showcase */}
+        {/* Section 1: Sanctuary Showcase Slider */}
         <div className="w-full">
           <ImageSlider />
         </div>
 
-        {/* Section 2: មុខងារសំខាន់ៗ (5-Card Quick Grid) */}
+        {/* Section 2: Native App Quick Services Dock */}
         <section aria-label={isKm ? 'មុខងារសំខាន់ៗ' : 'Key Features'} className="space-y-2.5">
           <div className="flex items-center justify-between px-1">
-            <h3 className="font-title text-[15px] sm:text-lg text-[#12323A] dark:text-white">
-              {isKm ? 'មុខងារសំខាន់ៗ' : 'Key Features'}
+            <h3 className="font-title text-[14.5px] sm:text-base text-[#12323A] dark:text-white">
+              {isKm ? 'មុខងារសំខាន់ៗ' : 'Quick Access'}
             </h3>
           </div>
 
-          <div className="grid grid-cols-5 gap-1.5 sm:gap-3.5">
-            {quickActions.map((action) => {
-              const Icon = action.icon;
-              return (
-                <button
-                  key={action.id}
-                  type="button"
-                  onClick={action.onClick}
-                  className="group bg-white dark:bg-[#10252C] rounded-[16px] sm:rounded-[20px] border border-[#EAE6DC] dark:border-teal-900/40 shadow-[0_2px_10px_rgba(18,50,58,0.03)] py-3 px-1 sm:py-4 sm:px-3 flex flex-col items-center justify-center gap-1.5 sm:gap-2 active:scale-[0.97] hover:border-[#12323A]/30 dark:hover:border-[#E2BD42]/50 transition-all cursor-pointer"
-                >
-                  <Icon className="w-[20px] h-[20px] sm:w-6 sm:h-6 text-[#12323A] dark:text-[#E2BD42] stroke-[1.7] group-hover:scale-105 transition-transform shrink-0" />
-                  <span className="text-[10.5px] sm:text-xs font-normal text-[#12323A] dark:text-slate-100 whitespace-nowrap leading-tight">
-                    {action.label}
-                  </span>
-                </button>
-              );
-            })}
+          <div className="app-card rounded-[20px] p-2 sm:p-3">
+            <div className="grid grid-cols-5 gap-1 sm:gap-2">
+              {quickActions.map((action) => {
+                const Icon = action.icon;
+                return (
+                  <button
+                    key={action.id}
+                    type="button"
+                    onClick={action.onClick}
+                    className="group min-h-[68px] sm:min-h-[76px] rounded-[14px] px-1 py-2.5 flex flex-col items-center justify-center gap-1.5 hover:bg-[#F4F2EC]/80 dark:hover:bg-white/[0.04] active:scale-[0.94] transition-all duration-150 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#163F48]/30"
+                  >
+                    <Icon className="w-[22px] h-[22px] sm:w-6 sm:h-6 text-[#163F48] dark:text-[#E2BD42] stroke-[1.75] group-hover:scale-105 transition-transform shrink-0" />
+                    <span className="text-[11px] sm:text-[12.5px] font-medium text-[#12323A] dark:text-slate-100 whitespace-nowrap leading-tight">
+                      {action.label}
+                    </span>
+                  </button>
+                );
+              })}
+            </div>
           </div>
         </section>
 
-        {/* Section 3: Compact List Overview */}
+        {/* Section 3: Native Lists Overview */}
         <div className="w-full">
           <ListSummaryCard
             seils={seils}

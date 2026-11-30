@@ -3,8 +3,64 @@ import * as XLSX from 'xlsx';
 export type ImportTargetType = 'category' | 'seil';
 export type ImportMode = 'create_new' | 'append_new' | 'replace_existing';
 
+export type ColumnInferredType = 'index' | 'text' | 'currency' | 'number' | 'date' | 'note';
+
+export type ColumnRole =
+  | 'ignore'
+  | 'name'
+  | 'amount'
+  | 'income'
+  | 'expense'
+  | 'type'
+  | 'date'
+  | 'note'
+  | 'referrer'
+  | 'custom';
+
+export interface AnalyzedColumn {
+  colIndex: number;
+  letter: string;
+  key: string; // e.g. 'col_0'
+  headerLabel: string;
+  inferredType: ColumnInferredType;
+  role: ColumnRole;
+  included: boolean;
+  nonEmptyCount: number;
+  sampleValues: string[];
+  currencyUnit?: 'KHR' | 'USD';
+  align: 'left' | 'center' | 'right';
+}
+
+export interface CustomTableColumn {
+  key: string;
+  label: string;
+  type: ColumnInferredType;
+  role: ColumnRole;
+  align: 'left' | 'center' | 'right';
+  currencyUnit?: 'KHR' | 'USD';
+}
+
+export interface SheetMergeRange {
+  s: { r: number; c: number };
+  e: { r: number; c: number };
+}
+
+export interface SheetAnalysisSummary {
+  totalRawRows: number;
+  totalRawCols: number;
+  activeColCount: number;
+  bannerRowIndices: number[];
+  headerRowIndex: number; // -1 means no header row (data starts from row 0)
+  subHeaderRowIndex: number; // -1 if single-row header
+  dataStartRowIndex: number;
+  summaryRowIndices: number[];
+  repeatedHeaderRowIndices: number[];
+  detectedDataRowCount: number;
+  notices: string[];
+}
+
 export interface ColumnMapping {
-  nameCol: number; // 0-based index, -1 if none
+  nameCol: number;
   amountCol: number;
   incomeCol: number;
   expenseCol: number;
@@ -15,13 +71,15 @@ export interface ColumnMapping {
 }
 
 export interface ParsedImportRow {
-  rowNumber: number; // 1-based original spreadsheet row
+  rawRowIndex: number; // 0-based index inside draft.rawRows
+  rowNumber: number; // 1-based original Excel row number
   name: string;
   amount: number;
   note: string;
   referrer: string;
   type: 'income' | 'expense';
   record_date: string | null;
+  cells: Record<string, string | number>;
 }
 
 export interface ParsedSheetDraft {
@@ -30,8 +88,13 @@ export interface ParsedSheetDraft {
   sheetName: string;
   suggestedFolderName: string;
   rawRows: string[][];
+  rawRowNumbers: number[]; // 1-based Excel row numbers corresponding to rawRows[i]
   maxCols: number;
-  headerRowIndex: number; // -1 means no header row (start from row 0)
+  merges: SheetMergeRange[];
+  headerRowIndex: number; // -1 means no header row
+  subHeaderRowIndex: number; // -1 if none
+  columns: AnalyzedColumn[];
+  analysis: SheetAnalysisSummary;
   mapping: ColumnMapping;
   targetType: ImportTargetType;
   mode: ImportMode;
@@ -41,6 +104,9 @@ export interface ParsedSheetDraft {
   previousBalance: number;
   selected: boolean;
   defaultRecordType: 'income' | 'expense';
+  skipSummaryRows: boolean;
+  excludedRawRowIndices: number[];
+  isOverviewOrHidden?: boolean;
 }
 
 const KHMER_DIGITS: Record<string, string> = {
@@ -72,12 +138,12 @@ export function columnIndexToLetter(index: number): string {
 
 function cellValueToString(val: unknown): string {
   if (val === null || val === undefined) return '';
-  if (typeof val === 'string') return val.trim();
+  if (typeof val === 'string') return val.replace(/\r\n/g, '\n').trim();
   if (typeof val === 'number') return Number.isFinite(val) ? String(val) : '';
   if (typeof val === 'boolean') return val ? 'true' : 'false';
   if (val instanceof Date) {
     if (isNaN(val.getTime())) return '';
-    // Guard against SheetJS / timezone sub-minute midnight drift (e.g. 23:59:17 of previous day)
+    // Guard against SheetJS / timezone sub-minute midnight drift
     const adjusted =
       val.getHours() === 23 && val.getMinutes() >= 55
         ? new Date(val.getTime() + 10 * 60 * 1000)
@@ -115,17 +181,21 @@ export function parseSmartAmount(raw: string): number {
     return 0;
   }
 
+  // Reject phone numbers like 012 345 678 or 012-345-678
+  if (/^0\d{1,2}[\s-]\d{3}[\s-]\d{3,4}$/.test(s)) {
+    return 0;
+  }
+
   // Strip currency markers and spaces
-  s = s.replace(/(៛|រៀល|khr|riel|usd|\$|\s)/gi, '');
+  s = s.replace(/(៛|រៀល|ដុល្លារ|khr|riel|usd|\$|\s)/gi, '');
 
   // Handle thousand separators cleanly (e.g. 50,000 or 50.000)
-  if (/^\d{1,3}(\.\d{3})+$/.test(s)) {
+  if (/^-?\d{1,3}(\.\d{3})+$/.test(s)) {
     s = s.replace(/\./g, '');
   } else {
     s = s.replace(/,/g, '');
   }
 
-  // Keep only digits, optional leading minus, optional decimal point
   const match = s.match(/-?\d+(?:\.\d+)?/);
   if (!match) return 0;
   const num = Number(match[0]);
@@ -138,7 +208,6 @@ export function parseSmartDate(raw: string): string | null {
   const s = khmerToLatinDigits(raw).trim();
   if (!s) return null;
 
-  // YYYY-MM-DD or YYYY/MM/DD
   const isoMatch = s.match(/^(\d{4})[-/](\d{1,2})[-/](\d{1,2})/);
   if (isoMatch) {
     const y = Number(isoMatch[1]);
@@ -149,7 +218,6 @@ export function parseSmartDate(raw: string): string | null {
     }
   }
 
-  // DD/MM/YYYY or DD-MM-YYYY
   const dmyMatch = s.match(/^(\d{1,2})[-/](\d{1,2})[-/](\d{4})$/);
   if (dmyMatch) {
     const d = Number(dmyMatch[1]);
@@ -164,12 +232,14 @@ export function parseSmartDate(raw: string): string | null {
 }
 
 const SUMMARY_ROW_REGEX =
-  /^(សរុប|សរុបរួម|បូកសរុប|សមតុល្យ|សរុបបច្ច័យ|សរុបទឹកប្រាក់|សរុបចំណូល|សរុបចំណាយ|total|grand\s*total|sub\s*total|balance|summary)\b/i;
+  /^(សរុប|សរុបរួម|បូកសរុប|សមតុល្យ|សរុបបច្ច័យ|សរុបទឹកប្រាក់|សរុបចំណូល|សរុបចំណាយ|សរុបទាំងអស់|នៅសល់|total|grand\s*total|sub\s*total|balance|summary)\b/i;
 
 export function isLikelySummaryRow(cells: string[]): boolean {
   const nonEmpty = cells.map((c) => c.trim()).filter(Boolean);
   if (nonEmpty.length === 0) return true;
-  for (const cell of nonEmpty) {
+  // Check first 4 non-empty cells (summary labels usually sit in col 0..3)
+  const checkSlice = nonEmpty.slice(0, 4);
+  for (const cell of checkSlice) {
     const cleaned = cell.replace(/[:៖\s]+$/g, '').trim();
     if (SUMMARY_ROW_REGEX.test(cleaned)) {
       return true;
@@ -179,40 +249,141 @@ export function isLikelySummaryRow(cells: string[]): boolean {
 }
 
 const HEADER_PATTERNS = {
-  index: /^(ល\.?រ|លេខរៀង|no\.?|#|index)$/i,
-  name: /(ឈ្មោះ|សប្បុរសជន|បរិយាយ|មុខទំនិញ|រាយការណ៍|អ្នកចូលរួម|ម្ចាស់បុណ្យ|name|donor|description|item|particular)/i,
-  amount: /(ចំនួនបច្ច័យ|បច្ច័យ|ទឹកប្រាក់|ប្រាក់|ថវិកា|ចំនួនប្រាក់|តម្លៃ|amount|khr|riel|money|price)/i,
-  income: /(ចំណូល|ប្រាក់ចូល|income|credit|receipt)/i,
-  expense: /(ចំណាយ|ប្រាក់ចេញ|expense|debit|payment|cost)/i,
+  index: /^(ល\.?\s*រ|លេខរៀង|ល\.?ល|no\.?|#|id|index)$/i,
+  name: /(ឈ្មោះ|គោត្តនាម|សប្បុរសជន|បរិយាយ|មុខទំនិញ|រាយការណ៍|អ្នកចូលរួម|ម្ចាស់បុណ្យ|ប្រធានបទ|កម្មវត្ថុ|name|donor|description|item|particular|title)/i,
+  amount: /(ចំនួនបច្ច័យ|បច្ច័យ|ទឹកប្រាក់|ប្រាក់|ថវិកា|ចំនួនប្រាក់|តម្លៃ|សរុបប្រាក់|រៀល|ដុល្លារ|amount|khr|riel|usd|money|price|total)/i,
+  income: /(ចំណូល|ប្រាក់ចូល|ទទួល|income|credit|receipt)/i,
+  expense: /(ចំណាយ|ប្រាក់ចេញ|ចេញ|expense|debit|payment|cost)/i,
   type: /(ប្រភេទ|type|category)/i,
   date: /(ថ្ងៃ|កាលបរិច្ឆេទ|ថ្ងៃខែ|date)/i,
   note: /(កំណត់ចំណាំ|កំណត់សម្គាល់|ផ្សេងៗ|ទីលំនៅ|ភូមិ|អាសយដ្ឋាន|note|remark|location|address|village|comment)/i,
-  referrer: /(អ្នកណែនាំ|តាមរយៈ|អ្នកទទួល|referrer|via|collector)/i,
+  referrer: /(អ្នកណែនាំ|តាមរយៈ|អ្នកទទួល|អ្នកចាត់ចែង|អ្នកទិញ|referrer|via|collector|buyer)/i,
+  extraHeader: /(ត្រៃ|លៀង|អង្ករ|ចំនួន|បរិមាណ|ឯកតា|ទូរស័ព្ទ|លេខ|វិក្កយបត្រ|បង្កាន់ដៃ|ស្ថានភាព|qty|quantity|unit|phone|tel|status|receipt)/i,
 };
 
+function looksLikeNumericToken(val: string): boolean {
+  const s = khmerToLatinDigits(val).trim();
+  if (!s) return false;
+  return /^[+-]?[\d,.\s]+(៛|រៀល|\$|usd|khr)?$/i.test(s) && /\d/.test(s);
+}
+
+function isPureSmallInteger(val: string): number | null {
+  const s = khmerToLatinDigits(val).trim().replace(/\.$/, '');
+  if (!/^\d{1,5}$/.test(s)) return null;
+  const n = Number(s);
+  return Number.isFinite(n) ? n : null;
+}
+
+function isLikelyUsdHint(text: string): boolean {
+  return /(\$|usd|ដុល្លារ)/i.test(text);
+}
+
+/**
+ * Score every candidate row in the top 25 rows to locate the true table header row
+ * (accounting for multi-line title banners, merged headers, and structural transition into data rows).
+ */
 export function detectHeaderRowIndex(rawRows: string[][]): number {
-  const limit = Math.min(rawRows.length, 15);
+  const limit = Math.min(rawRows.length, 25);
   let bestIdx = -1;
   let bestScore = 0;
 
   for (let r = 0; r < limit; r++) {
     const row = rawRows[r] || [];
-    let score = 0;
-    const nonEmptyCount = row.filter((c) => c.trim().length > 0).length;
-    if (nonEmptyCount < 2) continue;
+    const nonEmptyCells = row.map((c) => c.trim()).filter(Boolean);
+    if (nonEmptyCells.length < 2) continue;
 
-    for (const cell of row) {
-      const c = cell.trim();
-      if (!c || c.length > 60) continue;
-      if (HEADER_PATTERNS.name.test(c)) score += 3;
-      if (HEADER_PATTERNS.amount.test(c)) score += 3;
-      if (HEADER_PATTERNS.income.test(c)) score += 2.5;
-      if (HEADER_PATTERNS.expense.test(c)) score += 2.5;
-      if (HEADER_PATTERNS.index.test(c)) score += 2;
-      if (HEADER_PATTERNS.date.test(c)) score += 1.5;
-      if (HEADER_PATTERNS.note.test(c)) score += 1.5;
-      if (HEADER_PATTERNS.type.test(c)) score += 1.5;
-      if (HEADER_PATTERNS.referrer.test(c)) score += 1;
+    // Penalize rows that look like a single long banner sentence split across 2 cells
+    const avgLen = nonEmptyCells.reduce((s, c) => s + c.length, 0) / nonEmptyCells.length;
+    if (avgLen > 45) continue;
+
+    let score = 0;
+    let keywordHits = 0;
+    let bigNumericCells = 0;
+
+    for (const c of nonEmptyCells) {
+      if (c.length > 65) continue;
+      if (looksLikeNumericToken(c)) {
+        const amt = parseSmartAmount(c);
+        if (amt >= 100) bigNumericCells++;
+        continue;
+      }
+
+      if (HEADER_PATTERNS.name.test(c)) {
+        score += 3.5;
+        keywordHits++;
+      }
+      if (HEADER_PATTERNS.amount.test(c)) {
+        score += 3.2;
+        keywordHits++;
+      }
+      if (HEADER_PATTERNS.income.test(c)) {
+        score += 3;
+        keywordHits++;
+      }
+      if (HEADER_PATTERNS.expense.test(c)) {
+        score += 3;
+        keywordHits++;
+      }
+      if (HEADER_PATTERNS.index.test(c)) {
+        score += 2.8;
+        keywordHits++;
+      }
+      if (HEADER_PATTERNS.date.test(c)) {
+        score += 2;
+        keywordHits++;
+      }
+      if (HEADER_PATTERNS.note.test(c)) {
+        score += 1.8;
+        keywordHits++;
+      }
+      if (HEADER_PATTERNS.type.test(c)) {
+        score += 1.6;
+        keywordHits++;
+      }
+      if (HEADER_PATTERNS.referrer.test(c)) {
+        score += 1.6;
+        keywordHits++;
+      }
+      if (HEADER_PATTERNS.extraHeader.test(c)) {
+        score += 1.5;
+        keywordHits++;
+      }
+    }
+
+    // Strongly penalize rows containing currency amounts (those are data rows, not headers)
+    if (bigNumericCells >= 1) {
+      score -= bigNumericCells * 4;
+    }
+
+    // Penalize rows where col 0 is "1" or "2" (data row with sequence number)
+    const firstNonEmpty = nonEmptyCells[0];
+    const firstInt = isPureSmallInteger(firstNonEmpty);
+    if (firstInt !== null && firstInt >= 1 && firstInt <= 50) {
+      score -= 4;
+    }
+
+    // Structural transition bonus: if the next 1..5 rows have data-like cells (numbers/seq) while this row is pure text labels
+    if (bigNumericCells === 0 && nonEmptyCells.length >= 2) {
+      let dataRowsBelow = 0;
+      for (let nr = r + 1; nr < Math.min(rawRows.length, r + 6); nr++) {
+        const nextRow = rawRows[nr] || [];
+        const nextNonEmpty = nextRow.filter((c) => c.trim().length > 0);
+        if (nextNonEmpty.length < 2) continue;
+        const hasNumberOrDate = nextNonEmpty.some(
+          (c) => parseSmartAmount(c) >= 100 || parseSmartDate(c) !== null || isPureSmallInteger(c) !== null
+        );
+        if (hasNumberOrDate) dataRowsBelow++;
+      }
+      if (dataRowsBelow >= 2) {
+        score += 2.5;
+      } else if (dataRowsBelow === 1) {
+        score += 1;
+      }
+    }
+
+    // Slight bonus for having multiple distinct short header labels
+    if (keywordHits >= 2) {
+      score += keywordHits * 0.5;
     }
 
     if (score > bestScore) {
@@ -221,10 +392,53 @@ export function detectHeaderRowIndex(rawRows: string[][]): number {
     }
   }
 
-  return bestScore >= 3 ? bestIdx : -1;
+  return bestScore >= 3.5 ? bestIdx : -1;
 }
 
-export function detectColumnMapping(rawRows: string[][], headerRowIndex: number, maxCols: number): ColumnMapping {
+/**
+ * Detect if row (headerRowIndex + 1) is a sub-header row (common in Khmer temple spreadsheets
+ * where a parent header like "ថវិកា" or "ចំណូល" sits above "រៀល" | "ដុល្លារ").
+ */
+function detectSubHeaderRowIndex(rawRows: string[][], headerRowIndex: number): number {
+  if (headerRowIndex < 0 || headerRowIndex + 1 >= rawRows.length) return -1;
+  const headerRow = rawRows[headerRowIndex] || [];
+  const nextRow = rawRows[headerRowIndex + 1] || [];
+  const nextNonEmpty = nextRow.map((c) => c.trim()).filter(Boolean);
+  if (nextNonEmpty.length === 0) return -1;
+
+  // Never treat a row with big amounts or leading index "1" as a sub-header
+  for (const c of nextNonEmpty) {
+    if (parseSmartAmount(c) >= 100) return -1;
+    if (parseSmartDate(c) !== null) return -1;
+  }
+  const firstVal = nextRow.find((c) => c.trim().length > 0) || '';
+  if (isPureSmallInteger(firstVal) === 1) return -1;
+
+  // Check if nextRow contains sub-header keywords or fills empty slots under parent headers
+  const SUB_HEADER_HINT = /^(រៀល|ដុល្លារ|ប្រាក់រៀល|ប្រាក់ដុល្លារ|khr|usd|\$|៛|ចូល|ចេញ|ចំណូល|ចំណាយ|ត្រៃ|លៀង|ចំនួន|តម្លៃ|សរុប|ក្នុង|ក្រៅ|ប្រុស|ស្រី)$/i;
+  let subHintMatches = 0;
+  let fillsParentGaps = 0;
+
+  for (let c = 0; c < Math.max(headerRow.length, nextRow.length); c++) {
+    const subVal = (nextRow[c] || '').trim();
+    const parVal = (headerRow[c] || '').trim();
+    if (!subVal) continue;
+    if (subVal.length > 35) return -1;
+    if (SUB_HEADER_HINT.test(subVal)) subHintMatches++;
+    if (!parVal && subVal) fillsParentGaps++;
+  }
+
+  if (subHintMatches >= 1 && nextNonEmpty.length <= Math.max(headerRow.length, 2)) {
+    return headerRowIndex + 1;
+  }
+  if (fillsParentGaps >= 2 && nextNonEmpty.every((c) => c.length <= 25 && !looksLikeNumericToken(c))) {
+    return headerRowIndex + 1;
+  }
+
+  return -1;
+}
+
+export function buildMappingFromColumns(columns: AnalyzedColumn[]): ColumnMapping {
   const mapping: ColumnMapping = {
     nameCol: -1,
     amountCol: -1,
@@ -236,133 +450,513 @@ export function detectColumnMapping(rawRows: string[][], headerRowIndex: number,
     referrerCol: -1,
   };
 
-  if (headerRowIndex >= 0 && rawRows[headerRowIndex]) {
-    const headers = rawRows[headerRowIndex];
-    headers.forEach((cell, colIdx) => {
-      const h = (cell || '').trim();
-      if (!h) return;
-
-      if (mapping.incomeCol === -1 && HEADER_PATTERNS.income.test(h)) {
-        mapping.incomeCol = colIdx;
-      } else if (mapping.expenseCol === -1 && HEADER_PATTERNS.expense.test(h)) {
-        mapping.expenseCol = colIdx;
-      } else if (mapping.amountCol === -1 && HEADER_PATTERNS.amount.test(h)) {
-        mapping.amountCol = colIdx;
-      } else if (mapping.nameCol === -1 && HEADER_PATTERNS.name.test(h)) {
-        mapping.nameCol = colIdx;
-      } else if (mapping.dateCol === -1 && HEADER_PATTERNS.date.test(h)) {
-        mapping.dateCol = colIdx;
-      } else if (mapping.typeCol === -1 && HEADER_PATTERNS.type.test(h)) {
-        mapping.typeCol = colIdx;
-      } else if (mapping.referrerCol === -1 && HEADER_PATTERNS.referrer.test(h)) {
-        mapping.referrerCol = colIdx;
-      } else if (mapping.noteCol === -1 && HEADER_PATTERNS.note.test(h)) {
-        mapping.noteCol = colIdx;
-      }
-    });
-  }
-
-  // Fallback heuristics from sample rows when header labels are missing or unconventional
-  const startRow = headerRowIndex >= 0 ? headerRowIndex + 1 : 0;
-  const sampleRows = rawRows.slice(startRow, startRow + 40).filter((r) => !isLikelySummaryRow(r));
-
-  if (sampleRows.length > 0 && (mapping.nameCol === -1 || (mapping.amountCol === -1 && mapping.incomeCol === -1 && mapping.expenseCol === -1))) {
-    const colStats = Array.from({ length: maxCols }, (_, colIdx) => {
-      let textCount = 0;
-      let totalTextLen = 0;
-      let amountCount = 0;
-      let bigAmountCount = 0;
-      let smallSeqCount = 0;
-
-      for (const row of sampleRows) {
-        const val = (row[colIdx] || '').trim();
-        if (!val) continue;
-        const amt = parseSmartAmount(val);
-        const latin = khmerToLatinDigits(val).replace(/[,\s៛]/g, '');
-        if (amt > 0 && /^\d+(\.\d+)?$/.test(latin)) {
-          amountCount++;
-          if (amt >= 500) bigAmountCount++;
-          else smallSeqCount++;
-        } else if (!parseSmartDate(val) && val.length >= 2) {
-          textCount++;
-          totalTextLen += val.length;
-        }
-      }
-
-      return { colIdx, textCount, avgLen: textCount ? totalTextLen / textCount : 0, amountCount, bigAmountCount, smallSeqCount };
-    });
-
-    if (mapping.amountCol === -1 && mapping.incomeCol === -1 && mapping.expenseCol === -1) {
-      const bestAmt = [...colStats]
-        .filter((s) => s.colIdx !== mapping.nameCol && s.bigAmountCount > 0)
-        .sort((a, b) => b.bigAmountCount - a.bigAmountCount || b.amountCount - a.amountCount)[0];
-      if (bestAmt) {
-        mapping.amountCol = bestAmt.colIdx;
-      }
-    }
-
-    if (mapping.nameCol === -1) {
-      const bestName = [...colStats]
-        .filter(
-          (s) =>
-            s.colIdx !== mapping.amountCol &&
-            s.colIdx !== mapping.incomeCol &&
-            s.colIdx !== mapping.expenseCol &&
-            s.colIdx !== mapping.dateCol &&
-            s.textCount > 0
-        )
-        .sort((a, b) => b.textCount * Math.min(b.avgLen, 25) - a.textCount * Math.min(a.avgLen, 25))[0];
-      if (bestName) {
-        mapping.nameCol = bestName.colIdx;
-      }
-    }
+  for (const col of columns) {
+    if (!col.included && col.role === 'ignore') continue;
+    if (col.role === 'name' && mapping.nameCol === -1) mapping.nameCol = col.colIndex;
+    else if (col.role === 'amount' && mapping.amountCol === -1) mapping.amountCol = col.colIndex;
+    else if (col.role === 'income' && mapping.incomeCol === -1) mapping.incomeCol = col.colIndex;
+    else if (col.role === 'expense' && mapping.expenseCol === -1) mapping.expenseCol = col.colIndex;
+    else if (col.role === 'type' && mapping.typeCol === -1) mapping.typeCol = col.colIndex;
+    else if (col.role === 'date' && mapping.dateCol === -1) mapping.dateCol = col.colIndex;
+    else if (col.role === 'note' && mapping.noteCol === -1) mapping.noteCol = col.colIndex;
+    else if (col.role === 'referrer' && mapping.referrerCol === -1) mapping.referrerCol = col.colIndex;
   }
 
   return mapping;
 }
 
+/**
+ * Full Smart Sheet Structure Analyzer:
+ * Inspects rows, headers, sub-headers, summary rows, and every column's real data values
+ * to construct an exact column schema matching the Sheet.
+ */
+export function analyzeSheetStructure(
+  rawRows: string[][],
+  maxCols: number,
+  headerRowOverride?: number | null,
+  subHeaderOverride?: number | null
+): {
+  columns: AnalyzedColumn[];
+  mapping: ColumnMapping;
+  analysis: SheetAnalysisSummary;
+} {
+  const headerRowIndex =
+    headerRowOverride !== undefined && headerRowOverride !== null
+      ? headerRowOverride
+      : detectHeaderRowIndex(rawRows);
+
+  const subHeaderRowIndex =
+    subHeaderOverride !== undefined && subHeaderOverride !== null
+      ? subHeaderOverride
+      : headerRowIndex >= 0
+      ? detectSubHeaderRowIndex(rawRows, headerRowIndex)
+      : -1;
+
+  const dataStartRowIndex =
+    subHeaderRowIndex >= 0 ? subHeaderRowIndex + 1 : headerRowIndex >= 0 ? headerRowIndex + 1 : 0;
+
+  const bannerRowIndices: number[] = [];
+  if (headerRowIndex > 0) {
+    for (let r = 0; r < headerRowIndex; r++) {
+      bannerRowIndices.push(r);
+    }
+  }
+
+  // Build combined header labels (handles single-row & 2-row merged parent/sub headers)
+  const headerRow = headerRowIndex >= 0 ? rawRows[headerRowIndex] || [] : [];
+  const subHeaderRow = subHeaderRowIndex >= 0 ? rawRows[subHeaderRowIndex] || [] : [];
+
+  // Track last seen parent header for horizontal merged sub-headers
+  let lastParentLabel = '';
+  const combinedHeaderLabels: string[] = [];
+  for (let c = 0; c < maxCols; c++) {
+    const parentRaw = (headerRow[c] || '').replace(/\s+/g, ' ').trim();
+    const subRaw = (subHeaderRow[c] || '').replace(/\s+/g, ' ').trim();
+
+    if (parentRaw) {
+      lastParentLabel = parentRaw;
+    }
+
+    if (parentRaw && subRaw && parentRaw !== subRaw) {
+      combinedHeaderLabels.push(`${parentRaw} (${subRaw})`);
+    } else if (!parentRaw && subRaw && subHeaderRowIndex >= 0 && lastParentLabel) {
+      combinedHeaderLabels.push(`${lastParentLabel} (${subRaw})`);
+    } else if (parentRaw) {
+      combinedHeaderLabels.push(parentRaw);
+    } else if (subRaw) {
+      combinedHeaderLabels.push(subRaw);
+    } else {
+      combinedHeaderLabels.push('');
+    }
+  }
+
+  // Detect summary rows & repeated header rows in data section
+  const summaryRowIndices: number[] = [];
+  const repeatedHeaderRowIndices: number[] = [];
+  const dataRows: string[][] = [];
+
+  const headerSignature =
+    headerRowIndex >= 0
+      ? headerRow
+          .map((c) => c.trim().toLowerCase())
+          .filter(Boolean)
+          .slice(0, 4)
+          .join('|')
+      : '';
+
+  for (let r = dataStartRowIndex; r < rawRows.length; r++) {
+    const row = rawRows[r] || [];
+    const nonEmpty = row.filter((c) => c.trim().length > 0);
+    if (nonEmpty.length === 0) continue;
+
+    if (headerSignature && nonEmpty.length >= 2) {
+      const rowSig = row
+        .map((c) => c.trim().toLowerCase())
+        .filter(Boolean)
+        .slice(0, 4)
+        .join('|');
+      if (rowSig === headerSignature) {
+        repeatedHeaderRowIndices.push(r);
+        continue;
+      }
+    }
+
+    if (isLikelySummaryRow(row)) {
+      summaryRowIndices.push(r);
+      continue;
+    }
+
+    dataRows.push(row);
+  }
+
+  // Analyze each column's actual values
+  const columns: AnalyzedColumn[] = [];
+  const assignedRoles = new Set<ColumnRole>();
+
+  for (let c = 0; c < maxCols; c++) {
+    const letter = columnIndexToLetter(c);
+    const rawLabel = combinedHeaderLabels[c] || '';
+
+    let nonEmptyCount = 0;
+    let dateCount = 0;
+    let currencyCount = 0;
+    let usdValueCount = 0;
+    let numericCount = 0;
+    let seqIntCount = 0;
+    let seqMatchCount = 0;
+    let textCount = 0;
+    let totalTextLen = 0;
+    let expectedSeq = 1;
+    const sampleSet: string[] = [];
+
+    for (const row of dataRows) {
+      const val = (row[c] || '').trim();
+      if (!val) continue;
+      nonEmptyCount++;
+      if (sampleSet.length < 3 && !sampleSet.includes(val)) {
+        sampleSet.push(val.length > 36 ? `${val.slice(0, 36)}…` : val);
+      }
+
+      if (parseSmartDate(val)) {
+        dateCount++;
+        continue;
+      }
+
+      const pureInt = isPureSmallInteger(val);
+      if (pureInt !== null) {
+        seqIntCount++;
+        if (pureInt === expectedSeq || pureInt === expectedSeq - 1 || pureInt === expectedSeq + 1) {
+          seqMatchCount++;
+          expectedSeq = pureInt + 1;
+        }
+      }
+
+      if (looksLikeNumericToken(val)) {
+        numericCount++;
+        const amt = parseSmartAmount(val);
+        if (isLikelyUsdHint(val)) usdValueCount++;
+        if (amt >= 100 || /[៛\$]|រៀល|ដុល្លារ|usd|khr/i.test(val)) {
+          currencyCount++;
+        }
+      } else {
+        textCount++;
+        totalTextLen += val.length;
+      }
+    }
+
+    // Skip completely empty ghost columns
+    if (!rawLabel && nonEmptyCount === 0) {
+      continue;
+    }
+
+    // Infer column data type
+    const isHeaderIndex = rawLabel ? HEADER_PATTERNS.index.test(rawLabel) : false;
+    const isSequentialCol =
+      isHeaderIndex ||
+      (c <= 1 &&
+        nonEmptyCount >= 3 &&
+        seqIntCount / nonEmptyCount >= 0.85 &&
+        seqMatchCount / nonEmptyCount >= 0.7 &&
+        currencyCount === 0);
+
+    const isHeaderDate = rawLabel ? HEADER_PATTERNS.date.test(rawLabel) : false;
+    const isHeaderUsd = isLikelyUsdHint(rawLabel) || (nonEmptyCount > 0 && usdValueCount / nonEmptyCount >= 0.4);
+    const isHeaderMoney =
+      HEADER_PATTERNS.amount.test(rawLabel) ||
+      HEADER_PATTERNS.income.test(rawLabel) ||
+      HEADER_PATTERNS.expense.test(rawLabel);
+
+    let inferredType: ColumnInferredType = 'text';
+    let currencyUnit: 'KHR' | 'USD' | undefined;
+
+    if (isSequentialCol) {
+      inferredType = 'index';
+    } else if (isHeaderDate || (nonEmptyCount > 0 && dateCount / nonEmptyCount >= 0.6)) {
+      inferredType = 'date';
+    } else if (
+      isHeaderMoney ||
+      isHeaderUsd ||
+      (nonEmptyCount > 0 && currencyCount / nonEmptyCount >= 0.55)
+    ) {
+      inferredType = 'currency';
+      currencyUnit = isHeaderUsd ? 'USD' : 'KHR';
+    } else if (nonEmptyCount > 0 && numericCount / nonEmptyCount >= 0.75) {
+      inferredType = 'number';
+    } else if (rawLabel && HEADER_PATTERNS.note.test(rawLabel)) {
+      inferredType = 'note';
+    } else {
+      inferredType = 'text';
+    }
+
+    // Assign smart semantic role while keeping all extra columns as 'custom'
+    let role: ColumnRole = 'custom';
+    if (inferredType === 'index') {
+      role = 'ignore';
+    } else if (rawLabel && HEADER_PATTERNS.income.test(rawLabel) && !assignedRoles.has('income')) {
+      role = 'income';
+      assignedRoles.add('income');
+    } else if (rawLabel && HEADER_PATTERNS.expense.test(rawLabel) && !assignedRoles.has('expense')) {
+      role = 'expense';
+      assignedRoles.add('expense');
+    } else if (
+      rawLabel &&
+      HEADER_PATTERNS.amount.test(rawLabel) &&
+      !isHeaderUsd &&
+      !assignedRoles.has('amount')
+    ) {
+      role = 'amount';
+      assignedRoles.add('amount');
+    } else if (rawLabel && HEADER_PATTERNS.name.test(rawLabel) && !assignedRoles.has('name')) {
+      role = 'name';
+      assignedRoles.add('name');
+    } else if (inferredType === 'date' && !assignedRoles.has('date')) {
+      role = 'date';
+      assignedRoles.add('date');
+    } else if (rawLabel && HEADER_PATTERNS.type.test(rawLabel) && !assignedRoles.has('type')) {
+      role = 'type';
+      assignedRoles.add('type');
+    } else if (rawLabel && HEADER_PATTERNS.referrer.test(rawLabel) && !assignedRoles.has('referrer')) {
+      role = 'referrer';
+      assignedRoles.add('referrer');
+    } else if (rawLabel && HEADER_PATTERNS.note.test(rawLabel) && !assignedRoles.has('note')) {
+      role = 'note';
+      assignedRoles.add('note');
+    } else {
+      role = 'custom';
+    }
+
+    const align: 'left' | 'center' | 'right' =
+      inferredType === 'currency' || inferredType === 'number'
+        ? 'right'
+        : inferredType === 'date' || inferredType === 'index'
+        ? 'center'
+        : 'left';
+
+    columns.push({
+      colIndex: c,
+      letter,
+      key: `col_${c}`,
+      headerLabel: rawLabel || `ជួរឈរ ${letter}`,
+      inferredType,
+      role,
+      included: role !== 'ignore',
+      nonEmptyCount,
+      sampleValues: sampleSet,
+      currencyUnit,
+      align,
+    });
+  }
+
+  // Fallback heuristics if Name or Amount role was not matched by header labels
+  if (!assignedRoles.has('amount') && !assignedRoles.has('income') && !assignedRoles.has('expense')) {
+    const bestCurrency = columns
+      .filter((col) => col.role === 'custom' && col.inferredType === 'currency' && col.nonEmptyCount > 0)
+      .sort((a, b) => {
+        // Prefer KHR over USD if both exist as primary amount, otherwise highest density
+        const aKhr = a.currencyUnit === 'KHR' ? 1 : 0;
+        const bKhr = b.currencyUnit === 'KHR' ? 1 : 0;
+        return bKhr - aKhr || b.nonEmptyCount - a.nonEmptyCount;
+      })[0];
+    if (bestCurrency) {
+      bestCurrency.role = 'amount';
+      assignedRoles.add('amount');
+    }
+  }
+
+  if (!assignedRoles.has('name')) {
+    const bestText = columns
+      .filter((col) => col.role === 'custom' && (col.inferredType === 'text' || col.inferredType === 'note') && col.nonEmptyCount > 0)
+      .sort((a, b) => {
+        const aAvg = a.sampleValues.reduce((s, v) => s + v.length, 0) / Math.max(a.sampleValues.length, 1);
+        const bAvg = b.sampleValues.reduce((s, v) => s + v.length, 0) / Math.max(b.sampleValues.length, 1);
+        return b.nonEmptyCount * Math.min(bAvg, 24) - a.nonEmptyCount * Math.min(aAvg, 24);
+      })[0];
+    if (bestText) {
+      bestText.role = 'name';
+      assignedRoles.add('name');
+    }
+  }
+
+  // Build smart diagnostic notices
+  const notices: string[] = [];
+  if (bannerRowIndices.length > 0) {
+    notices.push(`រកឃើញជួរចំណងជើងខាងលើចំនួន ${bannerRowIndices.length} ជួរ (ត្រូវបានដកចេញពីតារាងស្វ័យប្រវត្តិ)`);
+  }
+  if (headerRowIndex >= 0 && subHeaderRowIndex >= 0) {
+    notices.push(`រកឃើញក្បាលតារាង ២ ជួរផ្គួបគ្នា (ជួរទី ${headerRowIndex + 1} និង ${subHeaderRowIndex + 1})`);
+  } else if (headerRowIndex >= 0) {
+    notices.push(`រកឃើញក្បាលតារាងនៅជួរទី ${headerRowIndex + 1}`);
+  } else {
+    notices.push('រកមិនឃើញក្បាលតារាងច្បាស់លាស់ទេ — អ្នកអាចចុចលើជួរណាមួយក្នុងតារាងដើមដើម្បីកំណត់ជាក្បាលតារាង');
+  }
+  if (summaryRowIndices.length > 0) {
+    notices.push(`រកឃើញជួរសរុប (សរុប/Total) ចំនួន ${summaryRowIndices.length} ជួរ`);
+  }
+  if (repeatedHeaderRowIndices.length > 0) {
+    notices.push(`រំលងក្បាលតារាងជាន់គ្នា ${repeatedHeaderRowIndices.length} ជួរ`);
+  }
+  const usdCols = columns.filter((c) => c.currencyUnit === 'USD');
+  if (usdCols.length > 0) {
+    notices.push(`រកឃើញជួរឈរប្រាក់ដុល្លារ (${usdCols.map((u) => u.headerLabel).join(', ')})`);
+  }
+
+  const mapping = buildMappingFromColumns(columns);
+
+  return {
+    columns,
+    mapping,
+    analysis: {
+      totalRawRows: rawRows.length,
+      totalRawCols: maxCols,
+      activeColCount: columns.length,
+      bannerRowIndices,
+      headerRowIndex,
+      subHeaderRowIndex,
+      dataStartRowIndex,
+      summaryRowIndices,
+      repeatedHeaderRowIndices,
+      detectedDataRowCount: dataRows.length,
+      notices,
+    },
+  };
+}
+
+/**
+ * Re-analyze a draft when the user clicks a different Header Row (or toggles no-header / 2-row header).
+ */
+export function reanalyzeDraftWithHeader(
+  draft: ParsedSheetDraft,
+  newHeaderRowIndex: number,
+  subHeaderOverride?: number | null
+): ParsedSheetDraft {
+  const { columns, mapping, analysis } = analyzeSheetStructure(
+    draft.rawRows,
+    draft.maxCols,
+    newHeaderRowIndex,
+    subHeaderOverride
+  );
+  return {
+    ...draft,
+    headerRowIndex: analysis.headerRowIndex,
+    subHeaderRowIndex: analysis.subHeaderRowIndex,
+    columns,
+    mapping,
+    analysis,
+    excludedRawRowIndices: [],
+  };
+}
+
+export function buildCustomSchemaFromDraft(draft: ParsedSheetDraft): CustomTableColumn[] {
+  return draft.columns
+    .filter((c) => c.included)
+    .map((c) => ({
+      key: c.key,
+      label: c.headerLabel.trim() || `ជួរឈរ ${c.letter}`,
+      type: c.inferredType,
+      role: c.role,
+      align: c.align,
+      ...(c.currencyUnit ? { currencyUnit: c.currencyUnit } : {}),
+    }));
+}
+
+/**
+ * Extract normalized rows + full dynamic per-column cells matching the Sheet's active columns.
+ */
 export function extractRowsFromSheet(sheet: ParsedSheetDraft): {
   rows: ParsedImportRow[];
+  customSchema: CustomTableColumn[];
   skippedSummaryRows: number;
   skippedInvalidRows: number;
+  excludedByUserRows: number;
   totalIncome: number;
   totalExpense: number;
   totalAmount: number;
 } {
-  const { rawRows, headerRowIndex, mapping, targetType, defaultRecordType } = sheet;
-  const startRow = headerRowIndex >= 0 ? headerRowIndex + 1 : 0;
+  const { rawRows, rawRowNumbers, targetType, defaultRecordType, skipSummaryRows } = sheet;
+  const mapping = buildMappingFromColumns(sheet.columns);
+  const includedCols = sheet.columns.filter((c) => c.included);
+  const customSchema = buildCustomSchemaFromDraft(sheet);
+  const excludedSet = new Set(sheet.excludedRawRowIndices || []);
+  const repeatedHeaderSet = new Set(sheet.analysis?.repeatedHeaderRowIndices || []);
+
+  const startRow =
+    sheet.subHeaderRowIndex >= 0
+      ? sheet.subHeaderRowIndex + 1
+      : sheet.headerRowIndex >= 0
+      ? sheet.headerRowIndex + 1
+      : 0;
 
   const rows: ParsedImportRow[] = [];
   let skippedSummaryRows = 0;
   let skippedInvalidRows = 0;
+  let excludedByUserRows = 0;
   let totalIncome = 0;
   let totalExpense = 0;
 
   for (let i = startRow; i < rawRows.length; i++) {
-    const cells = rawRows[i] || [];
-    const hasAnyValue = cells.some((c) => c.trim().length > 0);
+    const rawCells = rawRows[i] || [];
+    const hasAnyValue = rawCells.some((c) => c.trim().length > 0);
     if (!hasAnyValue) continue;
 
-    if (isLikelySummaryRow(cells)) {
+    if (repeatedHeaderSet.has(i)) continue;
+
+    if (skipSummaryRows && isLikelySummaryRow(rawCells)) {
       skippedSummaryRows++;
       continue;
     }
 
-    const name = mapping.nameCol >= 0 ? (cells[mapping.nameCol] || '').trim() : '';
-    const note = mapping.noteCol >= 0 ? (cells[mapping.noteCol] || '').trim() : '';
-    const referrer = mapping.referrerCol >= 0 ? (cells[mapping.referrerCol] || '').trim() : '';
-    const rawDate = mapping.dateCol >= 0 ? (cells[mapping.dateCol] || '').trim() : '';
+    if (excludedSet.has(i)) {
+      excludedByUserRows++;
+      continue;
+    }
+
+    // Collect every included column's exact value for the dynamic table
+    const cellsMap: Record<string, string | number> = {};
+    let nonEmptyIncludedCount = 0;
+    const extraCustomNotes: string[] = [];
+
+    for (const col of includedCols) {
+      const rawVal = (rawCells[col.colIndex] || '').trim();
+      if (rawVal) nonEmptyIncludedCount++;
+
+      if (col.inferredType === 'currency' || col.role === 'amount' || col.role === 'income' || col.role === 'expense') {
+        const parsedNum = parseSmartAmount(rawVal);
+        if (parsedNum > 0 && !isLikelyUsdHint(rawVal) && col.currencyUnit !== 'USD') {
+          cellsMap[col.key] = parsedNum;
+        } else {
+          cellsMap[col.key] = rawVal;
+        }
+      } else {
+        cellsMap[col.key] = rawVal;
+      }
+
+      if (col.role === 'custom' && rawVal) {
+        extraCustomNotes.push(`${col.headerLabel}: ${rawVal}`);
+      }
+    }
+
+    if (nonEmptyIncludedCount === 0) {
+      skippedInvalidRows++;
+      continue;
+    }
+
+    // Derive standard normalized fields
+    let name = mapping.nameCol >= 0 ? (rawCells[mapping.nameCol] || '').trim() : '';
+    if (!name) {
+      // Fallback to first non-empty text column among included columns
+      const firstTextCol = includedCols.find(
+        (c) =>
+          (c.inferredType === 'text' || c.inferredType === 'note') &&
+          (rawCells[c.colIndex] || '').trim().length > 0
+      );
+      if (firstTextCol) {
+        name = (rawCells[firstTextCol.colIndex] || '').trim();
+      } else {
+        // Fallback to any first non-empty included cell
+        const anyCol = includedCols.find((c) => (rawCells[c.colIndex] || '').trim().length > 0);
+        if (anyCol) name = (rawCells[anyCol.colIndex] || '').trim();
+      }
+    }
+
+    const baseNote = mapping.noteCol >= 0 ? (rawCells[mapping.noteCol] || '').trim() : '';
+    const note =
+      targetType === 'seil' && extraCustomNotes.length > 0
+        ? [baseNote, ...extraCustomNotes].filter(Boolean).join(' • ')
+        : baseNote;
+    const referrer = mapping.referrerCol >= 0 ? (rawCells[mapping.referrerCol] || '').trim() : '';
+    const rawDate = mapping.dateCol >= 0 ? (rawCells[mapping.dateCol] || '').trim() : '';
     const record_date = parseSmartDate(rawDate);
+    const excelRowNum = rawRowNumbers?.[i] ?? i + 1;
 
     if (!name) {
       skippedInvalidRows++;
       continue;
     }
 
-    // Separate income/expense columns mode (common in temple accounting spreadsheets)
+    // Separate income/expense columns mode for Seil financial sheet
     if (targetType === 'seil' && (mapping.incomeCol >= 0 || mapping.expenseCol >= 0)) {
-      const incAmt = mapping.incomeCol >= 0 ? parseSmartAmount(cells[mapping.incomeCol] || '') : 0;
-      const expAmt = mapping.expenseCol >= 0 ? parseSmartAmount(cells[mapping.expenseCol] || '') : 0;
+      const incAmt = mapping.incomeCol >= 0 ? parseSmartAmount(rawCells[mapping.incomeCol] || '') : 0;
+      const expAmt = mapping.expenseCol >= 0 ? parseSmartAmount(rawCells[mapping.expenseCol] || '') : 0;
 
       if (incAmt <= 0 && expAmt <= 0) {
         skippedInvalidRows++;
@@ -371,26 +965,30 @@ export function extractRowsFromSheet(sheet: ParsedSheetDraft): {
 
       if (incAmt > 0) {
         rows.push({
-          rowNumber: i + 1,
+          rawRowIndex: i,
+          rowNumber: excelRowNum,
           name,
           amount: incAmt,
           note,
           referrer,
           type: 'income',
           record_date,
+          cells: cellsMap,
         });
         totalIncome += incAmt;
       }
 
       if (expAmt > 0) {
         rows.push({
-          rowNumber: i + 1,
+          rawRowIndex: i,
+          rowNumber: excelRowNum,
           name,
           amount: expAmt,
           note,
           referrer,
           type: 'expense',
           record_date,
+          cells: cellsMap,
         });
         totalExpense += expAmt;
       }
@@ -400,21 +998,22 @@ export function extractRowsFromSheet(sheet: ParsedSheetDraft): {
     // Single amount column mode
     const singleAmt =
       mapping.amountCol >= 0
-        ? parseSmartAmount(cells[mapping.amountCol] || '')
+        ? parseSmartAmount(rawCells[mapping.amountCol] || '')
         : mapping.incomeCol >= 0
-        ? parseSmartAmount(cells[mapping.incomeCol] || '')
+        ? parseSmartAmount(rawCells[mapping.incomeCol] || '')
         : mapping.expenseCol >= 0
-        ? parseSmartAmount(cells[mapping.expenseCol] || '')
+        ? parseSmartAmount(rawCells[mapping.expenseCol] || '')
         : 0;
 
-    if (singleAmt <= 0) {
+    // For Seil financial records, we require a positive amount; for Category custom tables, allow 0 amount!
+    if (targetType === 'seil' && singleAmt <= 0) {
       skippedInvalidRows++;
       continue;
     }
 
     let rowType: 'income' | 'expense' = defaultRecordType;
     if (mapping.typeCol >= 0) {
-      const rawType = (cells[mapping.typeCol] || '').trim().toLowerCase();
+      const rawType = (rawCells[mapping.typeCol] || '').trim().toLowerCase();
       if (/(ចំណាយ|expense|out|debit|ប្រាក់ចេញ)/i.test(rawType)) {
         rowType = 'expense';
       } else if (/(ចំណូល|income|in|credit|ប្រាក់ចូល)/i.test(rawType)) {
@@ -423,13 +1022,15 @@ export function extractRowsFromSheet(sheet: ParsedSheetDraft): {
     }
 
     rows.push({
-      rowNumber: i + 1,
+      rawRowIndex: i,
+      rowNumber: excelRowNum,
       name,
       amount: singleAmt,
       note,
       referrer,
       type: rowType,
       record_date,
+      cells: cellsMap,
     });
 
     if (rowType === 'expense') totalExpense += singleAmt;
@@ -438,19 +1039,23 @@ export function extractRowsFromSheet(sheet: ParsedSheetDraft): {
 
   return {
     rows,
+    customSchema,
     skippedSummaryRows,
     skippedInvalidRows,
+    excludedByUserRows,
     totalIncome,
     totalExpense,
     totalAmount: totalIncome + totalExpense,
   };
 }
 
-function parseCsvText(text: string): string[][] {
-  const rows: string[][] = [];
+function parseCsvText(text: string): { rawRows: string[][]; rawRowNumbers: number[] } {
+  const rawRows: string[][] = [];
+  const rawRowNumbers: number[] = [];
   let row: string[] = [];
   let field = '';
   let inQuotes = false;
+  let lineNum = 1;
 
   for (let i = 0; i < text.length; i++) {
     const ch = text[i];
@@ -473,18 +1078,114 @@ function parseCsvText(text: string): string[][] {
     } else if (ch === '\n' || ch === '\r') {
       if (ch === '\r' && text[i + 1] === '\n') i++;
       row.push(field.trim());
-      if (row.some((c) => c.length > 0)) rows.push(row);
+      if (row.some((c) => c.length > 0)) {
+        rawRows.push(row);
+        rawRowNumbers.push(lineNum);
+      }
       row = [];
       field = '';
+      lineNum++;
     } else {
       field += ch;
     }
   }
   if (field.length > 0 || row.length > 0) {
     row.push(field.trim());
-    if (row.some((c) => c.length > 0)) rows.push(row);
+    if (row.some((c) => c.length > 0)) {
+      rawRows.push(row);
+      rawRowNumbers.push(lineNum);
+    }
   }
-  return rows;
+  return { rawRows, rawRowNumbers };
+}
+
+/**
+ * Read a SheetJS worksheet while cleanly resolving merged cells (!merges)
+ * and preserving exact 1-based Excel row numbers.
+ */
+function readWorksheetWithMerges(ws: XLSX.WorkSheet): {
+  rawRows: string[][];
+  rawRowNumbers: number[];
+  maxCols: number;
+  merges: SheetMergeRange[];
+} {
+  const ref = ws['!ref'];
+  if (!ref) {
+    return { rawRows: [], rawRowNumbers: [], maxCols: 0, merges: [] };
+  }
+
+  const range = XLSX.utils.decode_range(ref);
+  const startR = range.s.r;
+  const startC = range.s.c;
+
+  const grid = XLSX.utils.sheet_to_json<unknown[]>(ws, {
+    header: 1,
+    raw: true,
+    defval: '',
+    blankrows: true,
+  });
+
+  const merges: SheetMergeRange[] = Array.isArray(ws['!merges'])
+    ? (ws['!merges'] as SheetMergeRange[]).map((m) => ({
+        s: { r: m.s.r - startR, c: m.s.c - startC },
+        e: { r: m.e.r - startR, c: m.e.c - startC },
+      }))
+    : [];
+
+  // Normalize grid to string matrix capped to 40 columns
+  const strGrid: string[][] = grid.map((row) => {
+    if (!Array.isArray(row)) return [];
+    const len = Math.min(row.length, 40);
+    const out: string[] = [];
+    for (let c = 0; c < len; c++) {
+      out.push(cellValueToString(row[c]));
+    }
+    return out;
+  });
+
+  // Resolve vertical merges (and small non-banner merges) cleanly without duplicating full-width title banners
+  for (const m of merges) {
+    const r0 = m.s.r;
+    const c0 = m.s.c;
+    if (r0 < 0 || c0 < 0 || r0 >= strGrid.length || c0 >= 40) continue;
+    const anchorVal = (strGrid[r0]?.[c0] || '').trim();
+    if (!anchorVal) continue;
+
+    const colSpan = m.e.c - m.s.c + 1;
+    const rowSpan = m.e.r - m.s.r + 1;
+
+    // Vertical merge in same column (e.g., 2-row merged header or grouped date/location in data rows)
+    if (colSpan === 1 && rowSpan > 1 && rowSpan <= 15) {
+      for (let r = r0 + 1; r <= Math.min(m.e.r, strGrid.length - 1); r++) {
+        if (!strGrid[r]) strGrid[r] = [];
+        while (strGrid[r].length <= c0) strGrid[r].push('');
+        if (!strGrid[r][c0]) {
+          strGrid[r][c0] = anchorVal;
+        }
+      }
+    }
+  }
+
+  // Trim completely empty rows while keeping original Excel 1-based row numbers
+  const rawRows: string[][] = [];
+  const rawRowNumbers: number[] = [];
+  let maxCols = 0;
+
+  for (let r = 0; r < strGrid.length; r++) {
+    const row = strGrid[r] || [];
+    let lastNonEmptyIdx = -1;
+    for (let c = 0; c < row.length; c++) {
+      if (row[c] && row[c].length > 0) lastNonEmptyIdx = c;
+    }
+    if (lastNonEmptyIdx >= 0) {
+      const trimmed = row.slice(0, lastNonEmptyIdx + 1);
+      rawRows.push(trimmed);
+      rawRowNumbers.push(startR + r + 1);
+      if (trimmed.length > maxCols) maxCols = trimmed.length;
+    }
+  }
+
+  return { rawRows, rawRowNumbers, maxCols, merges };
 }
 
 const SPREADSHEET_EXT_REGEX = /\.(xlsb|xlsx|xlsm|xls|ods)$/i;
@@ -493,12 +1194,17 @@ function cleanFileBaseName(fileName: string): string {
   return fileName.replace(/\.(xlsb|xlsx|xlsm|xls|ods|csv)$/i, '').trim();
 }
 
-function inferFolderName(fileName: string, sheetName: string, totalSheetsInFile: number, rawRows: string[][]): string {
-  const isGenericSheet = /^sheet\s*\d+$/i.test(sheetName.trim()) || /^សន្លឹក\s*\d+$/i.test(sheetName.trim());
+function inferFolderName(
+  fileName: string,
+  sheetName: string,
+  totalSheetsInFile: number,
+  rawRows: string[][]
+): string {
+  const isGenericSheet =
+    /^sheet\s*\d+$/i.test(sheetName.trim()) || /^សន្លឹក\s*\d+$/i.test(sheetName.trim());
   if (!isGenericSheet && totalSheetsInFile > 1) {
     return sheetName.trim();
   }
-  // Check if row 0 is a single-cell Khmer title banner
   if (rawRows.length > 0) {
     const firstNonEmpty = rawRows[0].filter((c) => c.trim().length > 0);
     if (firstNonEmpty.length === 1 && firstNonEmpty[0].length >= 6 && firstNonEmpty[0].length <= 120) {
@@ -519,8 +1225,7 @@ function findMatchingExistingId(candidateName: string, list: ExistingFolderRef[]
   const norm = candidateName.trim().toLowerCase().replace(/\s+/g, ' ');
   if (!norm) return '';
   const exact = list.find((item) => item.name.trim().toLowerCase().replace(/\s+/g, ' ') === norm);
-  if (exact) return exact.id;
-  return '';
+  return exact ? exact.id : '';
 }
 
 export async function parseExcelFilesToDrafts(
@@ -536,7 +1241,7 @@ export async function parseExcelFilesToDrafts(
     const lower = file.name.toLowerCase();
 
     if (file.name.startsWith('~$') || file.name.startsWith('.')) {
-      continue; // Skip hidden macOS files (.DS_Store) & Excel lock temp files (~$...)
+      continue;
     }
 
     const isCsv = lower.endsWith('.csv');
@@ -550,14 +1255,13 @@ export async function parseExcelFilesToDrafts(
     try {
       if (isCsv) {
         const text = await file.text();
-        const rawRows = parseCsvText(text);
+        const { rawRows, rawRowNumbers } = parseCsvText(text);
         if (rawRows.length === 0) {
           warnings.push(`ឯកសារ "${file.name}" មិនមានទិន្នន័យទេ`);
           continue;
         }
         const maxCols = Math.max(...rawRows.map((r) => r.length), 0);
-        const headerRowIndex = detectHeaderRowIndex(rawRows);
-        const mapping = detectColumnMapping(rawRows, headerRowIndex, maxCols);
+        const { columns, mapping, analysis } = analyzeSheetStructure(rawRows, maxCols);
         const folderName = inferFolderName(file.name, cleanFileBaseName(file.name), 1, rawRows);
         const targetType: ImportTargetType =
           mapping.incomeCol >= 0 && mapping.expenseCol >= 0 ? 'seil' : defaultTarget;
@@ -573,8 +1277,13 @@ export async function parseExcelFilesToDrafts(
           sheetName: cleanFileBaseName(file.name),
           suggestedFolderName: folderName,
           rawRows,
+          rawRowNumbers,
           maxCols,
-          headerRowIndex,
+          merges: [],
+          headerRowIndex: analysis.headerRowIndex,
+          subHeaderRowIndex: analysis.subHeaderRowIndex,
+          columns,
+          analysis,
           mapping,
           targetType,
           mode: matchedId ? 'append_new' : 'create_new',
@@ -582,9 +1291,10 @@ export async function parseExcelFilesToDrafts(
           newFolderName: folderName,
           dateRangeText: '',
           previousBalance: 0,
-          selected: true,
-          defaultRecordType:
-            folderName.includes('ចំណាយ') ? 'expense' : 'income',
+          selected: false,
+          defaultRecordType: folderName.includes('ចំណាយ') ? 'expense' : 'income',
+          skipSummaryRows: true,
+          excludedRawRowIndices: [],
         });
       } else {
         const buffer = await file.arrayBuffer();
@@ -605,42 +1315,12 @@ export async function parseExcelFilesToDrafts(
           const ws = workbook.Sheets[wsName];
           if (!ws) return;
 
-          const sheetRows = XLSX.utils.sheet_to_json<unknown[]>(ws, {
-            header: 1,
-            raw: true,
-            defval: '',
-            blankrows: false,
-          });
-
-          const rawRows: string[][] = [];
-          let maxCols = 0;
-
-          for (const row of sheetRows) {
-            if (!Array.isArray(row) || row.length === 0) continue;
-            const cappedLen = Math.min(row.length, 40);
-            const values: string[] = [];
-            let lastNonEmptyIdx = -1;
-
-            for (let c = 0; c < cappedLen; c++) {
-              const str = cellValueToString(row[c]);
-              values.push(str);
-              if (str.length > 0) lastNonEmptyIdx = c;
-            }
-
-            if (lastNonEmptyIdx >= 0) {
-              const trimmed = values.slice(0, lastNonEmptyIdx + 1);
-              rawRows.push(trimmed);
-              if (trimmed.length > maxCols) maxCols = trimmed.length;
-            }
-          }
-
+          const { rawRows, rawRowNumbers, maxCols, merges } = readWorksheetWithMerges(ws);
           if (rawRows.length === 0) return;
 
-          const headerRowIndex = detectHeaderRowIndex(rawRows);
-          const mapping = detectColumnMapping(rawRows, headerRowIndex, maxCols);
+          const { columns, mapping, analysis } = analyzeSheetStructure(rawRows, maxCols);
           const folderName = inferFolderName(file.name, wsName, totalSheets, rawRows);
 
-          // Auto-detect Seil vs Category
           const looksFinancial =
             (mapping.incomeCol >= 0 && mapping.expenseCol >= 0) ||
             /(ចំណូល.*ចំណាយ|បញ្ជីសីល|វេនសីល)/i.test(wsName);
@@ -651,7 +1331,6 @@ export async function parseExcelFilesToDrafts(
               ? findMatchingExistingId(folderName, existingCategories)
               : findMatchingExistingId(folderName, existingSeils);
 
-          // Unselect WSD backup overview sheets or hidden Excel sheets by default
           const isOverviewSheet = wsName.trim() === 'ព័ត៌មានទូទៅ' || wsName.trim() === 'បញ្ជីសីល';
           const isHiddenSheet = Boolean(workbook.Workbook?.Sheets?.[wsIdx]?.Hidden);
 
@@ -661,8 +1340,13 @@ export async function parseExcelFilesToDrafts(
             sheetName: wsName,
             suggestedFolderName: folderName,
             rawRows,
+            rawRowNumbers,
             maxCols,
-            headerRowIndex,
+            merges,
+            headerRowIndex: analysis.headerRowIndex,
+            subHeaderRowIndex: analysis.subHeaderRowIndex,
+            columns,
+            analysis,
             mapping,
             targetType,
             mode: matchedId ? 'append_new' : 'create_new',
@@ -670,9 +1354,12 @@ export async function parseExcelFilesToDrafts(
             newFolderName: folderName,
             dateRangeText: '',
             previousBalance: 0,
-            selected: !isOverviewSheet && !isHiddenSheet,
+            selected: false,
             defaultRecordType:
               wsName.includes('ចំណាយ') || folderName.includes('ចំណាយ') ? 'expense' : 'income',
+            skipSummaryRows: true,
+            excludedRawRowIndices: [],
+            isOverviewOrHidden: isOverviewSheet || isHiddenSheet,
           });
         });
       }
@@ -684,6 +1371,12 @@ export async function parseExcelFilesToDrafts(
         warnings.push(`មិនអាចអានឯកសារ "${file.name}" បានទេ: ${msg || 'File format error'}`);
       }
     }
+  }
+
+  // Enforce SINGLE-SHEET focus by default: select ONLY the first visible data sheet
+  if (drafts.length > 0) {
+    const firstPreferred = drafts.find((d) => !d.isOverviewOrHidden) || drafts[0];
+    firstPreferred.selected = true;
   }
 
   return { drafts, warnings };
