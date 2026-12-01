@@ -75,15 +75,25 @@ function lazyWithRetry<T extends ComponentType<any>>(
   });
 }
 
-const BuddhistCalendar = lazyWithRetry(() => import('./components/BuddhistCalendar'), 'BuddhistCalendar');
-const AccountProfile = lazyWithRetry(() => import('./components/AccountProfile'), 'AccountProfile');
-const Certificates = lazyWithRetry(() => import('./components/Certificates'), 'Certificates');
-const RecordsComponent = lazyWithRetry(() => import('./components/Records'), 'Records');
-const Reports = lazyWithRetry(() => import('./components/Reports'), 'Reports');
-const NameLists = lazyWithRetry(() => import('./components/NameLists'), 'NameLists');
-const AdminPanel = lazyWithRetry(() => import('./components/AdminPanel'), 'AdminPanel');
-const DonationsPage = lazyWithRetry(() => import('./components/DonationsPage'), 'DonationsPage');
-const MonasteryHistory = lazyWithRetry(() => import('./components/MonasteryHistory'), 'MonasteryHistory');
+const preloadBuddhistCalendar = () => import('./components/BuddhistCalendar');
+const preloadAccountProfile = () => import('./components/AccountProfile');
+const preloadCertificates = () => import('./components/Certificates');
+const preloadRecords = () => import('./components/Records');
+const preloadReports = () => import('./components/Reports');
+const preloadNameLists = () => import('./components/NameLists');
+const preloadAdminPanel = () => import('./components/AdminPanel');
+const preloadDonationsPage = () => import('./components/DonationsPage');
+const preloadMonasteryHistory = () => import('./components/MonasteryHistory');
+
+const BuddhistCalendar = lazyWithRetry(preloadBuddhistCalendar, 'BuddhistCalendar');
+const AccountProfile = lazyWithRetry(preloadAccountProfile, 'AccountProfile');
+const Certificates = lazyWithRetry(preloadCertificates, 'Certificates');
+const RecordsComponent = lazyWithRetry(preloadRecords, 'Records');
+const Reports = lazyWithRetry(preloadReports, 'Reports');
+const NameLists = lazyWithRetry(preloadNameLists, 'NameLists');
+const AdminPanel = lazyWithRetry(preloadAdminPanel, 'AdminPanel');
+const DonationsPage = lazyWithRetry(preloadDonationsPage, 'DonationsPage');
+const MonasteryHistory = lazyWithRetry(preloadMonasteryHistory, 'MonasteryHistory');
 import { api } from './lib/apiClient';
 import { useLanguage } from './contexts/LanguageContext';
 import { useTheme } from './contexts/ThemeContext';
@@ -162,36 +172,58 @@ export default function App() {
     return true;
   });
   const [calendarYear, setCalendarYear] = useState<number>(() => new Date().getFullYear());
-  
+  const [visitedTabs, setVisitedTabs] = useState<Tab[]>(() => [activeTab]);
+
+  // Background idle prefetch of main tab chunks so first navigation is instant without spinner flash
   useEffect(() => {
-    try {
-      localStorage.setItem('active_tab', activeTab);
-    } catch {}
-    window.scrollTo({ top: 0, behavior: 'auto' });
-  }, [activeTab]);
+    if (!currentUser) return;
+    const prefetchAll = () => {
+      preloadRecords().catch(() => {});
+      preloadNameLists().catch(() => {});
+      preloadDonationsPage().catch(() => {});
+      preloadAccountProfile().catch(() => {});
+      preloadBuddhistCalendar().catch(() => {});
+      preloadMonasteryHistory().catch(() => {});
+      preloadReports().catch(() => {});
+    };
 
-  const lastTabClickRef = useRef<{ tab: Tab; time: number }>({ tab: activeTab, time: 0 });
+    const win = window as Window & {
+      requestIdleCallback?: (cb: () => void, opts?: { timeout: number }) => number;
+      cancelIdleCallback?: (id: number) => void;
+    };
 
-  const handleMobileTabClick = (tab: Tab) => {
-    const now = Date.now();
-    const isDoubleClick = lastTabClickRef.current.tab === tab && (now - lastTabClickRef.current.time) < 500;
-    
+    if (typeof win.requestIdleCallback === 'function') {
+      const id = win.requestIdleCallback(prefetchAll, { timeout: 1500 });
+      return () => win.cancelIdleCallback?.(id);
+    }
+    const timer = window.setTimeout(prefetchAll, 700);
+    return () => window.clearTimeout(timer);
+  }, [currentUser]);
+
+  const navigateToTab = (tab: Tab) => {
+    if (tab === activeTab) {
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+      return;
+    }
+
     try {
       localStorage.setItem('active_tab', tab);
     } catch {}
 
-    if (isDoubleClick) {
-      try {
-        if (typeof navigator !== 'undefined' && navigator.vibrate) {
-          navigator.vibrate(40);
-        }
-      } catch {}
-      window.location.reload();
-      return;
-    }
-
-    lastTabClickRef.current = { tab, time: now };
+    setVisitedTabs((prev) => (prev.includes(tab) ? prev : [...prev, tab]));
     setActiveTab(tab);
+    window.scrollTo({ top: 0, behavior: 'auto' });
+  };
+
+  useEffect(() => {
+    try {
+      localStorage.setItem('active_tab', activeTab);
+    } catch {}
+    setVisitedTabs((prev) => (prev.includes(activeTab) ? prev : [...prev, activeTab]));
+  }, [activeTab]);
+
+  const handleMobileTabClick = (tab: Tab) => {
+    navigateToTab(tab);
   };
   
   const [notifications, setNotifications] = useState<any[]>([]);
@@ -477,6 +509,7 @@ export default function App() {
     setUserRole(null);
     setCurrentUser(null);
     setActiveTab('home');
+    setVisitedTabs(['home']);
   };
 
   const toggleLanguage = () => {
@@ -553,18 +586,15 @@ export default function App() {
   })();
 
   return (
-    <div className="flex flex-col min-h-[100dvh] bg-[#F2F6F5] dark:bg-[#0A1311] transition-colors duration-200 overflow-x-clip w-full max-w-full">
+    <div className="flex flex-col min-h-[100dvh] bg-[#F2F6F5] dark:bg-[#0A1311] overflow-x-clip w-full max-w-full">
       
       {/* Desktop Website Top Navigation Bar */}
-      <header className="hidden md:block sticky top-0 z-40 w-full bg-white/84 dark:bg-[#0E1916]/84 backdrop-blur-xl backdrop-saturate-150 border-b border-emerald-950/[0.07] dark:border-emerald-400/[0.08]">
+      <header className="hidden md:block sticky top-0 z-40 w-full bg-white/86 dark:bg-[#0E1916]/86 backdrop-blur-lg border-b border-emerald-950/[0.07] dark:border-emerald-400/[0.08] gpu-layer">
         <div className="max-w-7xl mx-auto px-6 lg:px-8 h-16 flex items-center justify-between gap-6">
           {/* Zone 1: Brand Wordmark */}
           <button
             type="button"
-            onClick={() => {
-              setActiveTab('home');
-              window.scrollTo({ top: 0, behavior: 'smooth' });
-            }}
+            onClick={() => navigateToTab('home')}
             className="flex items-center gap-2.5 text-left whitespace-nowrap shrink-0 cursor-pointer group"
           >
             <img
@@ -589,10 +619,7 @@ export default function App() {
                 <button
                   key={item.id}
                   type="button"
-                  onClick={() => {
-                    setActiveTab(item.id);
-                    window.scrollTo({ top: 0, behavior: 'smooth' });
-                  }}
+                  onClick={() => navigateToTab(item.id)}
                   className={`relative h-full inline-flex items-center text-[14px] lg:text-[15px] font-battambang whitespace-nowrap shrink-0 border-b-2 transition-colors cursor-pointer ${
                     isActive
                       ? 'border-[#0A7355] dark:border-[#34D399] text-[#0A7355] dark:text-[#34D399] font-semibold'
@@ -774,7 +801,7 @@ export default function App() {
 
       {/* Mobile Signature Emerald Sanctuary Top Header */}
       <header
-        className={`md:hidden fixed top-0 left-0 right-0 pt-[env(safe-area-inset-top)] bg-[#065F46] dark:bg-[#063E2F] z-50 transition-shadow ${
+        className={`md:hidden fixed top-0 left-0 right-0 pt-[env(safe-area-inset-top)] bg-[#065F46] dark:bg-[#063E2F] z-50 transition-shadow gpu-layer ${
           ['home', 'records', 'categories', 'donations', 'account', 'history', 'calendar'].includes(activeTab)
             ? 'shadow-none'
             : 'shadow-[0_4px_16px_rgba(6,95,70,0.18)]'
@@ -1003,132 +1030,133 @@ export default function App() {
 
       <div className="flex-1 flex flex-col min-w-0 pt-[calc(4rem+env(safe-area-inset-top))] pb-[calc(5.2rem+env(safe-area-inset-bottom))] md:pt-0 md:pb-0">
         <main className="flex-1 w-full max-w-7xl mx-auto px-3.5 sm:px-6 lg:px-8 pt-4 pb-4 md:py-7">
-          <motion.div
-            key={activeTab}
-            initial={{ opacity: 0, y: 6 }}
-            animate={{ opacity: 1, y: 0 }}
-            transition={{ duration: 0.18, ease: [0.16, 1, 0.3, 1] }}
-            className="h-full"
-          >
+          <div className="h-full">
             <Suspense fallback={
               <div className="py-24 flex flex-col items-center justify-center gap-3">
-                <div className="w-7 h-7 border-[2.5px] border-[#163F48] dark:border-[#E2BD42] border-t-transparent rounded-full animate-spin" />
-                <span className="text-xs text-[#6B7477] dark:text-slate-400 font-battambang">កំពុងដំណើរការ...</span>
+                <div className="w-7 h-7 border-[2.5px] border-[#0A7355] dark:border-[#34D399] border-t-transparent rounded-full animate-spin" />
+                <span className="text-xs text-slate-500 dark:text-slate-400 font-battambang">កំពុងដំណើរការ...</span>
               </div>
             }>
-              {activeTab === 'home' && (
-              <Dashboard 
-                onNavigateTab={(tab) => {
-                  setActiveTab(tab);
-                  window.scrollTo({ top: 0, behavior: 'smooth' });
-                }}
-                onOpenCalendar={() => {
-                  setActiveTab('calendar');
-                  window.scrollTo({ top: 0, behavior: 'smooth' });
-                }}
-                userRole={userRole}
-              />
-            )}
-            {activeTab === 'records' && (
-              <RecordsComponent 
-                userRole={userRole} 
-              />
-            )}
-            {activeTab === 'reports' && <Reports userRole={userRole} onBack={() => setActiveTab('account')} />}
-            {activeTab === 'categories' && (
-              <NameLists 
-                userRole={userRole}
-              />
-            )}
-            {activeTab === 'donations' && (
-              <DonationsPage
-                userRole={userRole}
-                onNavigateTab={(tab) => {
-                  setActiveTab(tab);
-                  window.scrollTo({ top: 0, behavior: 'smooth' });
-                }}
-              />
-            )}
-            {activeTab === 'calendar' && (
-              <BuddhistCalendar
-                userRole={userRole}
-                onYearChange={setCalendarYear}
-                onBack={() => {
-                  setActiveTab('home');
-                  window.scrollTo({ top: 0, behavior: 'smooth' });
-                }}
-              />
-            )}
-            {activeTab === 'history' && (
-              <MonasteryHistory
-                onBack={() => {
-                  setActiveTab('home');
-                  window.scrollTo({ top: 0, behavior: 'smooth' });
-                }}
-                onNavigateTab={(tab) => {
-                  setActiveTab(tab);
-                  window.scrollTo({ top: 0, behavior: 'smooth' });
-                }}
-                onOpenCalendar={() => {
-                  setActiveTab('calendar');
-                  window.scrollTo({ top: 0, behavior: 'smooth' });
-                }}
-              />
-            )}
-            {activeTab === 'account' && (
-              <AccountProfile
-                currentUser={currentUser}
-                onUpdateCurrentUser={setCurrentUser}
-                userRole={userRole}
-                actualRole={actualRole}
-                onLogout={handleLogout}
-                onManageUsers={() => setActiveTab('admin_panel')}
-                onCertificates={() => setActiveTab('certificates')}
-                onReports={() => setActiveTab('reports')}
-              />
-            )}
-            
-            {activeTab === 'certificates' && (
-              <Certificates userRole={userRole} onBack={() => setActiveTab('account')} />
-            )}
-
-            {(activeTab === 'admin_panel' || activeTab === 'users') && (
-              (actualRole === 'admin' || userRole === 'admin') ? (
-                <AdminPanel 
-                  initialTab="users"
-                  onNavigateTab={(tab) => setActiveTab(tab as Tab)}
-                  onBack={() => setActiveTab('account')}
-                />
-              ) : (
-                <div className="bg-white dark:bg-[#10252C] rounded-[24px] p-8 sm:p-12 text-center max-w-lg mx-auto shadow-sm border border-[#EAE6DC] dark:border-teal-900/40 my-8">
-                  <Shield className="w-12 h-12 text-[#9A7B1C] dark:text-[#E2BD42] mx-auto mb-3.5" />
-                  <h3 className="font-title text-xl text-[#12323A] dark:text-white mb-2">
-                    {language === 'en' ? 'Administrator Access Only' : 'សម្រាប់តែអ្នកគ្រប់គ្រង'}
-                  </h3>
-                  <p className="text-[#5C6669] dark:text-slate-400 text-sm font-battambang mb-6 leading-relaxed">
-                    {language === 'en'
-                      ? 'You do not have administrative permissions to view or manage this section. Please sign in with an administrator account.'
-                      : 'គណនីនេះគ្មានសិទ្ធិអ្នកគ្រប់គ្រងទេ។ សូមចូលប្រើដោយគណនីអ្នកគ្រប់គ្រង។'}
-                  </p>
-                  <div className="flex gap-3 justify-center">
-                    <button
-                      onClick={() => setActiveTab('home')}
-                      className="px-5 py-2.5 rounded-xl border border-[#EAE6DC] dark:border-teal-900/40 text-[#5C6669] dark:text-slate-300 hover:bg-[#F8F6F0] dark:hover:bg-teal-950/40 font-battambang text-sm transition-colors cursor-pointer"
-                    >
-                      {language === 'en' ? 'Back to Home' : 'ត្រឡប់ទៅទំព័រដើម'}
-                    </button>
-                    <button
-                      onClick={() => setActiveTab('account')}
-                      className="px-5 py-2.5 rounded-xl bg-[#163F48] hover:bg-[#12323A] text-white font-battambang text-sm transition-colors shadow-sm cursor-pointer"
-                    >
-                      {language === 'en' ? 'Go to Account' : 'ទៅកាន់គណនី'}
-                    </button>
-                  </div>
+              {/* Keep-Alive Primary Tabs: Stay mounted once visited for instant, zero-refresh native switching */}
+              {visitedTabs.includes('home') && (
+                <div className={activeTab === 'home' ? 'animate-tab-enter' : 'hidden'} aria-hidden={activeTab !== 'home'}>
+                  <Dashboard
+                    isActive={activeTab === 'home'}
+                    onNavigateTab={(tab) => navigateToTab(tab)}
+                    onOpenCalendar={() => navigateToTab('calendar')}
+                    userRole={userRole}
+                  />
                 </div>
-              )
-            )}
+              )}
+
+              {visitedTabs.includes('records') && (
+                <div className={activeTab === 'records' ? 'animate-tab-enter' : 'hidden'} aria-hidden={activeTab !== 'records'}>
+                  <RecordsComponent userRole={userRole} />
+                </div>
+              )}
+
+              {visitedTabs.includes('categories') && (
+                <div className={activeTab === 'categories' ? 'animate-tab-enter' : 'hidden'} aria-hidden={activeTab !== 'categories'}>
+                  <NameLists userRole={userRole} />
+                </div>
+              )}
+
+              {visitedTabs.includes('donations') && (
+                <div className={activeTab === 'donations' ? 'animate-tab-enter' : 'hidden'} aria-hidden={activeTab !== 'donations'}>
+                  <DonationsPage
+                    userRole={userRole}
+                    onNavigateTab={(tab) => navigateToTab(tab)}
+                  />
+                </div>
+              )}
+
+              {visitedTabs.includes('account') && (
+                <div className={activeTab === 'account' ? 'animate-tab-enter' : 'hidden'} aria-hidden={activeTab !== 'account'}>
+                  <AccountProfile
+                    currentUser={currentUser}
+                    onUpdateCurrentUser={setCurrentUser}
+                    userRole={userRole}
+                    actualRole={actualRole}
+                    onLogout={handleLogout}
+                    onManageUsers={() => navigateToTab('admin_panel')}
+                    onCertificates={() => navigateToTab('certificates')}
+                    onReports={() => navigateToTab('reports')}
+                  />
+                </div>
+              )}
+
+              {visitedTabs.includes('calendar') && (
+                <div className={activeTab === 'calendar' ? 'animate-subpage-enter' : 'hidden'} aria-hidden={activeTab !== 'calendar'}>
+                  <BuddhistCalendar
+                    userRole={userRole}
+                    onYearChange={setCalendarYear}
+                    onBack={() => navigateToTab('home')}
+                  />
+                </div>
+              )}
+
+              {visitedTabs.includes('history') && (
+                <div className={activeTab === 'history' ? 'animate-subpage-enter' : 'hidden'} aria-hidden={activeTab !== 'history'}>
+                  <MonasteryHistory
+                    onBack={() => navigateToTab('home')}
+                    onNavigateTab={(tab) => navigateToTab(tab)}
+                    onOpenCalendar={() => navigateToTab('calendar')}
+                  />
+                </div>
+              )}
+
+              {/* On-Demand Secondary Views with Smooth Push Transition */}
+              {activeTab === 'reports' && (
+                <div className="animate-subpage-enter">
+                  <Reports userRole={userRole} onBack={() => navigateToTab('account')} />
+                </div>
+              )}
+
+              {activeTab === 'certificates' && (
+                <div className="animate-subpage-enter">
+                  <Certificates userRole={userRole} onBack={() => navigateToTab('account')} />
+                </div>
+              )}
+
+              {(activeTab === 'admin_panel' || activeTab === 'users') && (
+                <div className="animate-subpage-enter">
+                  {(actualRole === 'admin' || userRole === 'admin') ? (
+                    <AdminPanel
+                      initialTab="users"
+                      onNavigateTab={(tab) => navigateToTab(tab as Tab)}
+                      onBack={() => navigateToTab('account')}
+                    />
+                  ) : (
+                    <div className="bg-white dark:bg-[#111F1B] rounded-[24px] p-8 sm:p-12 text-center max-w-lg mx-auto shadow-sm border border-emerald-950/[0.08] dark:border-emerald-400/15 my-8">
+                      <Shield className="w-12 h-12 text-[#0A7355] dark:text-[#34D399] mx-auto mb-3.5" />
+                      <h3 className="font-title text-xl text-[#0F1F1B] dark:text-white mb-2">
+                        {language === 'en' ? 'Administrator Access Only' : 'សម្រាប់តែអ្នកគ្រប់គ្រង'}
+                      </h3>
+                      <p className="text-slate-500 dark:text-slate-400 text-sm font-battambang mb-6 leading-relaxed">
+                        {language === 'en'
+                          ? 'You do not have administrative permissions to view or manage this section. Please sign in with an administrator account.'
+                          : 'គណនីនេះគ្មានសិទ្ធិអ្នកគ្រប់គ្រងទេ។ សូមចូលប្រើដោយគណនីអ្នកគ្រប់គ្រង។'}
+                      </p>
+                      <div className="flex gap-3 justify-center">
+                        <button
+                          onClick={() => navigateToTab('home')}
+                          className="px-5 py-2.5 rounded-xl border border-slate-200 dark:border-white/[0.1] text-slate-600 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-white/[0.04] font-battambang text-sm transition-colors cursor-pointer"
+                        >
+                          {language === 'en' ? 'Back to Home' : 'ត្រឡប់ទៅទំព័រដើម'}
+                        </button>
+                        <button
+                          onClick={() => navigateToTab('account')}
+                          className="px-5 py-2.5 rounded-xl bg-[#0A7355] hover:bg-[#065F46] text-white font-battambang text-sm transition-colors shadow-sm cursor-pointer"
+                        >
+                          {language === 'en' ? 'Go to Account' : 'ទៅកាន់គណនី'}
+                        </button>
+                      </div>
+                    </div>
+                  )}
+                </div>
+              )}
             </Suspense>
-          </motion.div>
+          </div>
         </main>
 
         {/* Desktop Website Footer */}
@@ -1206,7 +1234,7 @@ export default function App() {
       </div>
 
       {/* Mobile Native Rounded White Bottom Tab Bar (Emerald Active State) */}
-      <nav className="md:hidden fixed bottom-0 left-0 right-0 bg-white/88 dark:bg-[#0E1916]/88 backdrop-blur-xl backdrop-saturate-150 rounded-t-[22px] border-t border-emerald-950/[0.06] dark:border-emerald-400/[0.08] shadow-[0_-4px_24px_rgba(6,95,70,0.08)] z-40 pb-[max(0.45rem,env(safe-area-inset-bottom))] pl-[env(safe-area-inset-left)] pr-[env(safe-area-inset-right)]">
+      <nav className="md:hidden fixed bottom-0 left-0 right-0 bg-white/92 dark:bg-[#0E1916]/92 backdrop-blur-md rounded-t-[22px] border-t border-emerald-950/[0.06] dark:border-emerald-400/[0.08] shadow-[0_-4px_20px_rgba(6,95,70,0.08)] z-40 gpu-layer pb-[max(0.45rem,env(safe-area-inset-bottom))] pl-[env(safe-area-inset-left)] pr-[env(safe-area-inset-right)]">
         <div className="grid grid-cols-5 items-center max-w-lg mx-auto px-1">
           {[
             {

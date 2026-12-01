@@ -22,7 +22,7 @@ const SLIDE_IMAGES: SlideImage[] = Object.entries(slideModules)
     alt: `វត្តស្នាយដួច ${idx + 1}`,
   }));
 
-export default function ImageSlider() {
+export default function ImageSlider({ active = true }: { active?: boolean }) {
   const { language } = useLanguage();
   const isKm = language === 'km';
   const [currentIndex, setCurrentIndex] = useState(0);
@@ -62,13 +62,13 @@ export default function ImageSlider() {
   }, [total, findNextValidIndex]);
 
   useEffect(() => {
-    if (isPaused || total <= 1) return;
+    if (!active || isPaused || total <= 1) return;
     const interval = setInterval(() => {
       nextSlide();
     }, SLIDE_INTERVAL_MS);
 
     return () => clearInterval(interval);
-  }, [isPaused, nextSlide, total]);
+  }, [active, isPaused, nextSlide, total]);
 
   // Proactively preload the next 2 slides so every crossfade is instant and never blank
   useEffect(() => {

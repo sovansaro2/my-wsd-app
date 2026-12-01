@@ -33,23 +33,39 @@ interface ListCategory {
 export default function Dashboard({
   onNavigateTab,
   onOpenCalendar,
+  isActive = true,
 }: {
   onNavigateTab?: (tab: 'records' | 'categories' | 'donations' | 'account' | 'history' | 'reports') => void;
   onOpenCalendar?: () => void;
   userRole?: 'admin' | 'user' | null;
+  isActive?: boolean;
 }) {
   const { language } = useLanguage();
   const isKm = language === 'km';
-  const [loading, setLoading] = useState(true);
+  const [seils, setSeils] = useState<SeilPeriod[]>(() => {
+    try {
+      const cached = localStorage.getItem('cached_seils');
+      return cached ? JSON.parse(cached) : [];
+    } catch {
+      return [];
+    }
+  });
+  const [categories, setCategories] = useState<ListCategory[]>(() => {
+    try {
+      const cached = localStorage.getItem('cached_name_list_categories');
+      return cached ? JSON.parse(cached) : [];
+    } catch {
+      return [];
+    }
+  });
+  const [loading, setLoading] = useState(() => seils.length === 0 && categories.length === 0);
   const [error, setError] = useState('');
-  const [seils, setSeils] = useState<SeilPeriod[]>([]);
-  const [categories, setCategories] = useState<ListCategory[]>([]);
 
   useEffect(() => {
     fetchData();
 
     const onDataRefreshed = () => {
-      fetchData();
+      fetchData(true);
     };
 
     window.addEventListener('wsd-data-refreshed', onDataRefreshed);
@@ -58,15 +74,23 @@ export default function Dashboard({
     };
   }, []);
 
-  const fetchData = async () => {
+  const fetchData = async (silent = false) => {
     try {
-      setLoading(true);
+      if (!silent && seils.length === 0 && categories.length === 0) {
+        setLoading(true);
+      }
       const [seilData, categoriesData] = await Promise.all([
         api.getSeilPeriods().catch(() => []),
         api.getNameListCategories().catch(() => []),
       ]);
-      setSeils(seilData || []);
-      setCategories(categoriesData || []);
+      const nextSeils = seilData || [];
+      const nextCategories = categoriesData || [];
+      setSeils(nextSeils);
+      setCategories(nextCategories);
+      try {
+        localStorage.setItem('cached_seils', JSON.stringify(nextSeils));
+        localStorage.setItem('cached_name_list_categories', JSON.stringify(nextCategories));
+      } catch {}
     } catch (err: any) {
       setError(err.message || 'Error loading dashboard');
     } finally {
@@ -113,7 +137,7 @@ export default function Dashboard({
       <div className="relative -mx-3.5 -mt-4 px-3.5 pt-2.5 pb-1 md:mx-0 md:mt-0 md:px-0 md:pt-0 md:pb-0 md:mb-5">
         <EmeraldHeaderBackdrop heightClassName="h-[calc(66%+18rem)]" />
         <div className="relative z-10">
-          <ImageSlider />
+          <ImageSlider active={isActive} />
         </div>
       </div>
 
