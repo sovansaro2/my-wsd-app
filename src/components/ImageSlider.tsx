@@ -163,13 +163,13 @@ export default function ImageSlider({ active = true }: { active?: boolean }) {
 
   if (total === 0) {
     return (
-      <div className="relative w-full overflow-hidden rounded-[22px] ring-[3px] ring-white dark:ring-[#182B25] shadow-[0_10px_28px_rgba(6,95,70,0.16)] bg-gradient-to-br from-[#065F46] to-[#0D8A66] select-none aspect-[16/10] sm:aspect-[16/9] max-h-[240px] sm:max-h-[300px] md:max-h-[340px] flex flex-col items-center justify-center text-center px-6">
+      <div className="relative w-full overflow-hidden rounded-[22px] ring-[3px] ring-white/95 dark:ring-[#182B25] shadow-[0_10px_28px_rgba(14,116,102,0.12)] bg-gradient-to-br from-[#CBEAE4] to-[#DFF3EF] dark:from-[#0E2F2D] dark:to-[#13423F] select-none aspect-[16/10] sm:aspect-[16/9] max-h-[240px] sm:max-h-[300px] md:max-h-[340px] flex flex-col items-center justify-center text-center px-6">
         <img
           src="/logo.png"
           alt="វត្តស្នាយដួច"
           className="w-14 h-14 sm:w-16 sm:h-16 object-contain opacity-95 mb-2.5"
         />
-        <p className="font-title text-lg sm:text-xl text-white">
+        <p className="font-title text-lg sm:text-xl text-[#0B4F46] dark:text-white">
           វត្តវារីបាការាម · វត្តស្នាយដួច
         </p>
       </div>
@@ -178,7 +178,7 @@ export default function ImageSlider({ active = true }: { active?: boolean }) {
 
   return (
     <div
-      className="relative w-full overflow-hidden rounded-[22px] ring-[3px] ring-white dark:ring-[#182B25] shadow-[0_10px_28px_rgba(6,95,70,0.16)] bg-gradient-to-br from-[#065F46] to-[#0B7C5C] select-none aspect-[16/10] sm:aspect-[16/9] max-h-[235px] sm:max-h-[300px] md:max-h-[340px]"
+      className="relative w-full overflow-hidden rounded-[22px] ring-[3px] ring-white/95 dark:ring-[#182B25] shadow-[0_10px_28px_rgba(14,116,102,0.12)] bg-gradient-to-br from-[#CBEAE4] to-[#DFF3EF] dark:from-[#0E2F2D] dark:to-[#13423F] select-none aspect-[16/10] sm:aspect-[16/9] max-h-[235px] sm:max-h-[300px] md:max-h-[340px]"
       onMouseEnter={() => setIsPaused(true)}
       onMouseLeave={() => setIsPaused(false)}
       onTouchStart={handleTouchStart}
@@ -245,19 +245,19 @@ export default function ImageSlider({ active = true }: { active?: boolean }) {
         <path
           d="M120 56H0C22 46 44 30 74 26C95 23 110 14 120 0V56Z"
           fill="url(#slider-wave-grad)"
-          fillOpacity="0.92"
+          fillOpacity="0.8"
         />
         {/* Delicate lotus silhouette */}
         <g transform="translate(74, 16) scale(0.9)">
-          <path d="M18 28C10 26 4 21 3 16C9 15 14 18 18 24C22 18 27 15 33 16C32 21 26 26 18 28Z" fill="#6EE7B7" fillOpacity="0.85" />
+          <path d="M18 28C10 26 4 21 3 16C9 15 14 18 18 24C22 18 27 15 33 16C32 21 26 26 18 28Z" fill="#A7F3D0" fillOpacity="0.9" />
           <path d="M18 26C12 22 9 14 11 8C15 11 17 16 18 22C19 16 21 11 25 8C27 14 24 22 18 26Z" fill="#F9A8D4" />
           <path d="M18 25C15 19 15 11 18 5C21 11 21 19 18 25Z" fill="#FCE7F3" />
           <circle cx="18" cy="24" r="2.2" fill="#FBBF24" />
         </g>
         <defs>
           <linearGradient id="slider-wave-grad" x1="15" y1="56" x2="115" y2="8" gradientUnits="userSpaceOnUse">
-            <stop stopColor="#065F46" />
-            <stop offset="1" stopColor="#10B981" />
+            <stop stopColor="#2A9687" />
+            <stop offset="1" stopColor="#7AD7C9" />
           </linearGradient>
         </defs>
       </svg>

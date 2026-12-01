@@ -3,6 +3,7 @@ import { api } from '../lib/apiClient';
 import {
   CalendarDays,
   Landmark,
+  Users,
   BarChart3,
 } from 'lucide-react';
 import { BiDonateHeart } from 'react-icons/bi';
@@ -35,7 +36,7 @@ export default function Dashboard({
   onOpenCalendar,
   isActive = true,
 }: {
-  onNavigateTab?: (tab: 'records' | 'categories' | 'donations' | 'account' | 'history' | 'reports') => void;
+  onNavigateTab?: (tab: 'records' | 'categories' | 'donations' | 'benefactors' | 'account' | 'history' | 'reports') => void;
   onOpenCalendar?: () => void;
   userRole?: 'admin' | 'user' | null;
   isActive?: boolean;
@@ -114,6 +115,12 @@ export default function Dashboard({
       onClick: () => onNavigateTab?.('history'),
     },
     {
+      id: 'benefactors',
+      title: isKm ? 'សប្បុរសជន' : 'Benefactors',
+      icon: Users,
+      onClick: () => onNavigateTab?.('benefactors'),
+    },
+    {
       id: 'donations',
       title: isKm ? 'បរិច្ចាគ' : 'Donations',
       icon: BiDonateHeart,
@@ -144,9 +151,9 @@ export default function Dashboard({
           </div>
         )}
 
-        {/* Section 2: 4-Column Unified Emerald Quick Access Cards */}
+        {/* Section 2: 3-Column Unified Quick Access Cards (Left-aligned rows for easy expansion) */}
         <section aria-label={isKm ? 'មុខងារសំខាន់ៗ' : 'Quick Access'}>
-          <div className="grid grid-cols-4 gap-2 sm:gap-3.5">
+          <div className="grid grid-cols-3 gap-2.5 sm:gap-3.5">
             {quickCards.map((item) => {
               const Icon = item.icon;
               return (
@@ -154,14 +161,14 @@ export default function Dashboard({
                   key={item.id}
                   type="button"
                   onClick={item.onClick}
-                  className="group bg-white/95 dark:bg-[#0F2020]/92 border border-[#0E7466]/22 dark:border-teal-300/22 rounded-[18px] sm:rounded-[20px] px-1.5 py-3.5 sm:px-3 sm:py-4 flex flex-col items-center justify-center text-center shadow-[0_3px_12px_rgba(14,116,102,0.06)] hover:border-[#0E7466]/42 dark:hover:border-teal-300/42 hover:shadow-md active:scale-[0.95] transition-all duration-150 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0E7466]/30"
+                  className="group bg-white/95 dark:bg-[#0F2020]/92 border border-[#0E7466]/22 dark:border-teal-300/22 rounded-[18px] sm:rounded-[20px] px-2 py-3.5 sm:px-3 sm:py-4 flex flex-col items-center justify-center text-center shadow-[0_3px_12px_rgba(14,116,102,0.06)] hover:border-[#0E7466]/42 dark:hover:border-teal-300/42 hover:shadow-md active:scale-[0.95] transition-all duration-150 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0E7466]/30"
                 >
                   <Icon
-                    className={`w-[22px] h-[22px] sm:w-6 sm:h-6 text-[#0A7355] dark:text-[#34D399] ${
+                    className={`w-[23px] h-[23px] sm:w-6 sm:h-6 text-[#0A7355] dark:text-[#34D399] ${
                       item.id === 'donations' ? 'stroke-none stroke-0' : 'stroke-[1.85]'
                     } group-hover:scale-105 transition-transform shrink-0 mb-1.5`}
                   />
-                  <span className="text-[12px] sm:text-[13.5px] font-semibold text-[#0F1F1B] dark:text-white leading-[1.6] whitespace-nowrap">
+                  <span className="text-[12.5px] sm:text-[13.5px] font-semibold text-[#0F1F1B] dark:text-white leading-[1.6] whitespace-nowrap">
                     {item.title}
                   </span>
                 </button>

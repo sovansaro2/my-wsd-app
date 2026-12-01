@@ -89,6 +89,7 @@ const preloadReports = () => import('./components/Reports');
 const preloadNameLists = () => import('./components/NameLists');
 const preloadAdminPanel = () => import('./components/AdminPanel');
 const preloadDonationsPage = () => import('./components/DonationsPage');
+const preloadBenefactorsPage = () => import('./components/BenefactorsPage');
 const preloadMonasteryHistory = () => import('./components/MonasteryHistory');
 
 const BuddhistCalendar = lazyWithRetry(preloadBuddhistCalendar, 'BuddhistCalendar');
@@ -99,18 +100,19 @@ const Reports = lazyWithRetry(preloadReports, 'Reports');
 const NameLists = lazyWithRetry(preloadNameLists, 'NameLists');
 const AdminPanel = lazyWithRetry(preloadAdminPanel, 'AdminPanel');
 const DonationsPage = lazyWithRetry(preloadDonationsPage, 'DonationsPage');
+const BenefactorsPage = lazyWithRetry(preloadBenefactorsPage, 'BenefactorsPage');
 const MonasteryHistory = lazyWithRetry(preloadMonasteryHistory, 'MonasteryHistory');
 import { api } from './lib/apiClient';
 import { useLanguage } from './contexts/LanguageContext';
 import { useTheme } from './contexts/ThemeContext';
 
-type Tab = 'home' | 'records' | 'reports' | 'categories' | 'donations' | 'calendar' | 'history' | 'account' | 'manage_financials' | 'manage_name_lists' | 'certificates' | 'users' | 'admin_panel';
+type Tab = 'home' | 'records' | 'reports' | 'categories' | 'donations' | 'benefactors' | 'calendar' | 'history' | 'account' | 'manage_financials' | 'manage_name_lists' | 'certificates' | 'users' | 'admin_panel';
 type Role = 'admin' | 'user' | null;
 
 const ROOT_TABS: Tab[] = ['home', 'records', 'categories', 'donations', 'account'];
 
 const getDefaultParentTab = (tab: Tab): Tab => {
-  if (tab === 'calendar' || tab === 'history') return 'home';
+  if (tab === 'calendar' || tab === 'history' || tab === 'benefactors') return 'home';
   if (tab === 'reports' || tab === 'certificates' || tab === 'admin_panel' || tab === 'users') return 'account';
   return 'home';
 };
@@ -128,6 +130,7 @@ export default function App() {
         'reports', 
         'categories', 
         'donations',
+        'benefactors',
         'calendar',
         'history',
         'account', 
@@ -216,6 +219,7 @@ export default function App() {
       preloadRecords().catch(() => {});
       preloadNameLists().catch(() => {});
       preloadDonationsPage().catch(() => {});
+      preloadBenefactorsPage().catch(() => {});
       preloadAccountProfile().catch(() => {});
       preloadBuddhistCalendar().catch(() => {});
       preloadMonasteryHistory().catch(() => {});
@@ -680,6 +684,7 @@ export default function App() {
     { id: 'home', label: t('nav_home') },
     { id: 'records', label: t('nav_finance') },
     { id: 'categories', label: t('nav_list') },
+    { id: 'benefactors', label: language === 'en' ? 'Benefactors' : 'សប្បុរសជន' },
     { id: 'donations', label: language === 'en' ? 'Donations' : 'បរិច្ចាគ' },
     { id: 'history', label: language === 'en' ? 'About Wat' : 'ប្រវត្តិវត្ត' },
   ];
@@ -693,6 +698,7 @@ export default function App() {
         case 'home': return 'Data Management';
         case 'records': return 'Finance';
         case 'categories': return 'Name Lists';
+        case 'benefactors': return 'Benefactors';
         case 'donations': return 'Donations';
         case 'calendar': return `Khmer Calendar ${calendarYear}`;
         case 'history': return 'About Wat Snay Duoc';
@@ -708,6 +714,7 @@ export default function App() {
       case 'home': return 'កម្មវិធីគ្រប់គ្រងទិន្នន័យ';
       case 'records': return 'ហិរញ្ញវត្ថុ';
       case 'categories': return 'បញ្ជីផ្សេងៗ';
+      case 'benefactors': return 'សប្បុរសជន';
       case 'donations': return 'ចូលរួមបរិច្ចាគ';
       case 'calendar': return `ប្រតិទិនខ្មែរ ឆ្នាំ${toKhmerNumber(calendarYear)}`;
       case 'history': return 'ប្រវត្តិវត្តស្នាយដួច';
@@ -938,10 +945,10 @@ export default function App() {
 
       {/* Mobile Signature Nature & Water Top Header (Native Stack Bar) */}
       <header
-        className={`md:hidden fixed top-0 left-0 right-0 pt-[env(safe-area-inset-top)] bg-[#0E7466] dark:bg-[#0A4741] z-50 transition-shadow duration-200 gpu-layer ${
-          isHeaderScrolled || !['home', 'records', 'categories', 'donations', 'account', 'history', 'calendar'].includes(activeTab)
-            ? 'shadow-[0_4px_18px_rgba(8,64,58,0.22)]'
-            : 'shadow-none'
+        className={`md:hidden fixed top-0 left-0 right-0 pt-[env(safe-area-inset-top)] z-50 transition-all duration-200 gpu-layer ${
+          isHeaderScrolled || !['home', 'records', 'categories', 'donations', 'benefactors', 'account', 'history', 'calendar'].includes(activeTab)
+            ? 'bg-[#CDECE6]/88 dark:bg-[#0D2E2C]/88 backdrop-blur-xl border-b border-[#0E7466]/12 dark:border-teal-300/12 shadow-[0_4px_18px_rgba(14,116,102,0.09)] dark:shadow-[0_4px_18px_rgba(0,0,0,0.42)]'
+            : 'bg-[#CDECE6] dark:bg-[#0D2E2C] shadow-none'
         }`}
       >
         <div className="h-[4rem] pl-[max(1rem,env(safe-area-inset-left))] pr-[max(0.5rem,env(safe-area-inset-right))] flex items-center justify-between gap-2.5 relative overflow-hidden">
@@ -950,12 +957,12 @@ export default function App() {
             viewBox="0 0 220 64"
             fill="none"
             aria-hidden="true"
-            className="absolute right-4 top-0 h-full w-auto opacity-16 pointer-events-none select-none"
+            className="absolute right-4 top-0 h-full w-auto text-[#0E7466] dark:text-teal-200 opacity-[0.13] dark:opacity-[0.15] pointer-events-none select-none"
           >
-            <path d="M12 50C54 38 92 58 136 46C170 36 196 48 220 42" stroke="white" strokeWidth="1.2" strokeLinecap="round" strokeOpacity="0.65" />
-            <path d="M196 8C166 22 144 38 128 60" stroke="white" strokeWidth="1.4" strokeLinecap="round" />
-            <path d="M178 18C158 12 140 22 136 38C154 40 170 32 178 18Z" fill="white" fillOpacity="0.42" />
-            <path d="M162 38C182 34 198 42 201 56C182 58 168 50 162 38Z" fill="white" fillOpacity="0.32" />
+            <path d="M12 50C54 38 92 58 136 46C170 36 196 48 220 42" stroke="currentColor" strokeWidth="1.2" strokeLinecap="round" strokeOpacity="0.65" />
+            <path d="M196 8C166 22 144 38 128 60" stroke="currentColor" strokeWidth="1.4" strokeLinecap="round" />
+            <path d="M178 18C158 12 140 22 136 38C154 40 170 32 178 18Z" fill="currentColor" fillOpacity="0.42" />
+            <path d="M162 38C182 34 198 42 201 56C182 58 168 50 162 38Z" fill="currentColor" fillOpacity="0.32" />
           </svg>
 
           <div className="flex items-center gap-2.5 min-w-0 flex-1 relative z-10">
@@ -964,12 +971,12 @@ export default function App() {
                 type="button"
                 onClick={() => handleGoBack()}
                 aria-label={language === 'en' ? 'Back' : 'ត្រឡប់ក្រោយ'}
-                className="-ml-2 w-11 h-11 rounded-full text-white active:scale-90 active:bg-white/15 transition-all flex items-center justify-center shrink-0 cursor-pointer"
+                className="-ml-2 w-11 h-11 rounded-full text-[#0B4F46] dark:text-white active:scale-90 active:bg-[#0E7466]/10 dark:active:bg-white/15 transition-all flex items-center justify-center shrink-0 cursor-pointer"
               >
                 <ChevronLeft className="w-6 h-6 stroke-[2.2]" />
               </button>
             ) : (
-              <div className="w-9 h-9 rounded-full bg-white p-0.5 shadow-sm flex items-center justify-center shrink-0">
+              <div className="w-9 h-9 rounded-full bg-white p-0.5 shadow-sm ring-1 ring-[#0E7466]/10 flex items-center justify-center shrink-0">
                 <img
                   src="/logo.png"
                   alt={t('app_title')}
@@ -979,16 +986,16 @@ export default function App() {
             )}
             <div className="min-w-0 flex-1 flex flex-col justify-center">
               <div className="flex items-center gap-1.5 min-w-0">
-                <h1 className={`text-white select-none truncate ${
+                <h1 className={`text-[#0B4F46] dark:text-white select-none truncate ${
                   language === 'en'
                     ? 'font-rajdhani font-bold text-[17px] tracking-wide'
                     : 'font-title text-[15.5px] tracking-normal'
                 }`}>
                   {mobileHeaderTitle}
                 </h1>
-                <NetworkStatusBadge className="text-[#FDE047]" onClick={() => setShowOutboxModal(true)} />
+                <NetworkStatusBadge className="text-[#B47B12] dark:text-[#FDE047]" onClick={() => setShowOutboxModal(true)} />
               </div>
-              <p className="text-[11px] text-teal-50/85 font-battambang truncate -mt-0.5">
+              <p className="text-[11px] text-[#2F6D64] dark:text-teal-100/75 font-battambang truncate -mt-0.5">
                 {language === 'en' ? 'Wat Veary Bakaram · Wat Snay Duoc' : 'វត្តវារីបាការាម · វត្តស្នាយដួច'}
               </p>
             </div>
@@ -997,11 +1004,11 @@ export default function App() {
             <button 
               onClick={handleOpenNotifications}
               aria-label="ការជូនដំណឹង"
-              className="relative w-11 h-11 text-white active:scale-90 active:bg-white/15 rounded-full transition-all flex items-center justify-center cursor-pointer"
+              className="relative w-11 h-11 text-[#0B4F46] dark:text-white active:scale-90 active:bg-[#0E7466]/10 dark:active:bg-white/15 rounded-full transition-all flex items-center justify-center cursor-pointer"
             >
               <Bell className="w-[21px] h-[21px] stroke-[1.85]" />
               {unreadCount > 0 && (
-                <span className="absolute top-2 right-2 min-w-4 h-4 bg-[#EF4444] rounded-full flex items-center justify-center text-[9px] text-white font-rajdhani font-bold border-[1.5px] border-[#0E7466] dark:border-[#0A4741] px-1">
+                <span className="absolute top-2 right-2 min-w-4 h-4 bg-[#EF4444] rounded-full flex items-center justify-center text-[9px] text-white font-rajdhani font-bold border-[1.5px] border-[#CDECE6] dark:border-[#0D2E2C] px-1">
                   {unreadCount > 9 ? '9+' : unreadCount}
                 </span>
               )}
@@ -1316,6 +1323,15 @@ export default function App() {
                 </div>
               )}
 
+              {visitedTabs.includes('benefactors') && (
+                <div className={activeTab === 'benefactors' ? 'animate-stack-push' : 'hidden'} aria-hidden={activeTab !== 'benefactors'}>
+                  <BenefactorsPage
+                    userRole={userRole}
+                    onBack={() => handleGoBack()}
+                  />
+                </div>
+              )}
+
               {visitedTabs.includes('history') && (
                 <div className={activeTab === 'history' ? 'animate-stack-push' : 'hidden'} aria-hidden={activeTab !== 'history'}>
                   <MonasteryHistory
@@ -1473,7 +1489,7 @@ export default function App() {
                 label: t('nav_home'),
                 ariaLabel: t('nav_home'),
                 icon: Home,
-                active: activeTab === 'home' || activeTab === 'history' || activeTab === 'calendar',
+                active: activeTab === 'home' || activeTab === 'history' || activeTab === 'calendar' || activeTab === 'benefactors',
               },
               {
                 id: 'records' as const,
