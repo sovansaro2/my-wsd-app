@@ -1004,8 +1004,8 @@ export default function NameLists({ userRole, onManageNameLists }: { userRole?: 
   }
 
   return (
-    <div className="flex flex-col md:bg-transparent bg-[#F8F6F0] dark:bg-[#0B171B] transition-colors duration-200 pb-6 md:pb-4 font-battambang relative overflow-x-hidden w-full">
-      <div className="bg-white dark:bg-[#10252C] md:rounded-2xl md:border md:border-[#EAE6DC] dark:md:border-teal-900/40 px-4 sm:px-6 py-4 sm:py-5 shadow-none dark:shadow-none border-b border-[#EAE6DC] dark:border-teal-900/40 z-10 sticky top-0 md:static md:mb-5">
+    <div className="flex flex-col bg-transparent pb-6 md:pb-4 font-battambang relative overflow-x-hidden w-full animate-view-enter">
+      <div className="bg-white/95 dark:bg-[#0F2123]/95 backdrop-blur-sm md:rounded-2xl md:border md:border-teal-900/[0.08] dark:md:border-teal-400/15 px-4 sm:px-6 py-4 sm:py-5 shadow-none dark:shadow-none border-b border-teal-900/[0.08] dark:border-teal-400/15 z-10 sticky top-0 md:static md:mb-5">
         <div className="w-full flex flex-col gap-4">
           <div className="flex items-center gap-3">
             <button 

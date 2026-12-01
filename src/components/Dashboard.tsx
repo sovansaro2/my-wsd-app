@@ -104,28 +104,24 @@ export default function Dashboard({
     {
       id: 'calendar',
       title: isKm ? 'ប្រតិទិន' : 'Calendar',
-      subtitle: isKm ? 'ថ្ងៃសីល បុណ្យ' : 'Holy days',
       icon: CalendarDays,
       onClick: () => onOpenCalendar?.(),
     },
     {
       id: 'history',
       title: isKm ? 'អំពីវត្ត' : 'Monastery',
-      subtitle: isKm ? 'ប្រវត្តិវត្ត' : 'History',
       icon: Landmark,
       onClick: () => onNavigateTab?.('history'),
     },
     {
       id: 'donations',
       title: isKm ? 'បរិច្ចាគ' : 'Donations',
-      subtitle: isKm ? 'សប្បុរសជន' : 'Benefactors',
       icon: Heart,
       onClick: () => onNavigateTab?.('donations'),
     },
     {
       id: 'reports',
       title: isKm ? 'របាយការណ៍' : 'Reports',
-      subtitle: isKm ? 'សង្ខេបបញ្ជី' : 'Summary',
       icon: BarChart3,
       onClick: () => onNavigateTab?.('reports'),
     },
@@ -158,14 +154,11 @@ export default function Dashboard({
                   key={item.id}
                   type="button"
                   onClick={item.onClick}
-                  className="group bg-white dark:bg-[#111F1B] border border-emerald-950/[0.06] dark:border-emerald-400/12 rounded-[18px] sm:rounded-[20px] px-1.5 py-3 sm:px-3 sm:py-4 flex flex-col items-center justify-center text-center shadow-[0_2px_10px_rgba(6,95,70,0.04)] hover:border-[#0A7355]/25 dark:hover:border-[#34D399]/30 hover:shadow-md active:scale-[0.95] transition-all duration-150 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0A7355]/30"
+                  className="group bg-white dark:bg-[#111F1B] border border-emerald-950/[0.06] dark:border-emerald-400/12 rounded-[18px] sm:rounded-[20px] px-1.5 py-3.5 sm:px-3 sm:py-4 flex flex-col items-center justify-center text-center shadow-[0_2px_10px_rgba(6,95,70,0.04)] hover:border-[#0A7355]/25 dark:hover:border-[#34D399]/30 hover:shadow-md active:scale-[0.95] transition-all duration-150 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0A7355]/30"
                 >
                   <Icon className="w-[22px] h-[22px] sm:w-6 sm:h-6 text-[#0A7355] dark:text-[#34D399] stroke-[1.85] group-hover:scale-105 transition-transform shrink-0 mb-1.5" />
                   <span className="text-[12px] sm:text-[13.5px] font-semibold text-[#0F1F1B] dark:text-white leading-[1.6] whitespace-nowrap">
                     {item.title}
-                  </span>
-                  <span className="text-[10px] sm:text-[11.5px] text-slate-500 dark:text-slate-400 leading-[1.55] truncate w-full">
-                    {item.subtitle}
                   </span>
                 </button>
               );

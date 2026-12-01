@@ -971,8 +971,8 @@ export default function Records({ userRole, onAddRecord }: RecordsProps = {}) {
   const currentBalance = previousBalance + totalIncome - totalExpense;
 
   return (
-    <div className="flex flex-col md:bg-transparent bg-[#F8F6F0] dark:bg-[#0B171B] transition-colors duration-200 pb-24 md:pb-6 font-battambang">
-      <div className="bg-white dark:bg-[#10252C] md:rounded-2xl md:border md:border-[#EAE6DC] dark:md:border-teal-900/40 px-4 sm:px-6 pt-3.5 pb-4 border-b border-[#EAE6DC] dark:border-teal-900/40 sticky top-0 md:static z-10 md:mb-4">
+    <div className="flex flex-col bg-transparent pb-24 md:pb-6 font-battambang animate-view-enter">
+      <div className="bg-white/95 dark:bg-[#0F2123]/95 backdrop-blur-sm md:rounded-2xl md:border md:border-teal-900/[0.08] dark:md:border-teal-400/15 px-4 sm:px-6 pt-3.5 pb-4 border-b border-teal-900/[0.08] dark:border-teal-400/15 sticky top-0 md:static z-10 md:mb-4">
         <div className="w-full flex flex-col gap-2">
           <div className="flex items-center justify-between">
             <button 

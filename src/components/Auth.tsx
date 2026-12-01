@@ -2,6 +2,8 @@ import React, { useState, useEffect, useRef } from 'react';
 import { motion, AnimatePresence } from 'motion/react';
 import { api } from '../lib/apiClient';
 import { playSuccessSound, playFailSound } from '../lib/sound';
+import { haptic } from '../lib/haptics';
+import { NatureWaterBackdrop } from './ui/NatureWaterBackdrop';
 import { useLanguage } from '../contexts/LanguageContext';
 import { useTheme } from '../contexts/ThemeContext';
 import {
@@ -138,6 +140,7 @@ export default function AuthComponent({
   const [error, setError] = useState<string | null>(null);
   const [success, setSuccess] = useState<string | null>(null);
 
+  const [dragOffsetX, setDragOffsetX] = useState(0);
   const touchStartXRef = useRef<number | null>(null);
   const touchStartYRef = useRef<number | null>(null);
 
@@ -158,10 +161,12 @@ export default function AuthComponent({
   }, [showMobileOnboarding]);
 
   const goToSlide = (idx: number) => {
+    if (idx !== currentSlide) haptic.selection();
     setCurrentSlide(idx);
   };
 
   const handleNextSlide = () => {
+    haptic.selection();
     if (currentSlide < ONBOARDING_SLIDES.length - 1) {
       setCurrentSlide((prev) => prev + 1);
     } else {
@@ -171,11 +176,13 @@ export default function AuthComponent({
 
   const handlePrevSlide = () => {
     if (currentSlide > 0) {
+      haptic.selection();
       setCurrentSlide((prev) => prev - 1);
     }
   };
 
   const finishOnboarding = (targetMode: 'login' | 'register' = 'login') => {
+    haptic.light();
     try {
       localStorage.setItem('has_seen_welcome_v1', 'true');
     } catch {}
@@ -186,6 +193,7 @@ export default function AuthComponent({
   };
 
   const handleReopenOnboarding = () => {
+    haptic.selection();
     setCurrentSlide(0);
     setShowMobileOnboarding(true);
   };
@@ -193,6 +201,17 @@ export default function AuthComponent({
   const handleTouchStart = (e: React.TouchEvent) => {
     touchStartXRef.current = e.touches[0].clientX;
     touchStartYRef.current = e.touches[0].clientY;
+    setDragOffsetX(0);
+  };
+
+  const handleTouchMove = (e: React.TouchEvent) => {
+    if (touchStartXRef.current === null || touchStartYRef.current === null) return;
+    const dx = e.touches[0].clientX - touchStartXRef.current;
+    const dy = e.touches[0].clientY - touchStartYRef.current;
+    if (Math.abs(dx) > Math.abs(dy) && Math.abs(dx) > 6) {
+      const clamped = Math.max(-72, Math.min(72, dx * 0.36));
+      setDragOffsetX(clamped);
+    }
   };
 
   const handleTouchEnd = (e: React.TouchEvent) => {
@@ -202,18 +221,22 @@ export default function AuthComponent({
 
     if (Math.abs(dx) > 42 && Math.abs(dx) > Math.abs(dy)) {
       if (dx > 0 && currentSlide < ONBOARDING_SLIDES.length - 1) {
+        haptic.selection();
         setCurrentSlide((prev) => prev + 1);
       } else if (dx < 0 && currentSlide > 0) {
+        haptic.selection();
         setCurrentSlide((prev) => prev - 1);
       }
     }
 
+    setDragOffsetX(0);
     touchStartXRef.current = null;
     touchStartYRef.current = null;
   };
 
   const switchMode = (loginMode: boolean) => {
     if (isLogin === loginMode) return;
+    haptic.selection();
     setIsLogin(loginMode);
     setError(null);
     setSuccess(null);
@@ -330,8 +353,10 @@ export default function AuthComponent({
   return (
     <main
       id="main-content"
-      className="min-h-[100dvh] w-full bg-[#F2F6F5] dark:bg-[#0A1311] font-battambang text-[#0F1F1B] dark:text-white flex flex-col md:justify-center transition-colors duration-200 overflow-x-clip"
+      className="relative min-h-[100dvh] w-full bg-transparent font-battambang text-[#0F1F1B] dark:text-white flex flex-col md:justify-center overflow-x-clip"
     >
+      <NatureWaterBackdrop />
+
       {/* ================================================================= */}
       {/* NATIVE MOBILE ONBOARDING (ទំព័រណែនាំ) — Full-Screen Edge-to-Edge   */}
       {/* ================================================================= */}
@@ -339,42 +364,93 @@ export default function AuthComponent({
         {showMobileOnboarding && (
           <motion.div
             key="mobile-onboarding"
-            initial={{ opacity: 0 }}
+            initial={{ opacity: 0.92 }}
             animate={{ opacity: 1 }}
-            exit={{ opacity: 0, y: 20 }}
+            exit={{ opacity: 0, y: 18 }}
             transition={{ duration: 0.28, ease: [0.16, 1, 0.3, 1] }}
             onTouchStart={handleTouchStart}
+            onTouchMove={handleTouchMove}
             onTouchEnd={handleTouchEnd}
-            className="md:hidden fixed inset-0 z-50 flex flex-col justify-between bg-[#042F24] text-white select-none overflow-hidden"
+            className="md:hidden fixed inset-0 z-50 flex flex-col justify-between bg-[#073633] text-white select-none overflow-hidden"
           >
-            {/* Full-Screen Monastery Photographs — Pre-mounted layers prevent WebP decode stutter & dark flash */}
+            {/* Full-Screen Monastery Photographs — Pre-mounted + Ken Burns gentle breathing motion */}
             {ONBOARDING_SLIDES.map((slide, idx) => {
               const isActiveSlide = idx === currentSlide;
               return (
-                <img
+                <div
                   key={slide.id}
-                  src={slide.image}
-                  alt={isKm ? slide.titleKm : slide.titleEn}
-                  referrerPolicy="no-referrer"
-                  loading="eager"
-                  decoding="async"
                   aria-hidden={!isActiveSlide}
-                  className={`absolute inset-0 w-full h-full object-cover object-center transition-[opacity,transform] duration-500 ease-out gpu-layer pointer-events-none ${
-                    isActiveSlide ? 'opacity-100 scale-100 z-[1]' : 'opacity-0 scale-[1.03] z-0'
+                  className={`absolute inset-0 transition-opacity duration-600 ease-out pointer-events-none ${
+                    isActiveSlide ? 'opacity-100 z-[1]' : 'opacity-0 z-0'
                   }`}
-                />
+                >
+                  <img
+                    src={slide.image}
+                    alt={isKm ? slide.titleKm : slide.titleEn}
+                    referrerPolicy="no-referrer"
+                    loading="eager"
+                    decoding="async"
+                    className={`w-full h-full object-cover object-center gpu-layer ${
+                      isActiveSlide ? 'animate-ken-burns' : ''
+                    }`}
+                  />
+                </div>
               );
             })}
 
-            {/* Full-Screen Atmospheric Emerald Scrim (Clear top photo, rich legible bottom) */}
+            {/* Soft Ethereal Water-Mist & Nature Atmospheric Scrim */}
             <div
               aria-hidden="true"
-              className="absolute inset-0 bg-gradient-to-b from-[#031F18]/72 via-[#042F24]/20 via-42% to-[#031E17]/95 pointer-events-none"
+              className="absolute inset-0 z-[2] bg-gradient-to-b from-[#063632]/65 via-[#0B4F48]/18 via-42% to-[#052B2A]/92 pointer-events-none"
             />
             <div
               aria-hidden="true"
-              className="absolute inset-x-0 bottom-0 h-[58%] bg-gradient-to-t from-[#031E17] via-[#042D23]/88 to-transparent pointer-events-none"
+              className="absolute inset-x-0 bottom-0 z-[2] h-[58%] bg-gradient-to-t from-[#052928] via-[#093D3B]/84 to-transparent pointer-events-none"
             />
+
+            {/* Soft Floating Aqua-Water & Sunlight Mist Motes */}
+            <div aria-hidden="true" className="absolute inset-0 z-[3] pointer-events-none overflow-hidden">
+              <span
+                className="welcome-mote absolute top-[22%] left-[16%] w-2 h-2 rounded-full bg-teal-200/70 blur-[1px]"
+                style={{ animationDelay: '0s', animationDuration: '6.8s' }}
+              />
+              <span
+                className="welcome-mote absolute top-[34%] right-[18%] w-2.5 h-2.5 rounded-full bg-amber-200/65 blur-[1.5px]"
+                style={{ animationDelay: '1.4s', animationDuration: '8.2s' }}
+              />
+              <span
+                className="welcome-mote absolute top-[50%] left-[28%] w-1.5 h-1.5 rounded-full bg-sky-200/70 blur-[1px]"
+                style={{ animationDelay: '2.6s', animationDuration: '7.4s' }}
+              />
+              <span
+                className="welcome-mote absolute top-[44%] right-[30%] w-2 h-2 rounded-full bg-emerald-200/60 blur-[1.5px]"
+                style={{ animationDelay: '0.8s', animationDuration: '9s' }}
+              />
+              <span
+                className="welcome-mote absolute bottom-[36%] left-[12%] w-1.5 h-1.5 rounded-full bg-amber-100/65 blur-[1px]"
+                style={{ animationDelay: '3.2s', animationDuration: '7.8s' }}
+              />
+              {/* Delicate blurred river-water shimmer arc */}
+              <svg
+                viewBox="0 0 390 120"
+                fill="none"
+                preserveAspectRatio="none"
+                className="absolute bottom-28 inset-x-0 w-full h-24 opacity-[0.18] blur-[0.8px]"
+              >
+                <path
+                  d="M-10 64C75 40 165 86 255 62C315 46 355 72 405 56"
+                  stroke="#99F6E4"
+                  strokeWidth="1.5"
+                  strokeLinecap="round"
+                />
+                <path
+                  d="M-10 88C85 68 180 104 275 82C330 68 365 90 405 78"
+                  stroke="#BAE6FD"
+                  strokeWidth="1.2"
+                  strokeLinecap="round"
+                />
+              </svg>
+            </div>
 
             {/* Top Controls Floating Directly Over Screen */}
             <div className="relative z-10 flex items-center justify-between px-4 pt-[max(0.85rem,env(safe-area-inset-top))]">
@@ -419,8 +495,14 @@ export default function AuthComponent({
 
             {/* Bottom Content & Thumb-Zone Actions Directly Over Full Screen */}
             <div className="relative z-10 px-6 pb-[max(1.75rem,env(safe-area-inset-bottom))] pt-8 flex flex-col">
-              {/* Stacked CSS Grid prevents height jump & blank frame flicker between slides */}
-              <div className="grid items-end">
+              {/* Stacked CSS Grid with live finger-follow drag parallax & zero height jump */}
+              <div
+                style={{
+                  transform: `translate3d(${dragOffsetX}px, 0, 0)`,
+                  transition: dragOffsetX === 0 ? 'transform 260ms cubic-bezier(0.22, 1, 0.36, 1)' : 'none',
+                }}
+                className="grid items-end gpu-layer"
+              >
                 {ONBOARDING_SLIDES.map((slide, idx) => {
                   const isActiveSlide = idx === currentSlide;
                   const ItemIcon = slide.icon;
@@ -514,7 +596,7 @@ export default function AuthComponent({
                     <button
                       type="button"
                       onClick={handleNextSlide}
-                      className="flex-1 h-[52px] px-6 rounded-2xl bg-white hover:bg-emerald-50 active:scale-[0.985] text-[#065F46] text-[15.5px] font-semibold shadow-[0_10px_28px_rgba(0,0,0,0.28)] transition-transform flex items-center justify-center gap-2 cursor-pointer whitespace-nowrap"
+                      className="welcome-cta-shimmer flex-1 h-[52px] px-6 rounded-2xl bg-white hover:bg-emerald-50 active:scale-[0.985] text-[#0E7466] text-[15.5px] font-semibold shadow-[0_10px_28px_rgba(0,0,0,0.24)] transition-transform flex items-center justify-center gap-2 cursor-pointer whitespace-nowrap"
                     >
                       <span>{isKm ? 'បន្ទាប់' : 'Continue'}</span>
                       <ChevronRight className="w-5 h-5 stroke-[2.3]" />
@@ -533,7 +615,7 @@ export default function AuthComponent({
                     <button
                       type="button"
                       onClick={() => finishOnboarding('login')}
-                      className="h-[52px] px-5 rounded-2xl bg-white hover:bg-emerald-50 active:scale-[0.985] text-[#065F46] text-[15px] font-semibold shadow-[0_10px_28px_rgba(0,0,0,0.28)] transition-transform flex items-center justify-center gap-1.5 cursor-pointer whitespace-nowrap"
+                      className="welcome-cta-shimmer h-[52px] px-5 rounded-2xl bg-white hover:bg-emerald-50 active:scale-[0.985] text-[#0E7466] text-[15px] font-semibold shadow-[0_10px_28px_rgba(0,0,0,0.24)] transition-transform flex items-center justify-center gap-1.5 cursor-pointer whitespace-nowrap"
                     >
                       <span>{isKm ? 'ចូលគណនី' : 'Sign In'}</span>
                       <ArrowRight className="w-4 h-4 stroke-[2.3]" />
@@ -549,34 +631,54 @@ export default function AuthComponent({
       {/* ================================================================= */}
       {/* AUTH WORKSPACE (ទំព័រចូលគណនី និងចុះឈ្មោះ) — Mobile Sheet + Desktop Split */}
       {/* ================================================================= */}
-      <div className="w-full max-w-6xl mx-auto md:p-6 lg:p-8 flex-1 md:flex-none flex flex-col md:justify-center">
-        <div className="w-full flex-1 md:flex-none bg-white dark:bg-[#101E1A] md:rounded-[32px] md:shadow-[0_20px_60px_rgba(6,95,70,0.10)] dark:md:shadow-[0_20px_60px_rgba(0,0,0,0.45)] md:border md:border-emerald-950/[0.08] dark:md:border-emerald-400/12 overflow-hidden flex flex-col md:grid md:grid-cols-12 md:min-h-[680px]">
+      <div className="relative z-10 w-full max-w-6xl mx-auto md:p-6 lg:p-8 flex-1 md:flex-none flex flex-col md:justify-center">
+        <div className="w-full flex-1 md:flex-none bg-white/94 dark:bg-[#0D1E1F]/92 backdrop-blur-md md:rounded-[32px] md:shadow-[0_20px_60px_rgba(14,116,102,0.12)] dark:md:shadow-[0_20px_60px_rgba(0,0,0,0.45)] md:border md:border-teal-900/[0.08] dark:md:border-teal-400/12 overflow-hidden flex flex-col md:grid md:grid-cols-12 md:min-h-[680px]">
           {/* ---------------- DESKTOP LEFT: PHOTOGRAPH SHOWCASE ---------------- */}
-          <div className="hidden md:flex md:col-span-6 lg:col-span-7 relative flex-col justify-between p-8 lg:p-11 text-white overflow-hidden select-none bg-[#065F46]">
-            {/* Full-Bleed Real Monastery Photography — Pre-mounted layers for zero flash */}
+          <div className="hidden md:flex md:col-span-6 lg:col-span-7 relative flex-col justify-between p-8 lg:p-11 text-white overflow-hidden select-none bg-[#0B5A52]">
+            {/* Full-Bleed Real Monastery Photography — Pre-mounted + Ken Burns breathing */}
             {ONBOARDING_SLIDES.map((slide, idx) => {
               const isActiveSlide = idx === currentSlide;
               return (
-                <img
+                <div
                   key={slide.id}
-                  src={slide.image}
-                  alt={isKm ? slide.titleKm : slide.titleEn}
-                  referrerPolicy="no-referrer"
-                  loading="eager"
-                  decoding="async"
                   aria-hidden={!isActiveSlide}
-                  className={`absolute inset-0 w-full h-full object-cover object-center transition-[opacity,transform] duration-700 ease-out gpu-layer pointer-events-none ${
-                    isActiveSlide ? 'opacity-100 scale-100 z-[1]' : 'opacity-0 scale-[1.03] z-0'
+                  className={`absolute inset-0 transition-opacity duration-700 ease-out pointer-events-none ${
+                    isActiveSlide ? 'opacity-100 z-[1]' : 'opacity-0 z-0'
                   }`}
-                />
+                >
+                  <img
+                    src={slide.image}
+                    alt={isKm ? slide.titleKm : slide.titleEn}
+                    referrerPolicy="no-referrer"
+                    loading="eager"
+                    decoding="async"
+                    className={`w-full h-full object-cover object-center gpu-layer ${
+                      isActiveSlide ? 'animate-ken-burns' : ''
+                    }`}
+                  />
+                </div>
               );
             })}
 
-            {/* Rich Emerald Sanctuary Scrim */}
+            {/* Soft Ethereal River-Water & Nature Sanctuary Scrim */}
             <div
               aria-hidden="true"
-              className="absolute inset-0 bg-gradient-to-t from-[#03261D]/95 via-[#064E3B]/62 to-[#042F24]/68 pointer-events-none"
+              className="absolute inset-0 z-[2] bg-gradient-to-t from-[#052A29]/94 via-[#0A534C]/56 to-[#063936]/62 pointer-events-none"
             />
+            <div aria-hidden="true" className="absolute inset-0 z-[3] pointer-events-none overflow-hidden">
+              <span
+                className="welcome-mote absolute top-[26%] left-[22%] w-2 h-2 rounded-full bg-teal-200/65 blur-[1px]"
+                style={{ animationDelay: '0.4s', animationDuration: '7.2s' }}
+              />
+              <span
+                className="welcome-mote absolute top-[42%] right-[24%] w-2.5 h-2.5 rounded-full bg-amber-200/55 blur-[1.5px]"
+                style={{ animationDelay: '1.8s', animationDuration: '8.5s' }}
+              />
+              <span
+                className="welcome-mote absolute bottom-[34%] left-[44%] w-2 h-2 rounded-full bg-sky-200/60 blur-[1px]"
+                style={{ animationDelay: '2.9s', animationDuration: '7.6s' }}
+              />
+            </div>
 
             {/* Subtle Botanical Leaf Watermark */}
             <svg

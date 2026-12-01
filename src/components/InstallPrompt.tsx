@@ -324,7 +324,7 @@ export default function InstallPrompt() {
           animate={{ y: 0, opacity: 1 }}
           exit={{ y: 80, opacity: 0 }}
           transition={{ type: 'spring', stiffness: 300, damping: 25 }}
-          className="fixed bottom-20 left-4 right-4 z-50 bg-white dark:bg-[#10252C] rounded-2xl border border-[#EAE6DC] dark:border-teal-900/40 shadow-xl overflow-hidden font-battambang max-w-lg mx-auto"
+          className="fixed bottom-[calc(5.75rem+env(safe-area-inset-bottom))] md:bottom-6 left-4 right-4 z-50 bg-white/90 dark:bg-[#0E2021]/90 backdrop-blur-xl rounded-2xl border border-white/80 dark:border-teal-300/15 shadow-xl overflow-hidden font-battambang max-w-lg mx-auto"
         >
           <div className="p-4 flex items-center gap-3.5">
             <div className="w-12 h-12 rounded-xl overflow-hidden border border-gray-200 dark:border-slate-700 shrink-0 flex items-center justify-center p-1 bg-white dark:bg-slate-800">

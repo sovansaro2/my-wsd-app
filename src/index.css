@@ -53,15 +53,15 @@
     overscroll-behavior-x: none;
     overscroll-behavior-y: none;
     -webkit-overflow-scrolling: touch;
-    background-color: #F2F6F5;
+    background-color: #EDF6F5;
   }
 
   html.dark {
-    background-color: #0A1311;
+    background-color: #071516;
   }
   
   body {
-    @apply text-[#0F1F1B] bg-[#F2F6F5] dark:bg-[#0A1311] dark:text-slate-100;
+    @apply text-[#0F1F1B] bg-[#EDF6F5] dark:bg-[#071516] dark:text-slate-100;
     font-family: 'Rajdhani', 'Kantumruy Pro', 'Kantumruy', 'Khmer OS Kantumruy', system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
     font-weight: 400;
     font-size: 1rem;
@@ -172,14 +172,14 @@
     box-shadow: 0 1px 2px 0 rgba(0, 0, 0, 0.04);
   }
   .app-card {
-    background-color: #ffffff;
-    border: 1px solid rgba(6, 95, 70, 0.06);
-    box-shadow: 0 2px 10px rgba(6, 95, 70, 0.045), 0 1px 2px rgba(6, 95, 70, 0.03);
+    background-color: rgba(255, 255, 255, 0.92);
+    border: 1px solid rgba(14, 116, 102, 0.08);
+    box-shadow: 0 3px 14px rgba(14, 116, 102, 0.05), 0 1px 2px rgba(14, 116, 102, 0.03);
   }
   .dark .app-card {
-    background-color: #111F1B;
-    border: 1px solid rgba(52, 211, 153, 0.1);
-    box-shadow: 0 4px 18px rgba(0, 0, 0, 0.3);
+    background-color: rgba(14, 29, 30, 0.88);
+    border: 1px solid rgba(45, 212, 191, 0.12);
+    box-shadow: 0 4px 18px rgba(0, 0, 0, 0.32);
   }
   .pb-safe {
     padding-bottom: env(safe-area-inset-bottom);
@@ -206,14 +206,57 @@
     backface-visibility: hidden;
   }
   .animate-tab-enter {
-    animation: tabEnterSmooth 120ms ease-out;
+    animation: tabEnterSmooth 200ms cubic-bezier(0.22, 1, 0.36, 1);
   }
   .animate-subpage-enter,
   .animate-stack-push {
-    animation: stackPushNative 190ms cubic-bezier(0.2, 0.9, 0.2, 1);
+    animation: stackPushNative 240ms cubic-bezier(0.2, 0.9, 0.2, 1);
   }
   .animate-stack-pop {
-    animation: stackPopNative 170ms cubic-bezier(0.2, 0.9, 0.2, 1);
+    animation: stackPopNative 200ms cubic-bezier(0.2, 0.9, 0.2, 1);
+  }
+  .animate-view-enter {
+    animation: viewEnterSmooth 180ms cubic-bezier(0.22, 1, 0.36, 1);
+  }
+  .animate-ken-burns {
+    animation: kenBurnsGentle 11s ease-in-out infinite alternate;
+  }
+  .welcome-mote {
+    animation: moteFloat 7.5s ease-in-out infinite;
+  }
+  .welcome-cta-shimmer {
+    position: relative;
+    overflow: hidden;
+  }
+  .welcome-cta-shimmer::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    background: linear-gradient(
+      115deg,
+      transparent 20%,
+      rgba(255, 255, 255, 0.45) 48%,
+      transparent 76%
+    );
+    transform: translate3d(-120%, 0, 0);
+    animation: ctaShimmer 3.8s ease-in-out infinite;
+    pointer-events: none;
+  }
+  .water-tap-ripple {
+    position: fixed;
+    width: 58px;
+    height: 58px;
+    margin-left: -29px;
+    margin-top: -29px;
+    border-radius: 9999px;
+    border: 1.5px solid rgba(20, 184, 166, 0.38);
+    background: radial-gradient(circle, rgba(56, 189, 248, 0.16) 0%, rgba(20, 184, 166, 0.12) 55%, transparent 72%);
+    pointer-events: none;
+    animation: waterRippleOut 400ms cubic-bezier(0.22, 1, 0.36, 1) forwards;
+  }
+  .dark .water-tap-ripple {
+    border-color: rgba(94, 234, 212, 0.34);
+    background: radial-gradient(circle, rgba(56, 189, 248, 0.14) 0%, rgba(45, 212, 191, 0.1) 55%, transparent 72%);
   }
   .rn-pressable {
     transition: transform 140ms cubic-bezier(0.22, 1, 0.36, 1), opacity 140ms ease;
@@ -227,17 +270,41 @@
 
 @keyframes tabEnterSmooth {
   from {
-    opacity: 0.94;
+    opacity: 0.92;
+    transform: translate3d(0, 7px, 0) scale(0.994);
   }
   to {
     opacity: 1;
+    transform: translate3d(0, 0, 0) scale(1);
   }
 }
 
 @keyframes stackPushNative {
   from {
     opacity: 0.92;
-    transform: translate3d(14px, 0, 0);
+    transform: translate3d(22px, 0, 0) scale(0.994);
+  }
+  to {
+    opacity: 1;
+    transform: translate3d(0, 0, 0) scale(1);
+  }
+}
+
+@keyframes stackPopNative {
+  from {
+    opacity: 0.94;
+    transform: translate3d(-14px, 0, 0) scale(0.995);
+  }
+  to {
+    opacity: 1;
+    transform: translate3d(0, 0, 0) scale(1);
+  }
+}
+
+@keyframes viewEnterSmooth {
+  from {
+    opacity: 0.92;
+    transform: translate3d(0, 8px, 0);
   }
   to {
     opacity: 1;
@@ -245,14 +312,43 @@
   }
 }
 
-@keyframes stackPopNative {
-  from {
-    opacity: 0.94;
-    transform: translate3d(-10px, 0, 0);
+@keyframes waterRippleOut {
+  0% {
+    opacity: 0.65;
+    transform: translate3d(0, 0, 0) scale(0.22);
   }
-  to {
-    opacity: 1;
-    transform: translate3d(0, 0, 0);
+  100% {
+    opacity: 0;
+    transform: translate3d(0, 0, 0) scale(1.65);
+  }
+}
+
+@keyframes kenBurnsGentle {
+  0% {
+    transform: translate3d(0, 0, 0) scale(1);
+  }
+  100% {
+    transform: translate3d(-1.2%, -1%, 0) scale(1.07);
+  }
+}
+
+@keyframes moteFloat {
+  0%, 100% {
+    opacity: 0.25;
+    transform: translate3d(0, 0, 0) scale(0.9);
+  }
+  50% {
+    opacity: 0.72;
+    transform: translate3d(8px, -18px, 0) scale(1.15);
+  }
+}
+
+@keyframes ctaShimmer {
+  0%, 58% {
+    transform: translate3d(-125%, 0, 0);
+  }
+  100% {
+    transform: translate3d(135%, 0, 0);
   }
 }
 

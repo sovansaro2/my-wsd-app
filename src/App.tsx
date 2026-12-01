@@ -25,6 +25,8 @@ import {
 import { motion, AnimatePresence } from 'motion/react';
 import { systemLogger } from './lib/logger';
 import { LoadingScreen } from './components/ui/LoadingScreen';
+import { NatureWaterBackdrop } from './components/ui/NatureWaterBackdrop';
+import { WaterRippleOverlay } from './components/ui/WaterRippleOverlay';
 import { NativePullToRefresh } from './components/ui/NativePullToRefresh';
 import { NativeEdgeSwipeBack } from './components/ui/NativeEdgeSwipeBack';
 import AuthComponent from './components/Auth';
@@ -668,6 +670,7 @@ export default function App() {
     return (
       <>
         <AuthComponent onLogin={handleLogin} />
+        <WaterRippleOverlay />
         <InstallPrompt />
       </>
     );
@@ -718,10 +721,12 @@ export default function App() {
   })();
 
   return (
-    <div className="flex flex-col min-h-[100dvh] bg-[#F2F6F5] dark:bg-[#0A1311] overflow-x-clip w-full max-w-full">
+    <div className="relative flex flex-col min-h-[100dvh] bg-transparent overflow-x-clip w-full max-w-full">
+      <NatureWaterBackdrop />
+      <WaterRippleOverlay />
       
       {/* Desktop Website Top Navigation Bar */}
-      <header className="hidden md:block sticky top-0 z-40 w-full bg-white/86 dark:bg-[#0E1916]/86 backdrop-blur-lg border-b border-emerald-950/[0.07] dark:border-emerald-400/[0.08] gpu-layer">
+      <header className="hidden md:block sticky top-0 z-40 w-full bg-white/82 dark:bg-[#0B1C1D]/82 backdrop-blur-lg border-b border-teal-900/[0.08] dark:border-teal-300/[0.08] gpu-layer">
         <div className="max-w-7xl mx-auto px-6 lg:px-8 h-16 flex items-center justify-between gap-6">
           {/* Zone 1: Brand Wordmark */}
           <button
@@ -931,25 +936,26 @@ export default function App() {
         </div>
       </header>
 
-      {/* Mobile Signature Emerald Sanctuary Top Header (Native Stack Bar) */}
+      {/* Mobile Signature Nature & Water Top Header (Native Stack Bar) */}
       <header
-        className={`md:hidden fixed top-0 left-0 right-0 pt-[env(safe-area-inset-top)] bg-[#065F46] dark:bg-[#063E2F] z-50 transition-shadow duration-200 gpu-layer ${
+        className={`md:hidden fixed top-0 left-0 right-0 pt-[env(safe-area-inset-top)] bg-[#0E7466] dark:bg-[#0A4741] z-50 transition-shadow duration-200 gpu-layer ${
           isHeaderScrolled || !['home', 'records', 'categories', 'donations', 'account', 'history', 'calendar'].includes(activeTab)
-            ? 'shadow-[0_4px_18px_rgba(4,47,36,0.24)]'
+            ? 'shadow-[0_4px_18px_rgba(8,64,58,0.22)]'
             : 'shadow-none'
         }`}
       >
         <div className="h-[4rem] pl-[max(1rem,env(safe-area-inset-left))] pr-[max(0.5rem,env(safe-area-inset-right))] flex items-center justify-between gap-2.5 relative overflow-hidden">
-          {/* Subtle botanical leaf watermark on header */}
+          {/* Subtle water-ripple & botanical leaf watermark on header */}
           <svg
-            viewBox="0 0 180 64"
+            viewBox="0 0 220 64"
             fill="none"
             aria-hidden="true"
-            className="absolute right-8 top-0 h-full w-auto opacity-15 pointer-events-none select-none"
+            className="absolute right-4 top-0 h-full w-auto opacity-16 pointer-events-none select-none"
           >
-            <path d="M160 8C130 22 108 38 92 60" stroke="white" strokeWidth="1.4" strokeLinecap="round" />
-            <path d="M142 18C122 12 104 22 100 38C118 40 134 32 142 18Z" fill="white" fillOpacity="0.45" />
-            <path d="M126 38C146 34 162 42 165 56C146 58 132 50 126 38Z" fill="white" fillOpacity="0.35" />
+            <path d="M12 50C54 38 92 58 136 46C170 36 196 48 220 42" stroke="white" strokeWidth="1.2" strokeLinecap="round" strokeOpacity="0.65" />
+            <path d="M196 8C166 22 144 38 128 60" stroke="white" strokeWidth="1.4" strokeLinecap="round" />
+            <path d="M178 18C158 12 140 22 136 38C154 40 170 32 178 18Z" fill="white" fillOpacity="0.42" />
+            <path d="M162 38C182 34 198 42 201 56C182 58 168 50 162 38Z" fill="white" fillOpacity="0.32" />
           </svg>
 
           <div className="flex items-center gap-2.5 min-w-0 flex-1 relative z-10">
@@ -982,7 +988,7 @@ export default function App() {
                 </h1>
                 <NetworkStatusBadge className="text-[#FDE047]" onClick={() => setShowOutboxModal(true)} />
               </div>
-              <p className="text-[11px] text-emerald-100/85 font-battambang truncate -mt-0.5">
+              <p className="text-[11px] text-teal-50/85 font-battambang truncate -mt-0.5">
                 {language === 'en' ? 'Wat Veary Bakaram · Wat Snay Duoc' : 'វត្តវារីបាការាម · វត្តស្នាយដួច'}
               </p>
             </div>
@@ -995,7 +1001,7 @@ export default function App() {
             >
               <Bell className="w-[21px] h-[21px] stroke-[1.85]" />
               {unreadCount > 0 && (
-                <span className="absolute top-2 right-2 min-w-4 h-4 bg-[#EF4444] rounded-full flex items-center justify-center text-[9px] text-white font-rajdhani font-bold border-[1.5px] border-[#065F46] dark:border-[#063E2F] px-1">
+                <span className="absolute top-2 right-2 min-w-4 h-4 bg-[#EF4444] rounded-full flex items-center justify-center text-[9px] text-white font-rajdhani font-bold border-[1.5px] border-[#0E7466] dark:border-[#0A4741] px-1">
                   {unreadCount > 9 ? '9+' : unreadCount}
                 </span>
               )}
@@ -1198,7 +1204,7 @@ export default function App() {
         )}
       </AnimatePresence>
 
-      <div className="flex-1 flex flex-col min-w-0 pt-[calc(4rem+env(safe-area-inset-top))] pb-[calc(5.2rem+env(safe-area-inset-bottom))] md:pt-0 md:pb-0">
+      <div className="relative z-10 flex-1 flex flex-col min-w-0 pt-[calc(4rem+env(safe-area-inset-top))] pb-[calc(6.25rem+env(safe-area-inset-bottom))] md:pt-0 md:pb-0">
         <main className="flex-1 w-full max-w-7xl mx-auto px-3.5 sm:px-6 lg:px-8 pt-4 pb-4 md:py-7">
           <div className="h-full">
             <Suspense fallback={
@@ -1442,90 +1448,110 @@ export default function App() {
         </footer>
       </div>
 
-      {/* Mobile Native Rounded White Bottom Tab Bar (Pure GPU Sliding Indicator) */}
-      <nav className="md:hidden fixed bottom-0 left-0 right-0 bg-white/95 dark:bg-[#0E1916]/95 backdrop-blur-md rounded-t-[22px] border-t border-emerald-950/[0.06] dark:border-emerald-400/[0.08] shadow-[0_-4px_20px_rgba(6,95,70,0.08)] z-40 gpu-layer pb-[max(0.45rem,env(safe-area-inset-bottom))] pl-[env(safe-area-inset-left)] pr-[env(safe-area-inset-right)]">
-        {(() => {
-          const mobileNavItems = [
-            {
-              id: 'home' as const,
-              label: t('nav_home'),
-              ariaLabel: t('nav_home'),
-              icon: Home,
-              active: activeTab === 'home' || activeTab === 'history' || activeTab === 'calendar',
-            },
-            {
-              id: 'records' as const,
-              label: t('nav_finance'),
-              ariaLabel: t('nav_finance'),
-              icon: CircleDollarSign,
-              active: activeTab === 'records',
-            },
-            {
-              id: 'categories' as const,
-              label: t('nav_list'),
-              ariaLabel: t('nav_list'),
-              icon: List,
-              active: activeTab === 'categories',
-            },
-            {
-              id: 'donations' as const,
-              label: language === 'en' ? 'Donate' : 'បរិច្ចាគ',
-              ariaLabel: language === 'en' ? 'Donations' : 'បរិច្ចាគ',
-              icon: Heart,
-              active: activeTab === 'donations',
-            },
-            {
-              id: 'account' as const,
-              label: t('nav_account'),
-              ariaLabel: t('nav_account'),
-              icon: User,
-              active: ['account', 'users', 'certificates', 'reports', 'admin_panel'].includes(activeTab),
-            },
-          ];
-          const activeIdx = Math.max(0, mobileNavItems.findIndex((item) => item.active));
-          return (
-            <div className="relative grid grid-cols-5 items-center max-w-lg mx-auto px-1">
-              <div
-                aria-hidden="true"
-                style={{ transform: `translate3d(${activeIdx * 100}%, 0, 0)` }}
-                className="pointer-events-none absolute top-0 left-1 w-[calc((100%-0.5rem)/5)] flex justify-center transition-transform duration-200 ease-out gpu-layer"
-              >
-                <span className="w-7 h-[3px] rounded-b-full bg-[#0A7355] dark:bg-[#34D399]" />
-              </div>
-              {mobileNavItems.map((tabItem) => {
-                const Icon = tabItem.icon;
-                return (
-                  <button
-                    key={tabItem.id}
-                    type="button"
-                    onClick={() => handleMobileTabClick(tabItem.id)}
-                    aria-label={tabItem.ariaLabel}
-                    aria-current={tabItem.active ? 'page' : undefined}
-                    className="flex flex-col items-center justify-center min-h-[56px] pt-2 pb-1 px-0.5 active:scale-90 transition-transform duration-100 relative cursor-pointer"
-                  >
-                    <Icon
-                      className={`h-[21px] w-[21px] transition-transform duration-150 ${
-                        tabItem.active
-                          ? 'text-[#065F46] dark:text-[#34D399] stroke-[2.25] -translate-y-[1px] scale-[1.06]'
-                          : 'text-slate-400 dark:text-slate-500 stroke-[1.6]'
-                      }`}
-                    />
-                    <span
-                      className={`text-[10.5px] font-battambang mt-1 whitespace-nowrap leading-[1.6] pb-0.5 transition-colors ${
-                        tabItem.active
-                          ? 'text-[#065F46] dark:text-[#34D399] font-semibold'
-                          : 'text-slate-500 dark:text-slate-400 font-normal'
-                      }`}
+      {/* Soft Bottom Mist Backdrop behind Floating Dock (Mobile) */}
+      <div
+        aria-hidden="true"
+        className="md:hidden pointer-events-none fixed bottom-0 left-0 right-0 h-[calc(6.75rem+env(safe-area-inset-bottom))] z-30 bg-gradient-to-t from-[#EDF6F5]/95 via-[#EDF6F5]/55 to-transparent dark:from-[#071516]/95 dark:via-[#071516]/60 dark:to-transparent"
+      />
+
+      {/* Mobile Floating Frosted-Glass Bottom Navigation Dock (Pure GPU Sliding Indicator) */}
+      <div className="md:hidden pointer-events-none fixed bottom-0 left-0 right-0 z-40 px-3.5 pb-[max(0.75rem,calc(env(safe-area-inset-bottom)+0.45rem))] pl-[max(0.875rem,env(safe-area-inset-left))] pr-[max(0.875rem,env(safe-area-inset-right))]">
+        <nav
+          aria-label={language === 'en' ? 'Primary navigation' : 'ម៉ឺនុយរុករកចម្បង'}
+          className="pointer-events-auto relative max-w-md mx-auto rounded-[28px] bg-white/76 dark:bg-[#0D1E1F]/78 backdrop-blur-2xl backdrop-saturate-150 border border-white/85 dark:border-teal-200/[0.15] ring-1 ring-teal-900/[0.06] dark:ring-black/30 shadow-[0_14px_38px_-6px_rgba(14,116,102,0.20),0_4px_14px_-2px_rgba(15,31,27,0.06),inset_0_1px_0_rgba(255,255,255,0.9)] dark:shadow-[0_16px_42px_-6px_rgba(0,0,0,0.62),0_4px_14px_rgba(0,0,0,0.38),inset_0_1px_0_rgba(255,255,255,0.1)] overflow-hidden gpu-layer"
+        >
+          {/* Subtle Top Luminous Glass Sheen */}
+          <div
+            aria-hidden="true"
+            className="pointer-events-none absolute inset-x-6 top-0 h-px bg-gradient-to-r from-transparent via-teal-400/45 dark:via-teal-300/35 to-transparent"
+          />
+
+          {(() => {
+            const mobileNavItems = [
+              {
+                id: 'home' as const,
+                label: t('nav_home'),
+                ariaLabel: t('nav_home'),
+                icon: Home,
+                active: activeTab === 'home' || activeTab === 'history' || activeTab === 'calendar',
+              },
+              {
+                id: 'records' as const,
+                label: t('nav_finance'),
+                ariaLabel: t('nav_finance'),
+                icon: CircleDollarSign,
+                active: activeTab === 'records',
+              },
+              {
+                id: 'categories' as const,
+                label: t('nav_list'),
+                ariaLabel: t('nav_list'),
+                icon: List,
+                active: activeTab === 'categories',
+              },
+              {
+                id: 'donations' as const,
+                label: language === 'en' ? 'Donate' : 'បរិច្ចាគ',
+                ariaLabel: language === 'en' ? 'Donations' : 'បរិច្ចាគ',
+                icon: Heart,
+                active: activeTab === 'donations',
+              },
+              {
+                id: 'account' as const,
+                label: t('nav_account'),
+                ariaLabel: t('nav_account'),
+                icon: User,
+                active: ['account', 'users', 'certificates', 'reports', 'admin_panel'].includes(activeTab),
+              },
+            ];
+            const activeIdx = Math.max(0, mobileNavItems.findIndex((item) => item.active));
+            return (
+              <div className="relative grid grid-cols-5 items-center px-1.5">
+                {/* Pure GPU Sliding Indicator + Soft Water-Light Glow */}
+                <div
+                  aria-hidden="true"
+                  style={{ transform: `translate3d(${activeIdx * 100}%, 0, 0)` }}
+                  className="pointer-events-none absolute top-0 left-1.5 w-[calc((100%-0.75rem)/5)] flex flex-col items-center transition-transform duration-240 ease-out gpu-layer"
+                >
+                  <span className="w-7 h-[3px] rounded-b-full bg-gradient-to-r from-[#0E7466] via-[#14B8A6] to-[#0E7466] dark:from-[#2DD4BF] dark:via-[#5EEAD4] dark:to-[#2DD4BF] shadow-[0_2px_8px_rgba(20,184,166,0.55)]" />
+                  <span className="w-12 h-8 -mt-1 rounded-full bg-teal-400/[0.14] dark:bg-teal-300/[0.14] blur-lg" />
+                </div>
+
+                {mobileNavItems.map((tabItem) => {
+                  const Icon = tabItem.icon;
+                  return (
+                    <button
+                      key={tabItem.id}
+                      type="button"
+                      onClick={() => handleMobileTabClick(tabItem.id)}
+                      aria-label={tabItem.ariaLabel}
+                      aria-current={tabItem.active ? 'page' : undefined}
+                      className="flex flex-col items-center justify-center min-h-[60px] pt-2 pb-1.5 px-0.5 active:scale-90 transition-transform duration-100 relative cursor-pointer select-none"
                     >
-                      {tabItem.label}
-                    </span>
-                  </button>
-                );
-              })}
-            </div>
-          );
-        })()}
-      </nav>
+                      <Icon
+                        className={`h-[21px] w-[21px] transition-all duration-150 ${
+                          tabItem.active
+                            ? 'text-[#0E7466] dark:text-[#2DD4BF] stroke-[2.25] -translate-y-[1.5px] scale-[1.08]'
+                            : 'text-slate-500/80 dark:text-slate-400/80 stroke-[1.65]'
+                        }`}
+                      />
+                      <span
+                        className={`text-[10.5px] font-battambang mt-1 whitespace-nowrap leading-[1.55] transition-colors ${
+                          tabItem.active
+                            ? 'text-[#0E7466] dark:text-[#2DD4BF] font-semibold'
+                            : 'text-slate-500 dark:text-slate-400 font-normal'
+                        }`}
+                      >
+                        {tabItem.label}
+                      </span>
+                    </button>
+                  );
+                })}
+              </div>
+            );
+          })()}
+        </nav>
+      </div>
       
       <InstallPrompt />
       <OfflineOutboxModal 
@@ -1534,7 +1560,7 @@ export default function App() {
       />
 
       {syncToast && (
-        <div className="fixed bottom-[calc(4.75rem+env(safe-area-inset-bottom))] md:bottom-6 right-4 sm:right-6 z-50 flex items-center gap-2.5 px-4 py-2.5 rounded-xl bg-white/90 dark:bg-[#111F1B]/90 backdrop-blur-xl shadow-xl border border-emerald-950/[0.08] dark:border-emerald-400/15 animate-slide-up text-xs font-battambang select-none">
+        <div className="fixed bottom-[calc(5.65rem+env(safe-area-inset-bottom))] md:bottom-6 right-4 sm:right-6 z-50 flex items-center gap-2.5 px-4 py-2.5 rounded-xl bg-white/90 dark:bg-[#111F1B]/90 backdrop-blur-xl shadow-xl border border-emerald-950/[0.08] dark:border-emerald-400/15 animate-slide-up text-xs font-battambang select-none">
           {syncToast.type === 'success' ? (
             <CheckCircle2 className="w-4 h-4 text-emerald-500 shrink-0" />
           ) : (
