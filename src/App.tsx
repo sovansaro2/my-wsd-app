@@ -16,11 +16,11 @@ import {
   Shield,
   ShieldCheck,
   AlertTriangle,
-  Heart,
   CheckCircle2,
   ChevronDown,
   ChevronLeft
 } from 'lucide-react';
+import { BiDonateHeart } from 'react-icons/bi';
 
 import { motion, AnimatePresence } from 'motion/react';
 import { systemLogger } from './lib/logger';
@@ -681,7 +681,7 @@ export default function App() {
     { id: 'records', label: t('nav_finance') },
     { id: 'categories', label: t('nav_list') },
     { id: 'donations', label: language === 'en' ? 'Donations' : 'បរិច្ចាគ' },
-    { id: 'history', label: language === 'en' ? 'About Wat' : 'អំពីវត្ត' },
+    { id: 'history', label: language === 'en' ? 'About Wat' : 'ប្រវត្តិវត្ត' },
   ];
 
   const isAdminUser = actualRole === 'admin' || userRole === 'admin';
@@ -710,7 +710,7 @@ export default function App() {
       case 'categories': return 'បញ្ជីផ្សេងៗ';
       case 'donations': return 'ចូលរួមបរិច្ចាគ';
       case 'calendar': return `ប្រតិទិនខ្មែរ ឆ្នាំ${toKhmerNumber(calendarYear)}`;
-      case 'history': return 'អំពីវត្តស្នាយដួច';
+      case 'history': return 'ប្រវត្តិវត្តស្នាយដួច';
       case 'reports': return 'របាយការណ៍';
       case 'certificates': return 'វិញ្ញាបនបត្រ';
       case 'account': return 'គណនី';
@@ -1493,7 +1493,7 @@ export default function App() {
                 id: 'donations' as const,
                 label: language === 'en' ? 'Donate' : 'បរិច្ចាគ',
                 ariaLabel: language === 'en' ? 'Donations' : 'បរិច្ចាគ',
-                icon: Heart,
+                icon: BiDonateHeart,
                 active: activeTab === 'donations',
               },
               {
@@ -1530,9 +1530,13 @@ export default function App() {
                     >
                       <Icon
                         className={`h-[21px] w-[21px] transition-all duration-150 ${
-                          tabItem.active
-                            ? 'text-[#0E7466] dark:text-[#2DD4BF] stroke-[2.25] -translate-y-[1.5px] scale-[1.08]'
-                            : 'text-slate-500/80 dark:text-slate-400/80 stroke-[1.65]'
+                          tabItem.id === 'donations'
+                            ? tabItem.active
+                              ? 'text-[#0E7466] dark:text-[#2DD4BF] stroke-none stroke-0 -translate-y-[1.5px] scale-[1.08]'
+                              : 'text-slate-500/75 dark:text-slate-400/75 stroke-none stroke-0'
+                            : tabItem.active
+                              ? 'text-[#0E7466] dark:text-[#2DD4BF] stroke-[2.25] -translate-y-[1.5px] scale-[1.08]'
+                              : 'text-slate-500/80 dark:text-slate-400/80 stroke-[1.65]'
                         }`}
                       />
                       <span

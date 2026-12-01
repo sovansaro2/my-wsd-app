@@ -88,7 +88,7 @@ export const ListSummaryCard: React.FC<ListSummaryCardProps> = ({
   }> = [
     {
       key: 'records',
-      title: isKm ? 'បញ្ជីចំណូល-ចំណាយ' : 'Finance Lists',
+      title: isKm ? 'បញ្ជីហិរញ្ញវត្ថុ' : 'Finance Lists',
       subtitle: isKm ? 'កំណត់ត្រាតាមវេនសីលនីមួយៗ' : 'Records by Seil periods',
       icon: <BookOpen className="w-7 h-7 sm:w-8 sm:h-8 text-[#0A7355] dark:text-[#34D399] stroke-[1.7] shrink-0" />,
       total: financeTotal,
@@ -109,12 +109,12 @@ export const ListSummaryCard: React.FC<ListSummaryCardProps> = ({
   return (
     <div className="space-y-5 font-battambang">
       {/* Section 3: Emerald Gradient Summary Banner */}
-      <section aria-label={isKm ? 'ព័ត៌មានសរុបនៃបញ្ជី' : 'Lists Overview'} className="space-y-2.5">
+      <section aria-label={isKm ? 'ព័ត៌មានបញ្ជី' : 'Lists Overview'} className="space-y-2.5">
         <div className="flex items-center justify-between px-0.5">
           <div className="flex items-center gap-2">
             <span className="w-1 h-4.5 rounded-full bg-[#0A7355] dark:bg-[#34D399]" aria-hidden="true" />
             <h3 className="font-title text-[14.5px] sm:text-[15.5px] text-[#0F1F1B] dark:text-white">
-              {isKm ? 'ព័ត៌មានសរុបនៃបញ្ជី' : 'Lists Overview'}
+              {isKm ? 'ព័ត៌មានបញ្ជី' : 'Lists Overview'}
             </h3>
           </div>
           <button
@@ -183,12 +183,12 @@ export const ListSummaryCard: React.FC<ListSummaryCardProps> = ({
       </section>
 
       {/* Section 4: Separate Crisp White Floating List Cards */}
-      <section aria-label={isKm ? 'បញ្ជីទិន្នន័យសំខាន់ៗ' : 'Main Lists'} className="space-y-2.5">
+      <section aria-label={isKm ? 'បញ្ជីគោល' : 'Main Lists'} className="space-y-2.5">
         <div className="flex items-center justify-between px-0.5">
           <div className="flex items-center gap-2">
             <span className="w-1 h-4.5 rounded-full bg-[#0A7355] dark:bg-[#34D399]" aria-hidden="true" />
             <h3 className="font-title text-[14.5px] sm:text-[15.5px] text-[#0F1F1B] dark:text-white">
-              {isKm ? 'បញ្ជីទិន្នន័យសំខាន់ៗ' : 'Main Records'}
+              {isKm ? 'បញ្ជីគោល' : 'Main Records'}
             </h3>
           </div>
           <button

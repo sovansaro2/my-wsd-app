@@ -182,7 +182,7 @@ export default function MonasteryHistory({
                     className="inline-flex items-center gap-2 text-sm font-semibold text-[#0A7355] dark:text-[#34D399] hover:opacity-80 transition-opacity cursor-pointer"
                   >
                     <BookOpen className="w-4 h-4 shrink-0" />
-                    <span>{isKm ? 'បញ្ជីចំណូល-ចំណាយ' : 'Financial Records'}</span>
+                    <span>{isKm ? 'បញ្ជីហិរញ្ញវត្ថុ' : 'Financial Records'}</span>
                     <ArrowRight className="w-3.5 h-3.5 shrink-0" />
                   </button>
                   <button

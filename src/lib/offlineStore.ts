@@ -448,7 +448,7 @@ export async function queueOfflineMutation(
       synthesizedResponse = { id: periodId, ...body, _isOffline: true };
     } else if (method === 'DELETE') {
       const periodId = url.split('/').pop() || '';
-      description = 'លុបបញ្ជីចំណូល-ចំណាយ';
+      description = 'លុបបញ្ជីហិរញ្ញវត្ថុ';
 
       const cached = await getCache<any[]>(cacheKey);
       if (Array.isArray(cached)) {

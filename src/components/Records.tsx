@@ -731,7 +731,7 @@ export default function Records({ userRole, onAddRecord }: RecordsProps = {}) {
                 className="bg-white dark:bg-[#10252C] w-full max-w-md rounded-2xl sm:rounded-3xl shadow-xl overflow-hidden pointer-events-auto border border-[#EAE6DC] dark:border-teal-900/40"
               >
                 <div className="flex items-center justify-between p-4 sm:p-5 border-b border-[#EAE6DC] dark:border-teal-900/40">
-                  <h3 className="text-lg text-[#12323A] dark:text-white">បន្ថែមបញ្ជីចំណូល-ចំណាយថ្មី</h3>
+                  <h3 className="text-lg text-[#12323A] dark:text-white">បន្ថែមបញ្ជីហិរញ្ញវត្ថុថ្មី</h3>
                   <button
                     onClick={() => setIsSeilModalOpen(false)}
                     className="p-2 text-[#7A8F94] hover:text-[#12323A] dark:hover:text-white rounded-full transition-colors cursor-pointer"

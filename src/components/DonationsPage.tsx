@@ -11,7 +11,6 @@ import {
   Calendar,
   Award,
   Layers,
-  Heart,
   Loader2,
   Pencil,
   Trash2,
@@ -20,6 +19,7 @@ import {
   ExternalLink,
   ArrowUpDown,
 } from 'lucide-react';
+import { BiDonateHeart } from 'react-icons/bi';
 import { api } from '../lib/apiClient';
 import { useLanguage } from '../contexts/LanguageContext';
 import { playSuccessSound, playFailSound } from '../lib/sound';
@@ -606,7 +606,7 @@ export default function DonationsPage({
                   : 'border-transparent text-slate-500 dark:text-slate-400 hover:text-[#0F1F1B] dark:hover:text-slate-200'
               }`}
             >
-              <Heart className="w-4 h-4 shrink-0" />
+              <BiDonateHeart className="w-[18px] h-[18px] stroke-none stroke-0 shrink-0" />
               <span>{t('dashboard_high_donors')}</span>
               <span className="text-xs font-rajdhani font-semibold opacity-70 tabular-nums">
                 ({isKm ? toKhmerNum(highTierDonors.length) : highTierDonors.length})

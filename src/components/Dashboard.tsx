@@ -3,9 +3,9 @@ import { api } from '../lib/apiClient';
 import {
   CalendarDays,
   Landmark,
-  Heart,
   BarChart3,
 } from 'lucide-react';
+import { BiDonateHeart } from 'react-icons/bi';
 import ImageSlider from './ImageSlider';
 import { ListSummaryCard } from './ListSummaryCard';
 import { LoadingScreen } from './ui/LoadingScreen';
@@ -109,14 +109,14 @@ export default function Dashboard({
     },
     {
       id: 'history',
-      title: isKm ? 'អំពីវត្ត' : 'Monastery',
+      title: isKm ? 'ប្រវត្តិវត្ត' : 'Monastery',
       icon: Landmark,
       onClick: () => onNavigateTab?.('history'),
     },
     {
       id: 'donations',
       title: isKm ? 'បរិច្ចាគ' : 'Donations',
-      icon: Heart,
+      icon: BiDonateHeart,
       onClick: () => onNavigateTab?.('donations'),
     },
     {
@@ -154,9 +154,13 @@ export default function Dashboard({
                   key={item.id}
                   type="button"
                   onClick={item.onClick}
-                  className="group bg-white dark:bg-[#111F1B] border border-emerald-950/[0.06] dark:border-emerald-400/12 rounded-[18px] sm:rounded-[20px] px-1.5 py-3.5 sm:px-3 sm:py-4 flex flex-col items-center justify-center text-center shadow-[0_2px_10px_rgba(6,95,70,0.04)] hover:border-[#0A7355]/25 dark:hover:border-[#34D399]/30 hover:shadow-md active:scale-[0.95] transition-all duration-150 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0A7355]/30"
+                  className="group bg-white/95 dark:bg-[#0F2020]/92 border border-[#0E7466]/22 dark:border-teal-300/22 rounded-[18px] sm:rounded-[20px] px-1.5 py-3.5 sm:px-3 sm:py-4 flex flex-col items-center justify-center text-center shadow-[0_3px_12px_rgba(14,116,102,0.06)] hover:border-[#0E7466]/42 dark:hover:border-teal-300/42 hover:shadow-md active:scale-[0.95] transition-all duration-150 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0E7466]/30"
                 >
-                  <Icon className="w-[22px] h-[22px] sm:w-6 sm:h-6 text-[#0A7355] dark:text-[#34D399] stroke-[1.85] group-hover:scale-105 transition-transform shrink-0 mb-1.5" />
+                  <Icon
+                    className={`w-[22px] h-[22px] sm:w-6 sm:h-6 text-[#0A7355] dark:text-[#34D399] ${
+                      item.id === 'donations' ? 'stroke-none stroke-0' : 'stroke-[1.85]'
+                    } group-hover:scale-105 transition-transform shrink-0 mb-1.5`}
+                  />
                   <span className="text-[12px] sm:text-[13.5px] font-semibold text-[#0F1F1B] dark:text-white leading-[1.6] whitespace-nowrap">
                     {item.title}
                   </span>
