@@ -34,8 +34,9 @@
       html, body {
         margin: 0;
         padding: 0;
-        overscroll-behavior: none;
-        background-color: #F2F6F5;
+        overscroll-behavior-x: none;
+        overscroll-behavior-y: none;
+        background-color: #065F46;
       }
       #initial-loader {
         display: flex;
@@ -48,46 +49,82 @@
         padding-top: env(safe-area-inset-top);
         padding-bottom: env(safe-area-inset-bottom);
         box-sizing: border-box;
-        font-family: system-ui, -apple-system, sans-serif;
-        background-color: #F2F6F5;
+        font-family: 'Kantumruy Pro', system-ui, -apple-system, sans-serif;
+        background: radial-gradient(circle at 50% 32%, #0A7D5C 0%, #065F46 58%, #044634 100%);
+        color: #ffffff;
       }
       @media (prefers-color-scheme: dark) {
-        html, body { background-color: #0A1311; }
-        #initial-loader { background-color: #0A1311; }
-        .spinner {
-          border: 3px solid rgba(52, 211, 153, 0.2) !important;
-          border-top-color: #34D399 !important;
+        html, body { background-color: #063E2F; }
+        #initial-loader {
+          background: radial-gradient(circle at 50% 32%, #085A43 0%, #063E2F 58%, #04291F 100%);
         }
       }
-      .spinner {
-        width: 40px;
-        height: 40px;
-        border: 3px solid rgba(18, 50, 58, 0.16);
-        border-top-color: #12323A;
-        border-radius: 50%;
-        animation: spin 1s linear infinite;
-        margin-bottom: 16px;
+      .splash-emblem {
+        width: 82px;
+        height: 82px;
+        border-radius: 9999px;
+        background: #ffffff;
+        padding: 4px;
+        box-shadow: 0 14px 36px rgba(0, 0, 0, 0.24), 0 0 0 6px rgba(255, 255, 255, 0.12);
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        margin-bottom: 18px;
+        animation: splashReveal 420ms cubic-bezier(0.22, 1, 0.36, 1) both;
       }
-      @keyframes spin {
-        to { transform: rotate(360deg); }
+      .splash-emblem img {
+        width: 100%;
+        height: 100%;
+        object-fit: contain;
+        border-radius: 9999px;
       }
-      .loading-text {
-        font-size: 14px;
-        font-weight: 600;
-        color: #A1A1AA;
-        animation: pulse 2s cubic-bezier(0.4, 0, 0.6, 1) infinite;
+      .splash-title {
+        font-size: 20px;
+        font-weight: 700;
+        color: #ffffff;
+        letter-spacing: 0.01em;
+        margin-bottom: 4px;
       }
-      @keyframes pulse {
-        0%, 100% { opacity: 1; }
-        50% { opacity: .5; }
+      .splash-subtitle {
+        font-size: 12.5px;
+        color: rgba(209, 250, 229, 0.82);
+        margin-bottom: 24px;
+      }
+      .splash-track {
+        width: 96px;
+        height: 3px;
+        border-radius: 9999px;
+        background: rgba(255, 255, 255, 0.18);
+        overflow: hidden;
+        position: relative;
+      }
+      .splash-bar {
+        position: absolute;
+        inset: 0;
+        width: 45%;
+        border-radius: 9999px;
+        background: #FDE047;
+        animation: splashProgress 1.15s cubic-bezier(0.4, 0, 0.2, 1) infinite;
+      }
+      @keyframes splashReveal {
+        from { opacity: 0; transform: scale(0.88) translate3d(0, 8px, 0); }
+        to { opacity: 1; transform: scale(1) translate3d(0, 0, 0); }
+      }
+      @keyframes splashProgress {
+        0% { transform: translate3d(-110%, 0, 0); }
+        100% { transform: translate3d(240%, 0, 0); }
       }
     </style>
   </head>
   <body>
     <div id="root">
       <div id="initial-loader">
-        <div class="spinner"></div>
-        <div class="loading-text">កំពុងដំណើរការ...</div>
+        <div class="splash-emblem">
+          <img src="/logo.png" alt="វត្តស្នាយដួច" />
+        </div>
+        <div class="splash-title">វត្តស្នាយដួច</div>
+        <div class="splash-subtitle">កម្មវិធីគ្រប់គ្រងទិន្នន័យ</div>
+        <div class="splash-track"><div class="splash-bar"></div></div>
       </div>
     </div>
     <script type="module" src="/src/main.tsx"></script>

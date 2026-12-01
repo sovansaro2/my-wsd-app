@@ -394,7 +394,7 @@ export default function BuddhistCalendar({ onBack, onYearChange, userRole }: Bud
                 type="button"
                 onClick={onBack}
                 aria-label={isKm ? 'ត្រឡប់ទៅទំព័រដើម' : 'Back to Home'}
-                className="inline-flex items-center gap-1.5 py-1 text-sm font-semibold text-white md:text-[#0A7355] md:dark:text-[#34D399] hover:opacity-80 active:scale-95 transition-all cursor-pointer shrink-0"
+                className="hidden md:inline-flex items-center gap-1.5 py-1 text-sm font-semibold text-[#0A7355] dark:text-[#34D399] hover:opacity-80 active:scale-95 transition-all cursor-pointer shrink-0"
               >
                 <ArrowLeft className="w-5 h-5 shrink-0" />
                 <span>{isKm ? 'ទំព័រដើម' : 'Home'}</span>

@@ -119,10 +119,24 @@ const PeriodCard = React.memo(function PeriodCard({
 
 export default function Records({ userRole, onAddRecord }: RecordsProps = {}) {
   const { t, language } = useLanguage();
-  const [periods, setPeriods] = useState<SeilPeriod[]>([]);
+  const [periods, setPeriods] = useState<SeilPeriod[]>(() => {
+    try {
+      const cached = localStorage.getItem('cached_seils');
+      return cached ? JSON.parse(cached) : [];
+    } catch {
+      return [];
+    }
+  });
   const [selectedPeriod, setSelectedPeriod] = useState<SeilPeriod | null>(null);
   const [records, setRecords] = useState<FinancialRecord[]>([]);
-  const [isLoading, setIsLoading] = useState(true);
+  const [isLoading, setIsLoading] = useState(() => {
+    try {
+      const cached = localStorage.getItem('cached_seils');
+      return !(cached && JSON.parse(cached).length > 0);
+    } catch {
+      return true;
+    }
+  });
   const [activeTab, setActiveTab] = useState<'income' | 'expense'>('income');
   const [isDropdownOpen, setIsDropdownOpen] = useState(false);
   const [showLockedModal, setShowLockedModal] = useState(false);

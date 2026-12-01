@@ -141,7 +141,7 @@ export default function Reports({ userRole, onBack }: { userRole: 'admin' | 'use
             <button
               type="button"
               onClick={onBack}
-              className="p-1.5 -ml-1 text-gray-500 dark:text-slate-400 hover:text-gray-900 dark:hover:text-white rounded-lg transition-colors cursor-pointer shrink-0"
+              className="hidden md:inline-flex p-1.5 -ml-1 text-gray-500 dark:text-slate-400 hover:text-gray-900 dark:hover:text-white rounded-lg transition-colors cursor-pointer shrink-0"
               aria-label={language === 'en' ? 'Back' : 'ត្រឡប់ក្រោយ'}
               title={language === 'en' ? 'Back' : 'ត្រឡប់ក្រោយ'}
             >

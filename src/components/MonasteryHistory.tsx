@@ -35,11 +35,11 @@ export default function MonasteryHistory({
           <EmeraldHeaderBackdrop heightClassName="h-[calc(70%+18rem)]" />
 
           {onBack && (
-            <div className="relative z-10 flex items-center">
+            <div className="relative z-10 hidden md:flex items-center">
               <button
                 type="button"
                 onClick={onBack}
-                className="inline-flex items-center gap-2 text-sm font-medium text-white md:text-[#0A7355] md:dark:text-[#34D399] hover:opacity-80 active:scale-95 transition-all cursor-pointer py-1"
+                className="inline-flex items-center gap-2 text-sm font-medium text-[#0A7355] dark:text-[#34D399] hover:opacity-80 active:scale-95 transition-all cursor-pointer py-1"
               >
                 <ArrowLeft className="w-4 h-4 shrink-0" />
                 <span>{isKm ? 'ត្រឡប់ក្រោយ' : 'Back'}</span>

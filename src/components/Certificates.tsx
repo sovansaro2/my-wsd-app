@@ -78,7 +78,7 @@ export default function Certificates({ onBack, userRole = 'user' }: Certificates
             {onBack && (
               <button 
                 onClick={onBack}
-                className="p-1.5 -ml-1.5 hover:bg-gray-100 dark:hover:bg-slate-800 rounded-full text-gray-700 dark:text-slate-300 transition-colors"
+                className="hidden md:inline-flex p-1.5 -ml-1.5 hover:bg-gray-100 dark:hover:bg-slate-800 rounded-full text-gray-700 dark:text-slate-300 transition-colors"
               >
                 <ArrowLeft className="w-5 h-5" />
               </button>

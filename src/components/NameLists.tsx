@@ -129,10 +129,24 @@ const CategoryCard = React.memo(function CategoryCard({
 
 export default function NameLists({ userRole, onManageNameLists }: { userRole?: 'admin' | 'user' | null, onManageNameLists?: () => void }) {
   const { t, language } = useLanguage();
-  const [categories, setCategories] = useState<ListCategory[]>([]);
+  const [categories, setCategories] = useState<ListCategory[]>(() => {
+    try {
+      const cached = localStorage.getItem('cached_name_list_categories');
+      return cached ? JSON.parse(cached) : [];
+    } catch {
+      return [];
+    }
+  });
   const [selectedCategory, setSelectedCategory] = useState<ListCategory | null>(null);
   const [records, setRecords] = useState<NameRecord[]>([]);
-  const [isLoading, setIsLoading] = useState(true);
+  const [isLoading, setIsLoading] = useState(() => {
+    try {
+      const cached = localStorage.getItem('cached_name_list_categories');
+      return !(cached && JSON.parse(cached).length > 0);
+    } catch {
+      return true;
+    }
+  });
   const [searchQuery, setSearchQuery] = useState('');
   const [showSearchInput, setShowSearchInput] = useState(false);
   const [isDropdownOpen, setIsDropdownOpen] = useState(false);

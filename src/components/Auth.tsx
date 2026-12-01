@@ -117,7 +117,6 @@ export default function AuthComponent({
   });
 
   const [currentSlide, setCurrentSlide] = useState(0);
-  const [slideDirection, setSlideDirection] = useState(1);
   const [isLogin, setIsLogin] = useState(true);
   const [showPassword, setShowPassword] = useState(false);
   const [rememberMe, setRememberMe] = useState(true);
@@ -152,7 +151,6 @@ export default function AuthComponent({
   useEffect(() => {
     const timer = setInterval(() => {
       if (!showMobileOnboarding) {
-        setSlideDirection(1);
         setCurrentSlide((prev) => (prev + 1) % ONBOARDING_SLIDES.length);
       }
     }, 7000);
@@ -160,13 +158,11 @@ export default function AuthComponent({
   }, [showMobileOnboarding]);
 
   const goToSlide = (idx: number) => {
-    setSlideDirection(idx >= currentSlide ? 1 : -1);
     setCurrentSlide(idx);
   };
 
   const handleNextSlide = () => {
     if (currentSlide < ONBOARDING_SLIDES.length - 1) {
-      setSlideDirection(1);
       setCurrentSlide((prev) => prev + 1);
     } else {
       finishOnboarding('login');
@@ -175,7 +171,6 @@ export default function AuthComponent({
 
   const handlePrevSlide = () => {
     if (currentSlide > 0) {
-      setSlideDirection(-1);
       setCurrentSlide((prev) => prev - 1);
     }
   };
@@ -191,7 +186,6 @@ export default function AuthComponent({
   };
 
   const handleReopenOnboarding = () => {
-    setSlideDirection(1);
     setCurrentSlide(0);
     setShowMobileOnboarding(true);
   };
@@ -208,10 +202,8 @@ export default function AuthComponent({
 
     if (Math.abs(dx) > 42 && Math.abs(dx) > Math.abs(dy)) {
       if (dx > 0 && currentSlide < ONBOARDING_SLIDES.length - 1) {
-        setSlideDirection(1);
         setCurrentSlide((prev) => prev + 1);
       } else if (dx < 0 && currentSlide > 0) {
-        setSlideDirection(-1);
         setCurrentSlide((prev) => prev - 1);
       }
     }
@@ -330,8 +322,6 @@ export default function AuthComponent({
     }
   };
 
-  const currentSlideData = ONBOARDING_SLIDES[currentSlide];
-  const SlideIcon = currentSlideData.icon;
   const isLastSlide = currentSlide === ONBOARDING_SLIDES.length - 1;
 
   const inputBaseClass =
@@ -357,20 +347,24 @@ export default function AuthComponent({
             onTouchEnd={handleTouchEnd}
             className="md:hidden fixed inset-0 z-50 flex flex-col justify-between bg-[#042F24] text-white select-none overflow-hidden"
           >
-            {/* Full-Screen Monastery Photograph Background */}
-            <AnimatePresence initial={false} mode="sync">
-              <motion.img
-                key={currentSlideData.id}
-                src={currentSlideData.image}
-                alt={isKm ? currentSlideData.titleKm : currentSlideData.titleEn}
-                referrerPolicy="no-referrer"
-                initial={{ opacity: 0, scale: 1.07 }}
-                animate={{ opacity: 1, scale: 1 }}
-                exit={{ opacity: 0 }}
-                transition={{ duration: 0.55, ease: [0.16, 1, 0.3, 1] }}
-                className="absolute inset-0 w-full h-full object-cover object-center"
-              />
-            </AnimatePresence>
+            {/* Full-Screen Monastery Photographs — Pre-mounted layers prevent WebP decode stutter & dark flash */}
+            {ONBOARDING_SLIDES.map((slide, idx) => {
+              const isActiveSlide = idx === currentSlide;
+              return (
+                <img
+                  key={slide.id}
+                  src={slide.image}
+                  alt={isKm ? slide.titleKm : slide.titleEn}
+                  referrerPolicy="no-referrer"
+                  loading="eager"
+                  decoding="async"
+                  aria-hidden={!isActiveSlide}
+                  className={`absolute inset-0 w-full h-full object-cover object-center transition-[opacity,transform] duration-500 ease-out gpu-layer pointer-events-none ${
+                    isActiveSlide ? 'opacity-100 scale-100 z-[1]' : 'opacity-0 scale-[1.03] z-0'
+                  }`}
+                />
+              );
+            })}
 
             {/* Full-Screen Atmospheric Emerald Scrim (Clear top photo, rich legible bottom) */}
             <div
@@ -425,51 +419,60 @@ export default function AuthComponent({
 
             {/* Bottom Content & Thumb-Zone Actions Directly Over Full Screen */}
             <div className="relative z-10 px-6 pb-[max(1.75rem,env(safe-area-inset-bottom))] pt-8 flex flex-col">
-              <div className="min-h-[156px] flex flex-col justify-end">
-                <AnimatePresence mode="wait" initial={false}>
-                  <motion.div
-                    key={currentSlideData.id}
-                    initial={{ opacity: 0, x: slideDirection * 24 }}
-                    animate={{ opacity: 1, x: 0 }}
-                    exit={{ opacity: 0, x: slideDirection * -24 }}
-                    transition={{ duration: 0.24, ease: [0.16, 1, 0.3, 1] }}
-                  >
-                    <div className="flex items-center gap-2 mb-2 text-[#F5B724]">
-                      <SlideIcon className="w-5 h-5 stroke-[1.9] shrink-0" />
-                      <span className="text-[13px] font-medium leading-[1.6]">
-                        {isKm ? currentSlideData.kickerKm : currentSlideData.kickerEn}
-                      </span>
+              {/* Stacked CSS Grid prevents height jump & blank frame flicker between slides */}
+              <div className="grid items-end">
+                {ONBOARDING_SLIDES.map((slide, idx) => {
+                  const isActiveSlide = idx === currentSlide;
+                  const ItemIcon = slide.icon;
+                  return (
+                    <div
+                      key={slide.id}
+                      aria-hidden={!isActiveSlide}
+                      className={`[grid-area:1/1] transition-[opacity,transform] duration-300 ease-out ${
+                        isActiveSlide
+                          ? 'opacity-100 translate-x-0 pointer-events-auto'
+                          : idx < currentSlide
+                            ? 'opacity-0 -translate-x-4 pointer-events-none'
+                            : 'opacity-0 translate-x-4 pointer-events-none'
+                      }`}
+                    >
+                      <div className="flex items-center gap-2 mb-2 text-[#F5B724]">
+                        <ItemIcon className="w-5 h-5 stroke-[1.9] shrink-0" />
+                        <span className="text-[13px] font-medium leading-[1.6]">
+                          {isKm ? slide.kickerKm : slide.kickerEn}
+                        </span>
+                      </div>
+
+                      <h2 className="font-title text-[24px] text-white leading-[1.5] text-balance mb-1.5 drop-shadow-xs">
+                        {isKm ? slide.titleKm : slide.titleEn}
+                      </h2>
+
+                      <span
+                        aria-hidden="true"
+                        className="block w-9 h-[3px] rounded-full bg-[#F5B724] mb-3"
+                      />
+
+                      <p className="text-[14.5px] text-emerald-50/90 leading-[1.7] mb-3">
+                        {isKm ? slide.descriptionKm : slide.descriptionEn}
+                      </p>
+
+                      <div className="flex flex-wrap items-center gap-x-2 gap-y-1 text-[12.5px] text-emerald-100/80 leading-[1.6]">
+                        {(isKm ? slide.pointsKm : slide.pointsEn).map(
+                          (point, pIdx, arr) => (
+                            <React.Fragment key={point}>
+                              <span>{point}</span>
+                              {pIdx < arr.length - 1 && (
+                                <span aria-hidden="true" className="text-[#F5B724]/80">
+                                  ·
+                                </span>
+                              )}
+                            </React.Fragment>
+                          )
+                        )}
+                      </div>
                     </div>
-
-                    <h2 className="font-title text-[24px] text-white leading-[1.5] text-balance mb-1.5 drop-shadow-xs">
-                      {isKm ? currentSlideData.titleKm : currentSlideData.titleEn}
-                    </h2>
-
-                    <span
-                      aria-hidden="true"
-                      className="block w-9 h-[3px] rounded-full bg-[#F5B724] mb-3"
-                    />
-
-                    <p className="text-[14.5px] text-emerald-50/90 leading-[1.7] mb-3">
-                      {isKm ? currentSlideData.descriptionKm : currentSlideData.descriptionEn}
-                    </p>
-
-                    <div className="flex flex-wrap items-center gap-x-2 gap-y-1 text-[12.5px] text-emerald-100/80 leading-[1.6]">
-                      {(isKm ? currentSlideData.pointsKm : currentSlideData.pointsEn).map(
-                        (point, idx, arr) => (
-                          <React.Fragment key={point}>
-                            <span>{point}</span>
-                            {idx < arr.length - 1 && (
-                              <span aria-hidden="true" className="text-[#F5B724]/80">
-                                ·
-                              </span>
-                            )}
-                          </React.Fragment>
-                        )
-                      )}
-                    </div>
-                  </motion.div>
-                </AnimatePresence>
+                  );
+                })}
               </div>
 
               {/* Progress Indicators & Native Actions */}
@@ -502,7 +505,7 @@ export default function AuthComponent({
                         type="button"
                         onClick={handlePrevSlide}
                         aria-label={isKm ? 'ត្រឡប់ក្រោយ' : 'Previous'}
-                        className="w-[52px] h-[52px] shrink-0 rounded-2xl border border-white/25 bg-white/10 backdrop-blur-md text-white hover:bg-white/15 active:scale-95 transition-all flex items-center justify-center cursor-pointer"
+                        className="w-[52px] h-[52px] shrink-0 rounded-2xl border border-white/25 bg-white/15 text-white hover:bg-white/20 active:scale-95 transition-transform flex items-center justify-center cursor-pointer"
                       >
                         <ChevronLeft className="w-5 h-5 stroke-[2.2]" />
                       </button>
@@ -511,7 +514,7 @@ export default function AuthComponent({
                     <button
                       type="button"
                       onClick={handleNextSlide}
-                      className="flex-1 h-[52px] px-6 rounded-2xl bg-white hover:bg-emerald-50 active:scale-[0.985] text-[#065F46] text-[15.5px] font-semibold shadow-[0_10px_28px_rgba(0,0,0,0.28)] transition-all flex items-center justify-center gap-2 cursor-pointer whitespace-nowrap"
+                      className="flex-1 h-[52px] px-6 rounded-2xl bg-white hover:bg-emerald-50 active:scale-[0.985] text-[#065F46] text-[15.5px] font-semibold shadow-[0_10px_28px_rgba(0,0,0,0.28)] transition-transform flex items-center justify-center gap-2 cursor-pointer whitespace-nowrap"
                     >
                       <span>{isKm ? 'បន្ទាប់' : 'Continue'}</span>
                       <ChevronRight className="w-5 h-5 stroke-[2.3]" />
@@ -522,7 +525,7 @@ export default function AuthComponent({
                     <button
                       type="button"
                       onClick={() => finishOnboarding('register')}
-                      className="h-[52px] px-4 rounded-2xl border border-white/30 bg-white/10 backdrop-blur-md text-white hover:bg-white/15 active:scale-[0.985] text-[15px] font-semibold transition-all flex items-center justify-center cursor-pointer whitespace-nowrap"
+                      className="h-[52px] px-4 rounded-2xl border border-white/30 bg-white/15 text-white hover:bg-white/20 active:scale-[0.985] text-[15px] font-semibold transition-transform flex items-center justify-center cursor-pointer whitespace-nowrap"
                     >
                       {isKm ? 'ចុះឈ្មោះ' : 'Register'}
                     </button>
@@ -530,7 +533,7 @@ export default function AuthComponent({
                     <button
                       type="button"
                       onClick={() => finishOnboarding('login')}
-                      className="h-[52px] px-5 rounded-2xl bg-white hover:bg-emerald-50 active:scale-[0.985] text-[#065F46] text-[15px] font-semibold shadow-[0_10px_28px_rgba(0,0,0,0.28)] transition-all flex items-center justify-center gap-1.5 cursor-pointer whitespace-nowrap"
+                      className="h-[52px] px-5 rounded-2xl bg-white hover:bg-emerald-50 active:scale-[0.985] text-[#065F46] text-[15px] font-semibold shadow-[0_10px_28px_rgba(0,0,0,0.28)] transition-transform flex items-center justify-center gap-1.5 cursor-pointer whitespace-nowrap"
                     >
                       <span>{isKm ? 'ចូលគណនី' : 'Sign In'}</span>
                       <ArrowRight className="w-4 h-4 stroke-[2.3]" />
@@ -550,20 +553,24 @@ export default function AuthComponent({
         <div className="w-full flex-1 md:flex-none bg-white dark:bg-[#101E1A] md:rounded-[32px] md:shadow-[0_20px_60px_rgba(6,95,70,0.10)] dark:md:shadow-[0_20px_60px_rgba(0,0,0,0.45)] md:border md:border-emerald-950/[0.08] dark:md:border-emerald-400/12 overflow-hidden flex flex-col md:grid md:grid-cols-12 md:min-h-[680px]">
           {/* ---------------- DESKTOP LEFT: PHOTOGRAPH SHOWCASE ---------------- */}
           <div className="hidden md:flex md:col-span-6 lg:col-span-7 relative flex-col justify-between p-8 lg:p-11 text-white overflow-hidden select-none bg-[#065F46]">
-            {/* Full-Bleed Real Monastery Photography */}
-            <AnimatePresence initial={false} mode="sync">
-              <motion.img
-                key={currentSlideData.id}
-                src={currentSlideData.image}
-                alt={isKm ? currentSlideData.titleKm : currentSlideData.titleEn}
-                referrerPolicy="no-referrer"
-                initial={{ opacity: 0, scale: 1.06 }}
-                animate={{ opacity: 1, scale: 1 }}
-                exit={{ opacity: 0 }}
-                transition={{ duration: 0.75, ease: [0.16, 1, 0.3, 1] }}
-                className="absolute inset-0 w-full h-full object-cover object-center"
-              />
-            </AnimatePresence>
+            {/* Full-Bleed Real Monastery Photography — Pre-mounted layers for zero flash */}
+            {ONBOARDING_SLIDES.map((slide, idx) => {
+              const isActiveSlide = idx === currentSlide;
+              return (
+                <img
+                  key={slide.id}
+                  src={slide.image}
+                  alt={isKm ? slide.titleKm : slide.titleEn}
+                  referrerPolicy="no-referrer"
+                  loading="eager"
+                  decoding="async"
+                  aria-hidden={!isActiveSlide}
+                  className={`absolute inset-0 w-full h-full object-cover object-center transition-[opacity,transform] duration-700 ease-out gpu-layer pointer-events-none ${
+                    isActiveSlide ? 'opacity-100 scale-100 z-[1]' : 'opacity-0 scale-[1.03] z-0'
+                  }`}
+                />
+              );
+            })}
 
             {/* Rich Emerald Sanctuary Scrim */}
             <div
@@ -610,51 +617,58 @@ export default function AuthComponent({
 
             {/* Bottom Editorial Feature Copy & Controls */}
             <div className="relative z-10 mt-auto pt-12">
-              <AnimatePresence mode="wait" initial={false}>
-                <motion.div
-                  key={currentSlideData.id}
-                  initial={{ opacity: 0, y: 12 }}
-                  animate={{ opacity: 1, y: 0 }}
-                  exit={{ opacity: 0, y: -10 }}
-                  transition={{ duration: 0.3, ease: [0.16, 1, 0.3, 1] }}
-                  className="max-w-lg"
-                >
-                  <div className="flex items-center gap-2 mb-2.5 text-[#F5B724]">
-                    <SlideIcon className="w-5 h-5 stroke-[1.9] shrink-0" />
-                    <span className="text-[13.5px] font-medium leading-[1.6]">
-                      {isKm ? currentSlideData.kickerKm : currentSlideData.kickerEn}
-                    </span>
-                  </div>
+              <div className="grid items-end max-w-lg">
+                {ONBOARDING_SLIDES.map((slide, idx) => {
+                  const isActiveSlide = idx === currentSlide;
+                  const ItemIcon = slide.icon;
+                  return (
+                    <div
+                      key={slide.id}
+                      aria-hidden={!isActiveSlide}
+                      className={`[grid-area:1/1] transition-[opacity,transform] duration-300 ease-out ${
+                        isActiveSlide
+                          ? 'opacity-100 translate-y-0 pointer-events-auto'
+                          : 'opacity-0 translate-y-2 pointer-events-none'
+                      }`}
+                    >
+                      <div className="flex items-center gap-2 mb-2.5 text-[#F5B724]">
+                        <ItemIcon className="w-5 h-5 stroke-[1.9] shrink-0" />
+                        <span className="text-[13.5px] font-medium leading-[1.6]">
+                          {isKm ? slide.kickerKm : slide.kickerEn}
+                        </span>
+                      </div>
 
-                  <h2 className="font-title text-2xl lg:text-[30px] text-white leading-[1.5] text-balance mb-2">
-                    {isKm ? currentSlideData.titleKm : currentSlideData.titleEn}
-                  </h2>
+                      <h2 className="font-title text-2xl lg:text-[30px] text-white leading-[1.5] text-balance mb-2">
+                        {isKm ? slide.titleKm : slide.titleEn}
+                      </h2>
 
-                  <span
-                    aria-hidden="true"
-                    className="block w-10 h-[3px] rounded-full bg-[#F5B724] mb-3.5"
-                  />
+                      <span
+                        aria-hidden="true"
+                        className="block w-10 h-[3px] rounded-full bg-[#F5B724] mb-3.5"
+                      />
 
-                  <p className="text-[14.5px] text-emerald-50/90 leading-[1.75] mb-5">
-                    {isKm ? currentSlideData.descriptionKm : currentSlideData.descriptionEn}
-                  </p>
+                      <p className="text-[14.5px] text-emerald-50/90 leading-[1.75] mb-5">
+                        {isKm ? slide.descriptionKm : slide.descriptionEn}
+                      </p>
 
-                  <div className="flex flex-wrap items-center gap-x-2.5 gap-y-1 text-[13px] text-emerald-100/90 leading-[1.6]">
-                    {(isKm ? currentSlideData.pointsKm : currentSlideData.pointsEn).map(
-                      (point, idx, arr) => (
-                        <React.Fragment key={point}>
-                          <span>{point}</span>
-                          {idx < arr.length - 1 && (
-                            <span aria-hidden="true" className="text-[#F5B724]/80">
-                              ·
-                            </span>
-                          )}
-                        </React.Fragment>
-                      )
-                    )}
-                  </div>
-                </motion.div>
-              </AnimatePresence>
+                      <div className="flex flex-wrap items-center gap-x-2.5 gap-y-1 text-[13px] text-emerald-100/90 leading-[1.6]">
+                        {(isKm ? slide.pointsKm : slide.pointsEn).map(
+                          (point, pIdx, arr) => (
+                            <React.Fragment key={point}>
+                              <span>{point}</span>
+                              {pIdx < arr.length - 1 && (
+                                <span aria-hidden="true" className="text-[#F5B724]/80">
+                                  ·
+                                </span>
+                              )}
+                            </React.Fragment>
+                          )
+                        )}
+                      </div>
+                    </div>
+                  );
+                })}
+              </div>
 
               {/* Desktop Slide Navigation */}
               <div className="flex items-center justify-between mt-8 pt-5 border-t border-white/15">
@@ -827,12 +841,19 @@ export default function AuthComponent({
                 </p>
               </div>
 
-              {/* Animated Native Segmented Control */}
+              {/* Pure GPU Segmented Control (zero layoutId measurement jitter) */}
               <div
                 role="tablist"
                 aria-label={isKm ? 'ជម្រើសគណនី' : 'Authentication mode'}
                 className="relative grid grid-cols-2 p-1 bg-[#EEF4F2] dark:bg-white/[0.06] rounded-2xl mb-6"
               >
+                <span
+                  aria-hidden="true"
+                  style={{
+                    transform: `translate3d(${isLogin ? '0%' : '100%'}, 0, 0)`,
+                  }}
+                  className="pointer-events-none absolute top-1 bottom-1 left-1 w-[calc(50%-0.25rem)] bg-white dark:bg-[#173028] rounded-[13px] shadow-[0_2px_8px_rgba(6,95,70,0.10)] transition-transform duration-200 ease-out gpu-layer"
+                />
                 <button
                   type="button"
                   role="tab"
@@ -844,13 +865,6 @@ export default function AuthComponent({
                       : 'text-slate-500 dark:text-slate-400 hover:text-[#0F1F1B] dark:hover:text-white'
                   }`}
                 >
-                  {isLogin && (
-                    <motion.div
-                      layoutId="auth-mode-pill"
-                      transition={{ type: 'spring', stiffness: 420, damping: 34 }}
-                      className="absolute inset-0 bg-white dark:bg-[#173028] rounded-[13px] shadow-[0_2px_8px_rgba(6,95,70,0.10)] -z-10"
-                    />
-                  )}
                   {isKm ? 'ចូលគណនី' : 'Sign In'}
                 </button>
 
@@ -865,19 +879,12 @@ export default function AuthComponent({
                       : 'text-slate-500 dark:text-slate-400 hover:text-[#0F1F1B] dark:hover:text-white'
                   }`}
                 >
-                  {!isLogin && (
-                    <motion.div
-                      layoutId="auth-mode-pill"
-                      transition={{ type: 'spring', stiffness: 420, damping: 34 }}
-                      className="absolute inset-0 bg-white dark:bg-[#173028] rounded-[13px] shadow-[0_2px_8px_rgba(6,95,70,0.10)] -z-10"
-                    />
-                  )}
                   {isKm ? 'ចុះឈ្មោះ' : 'Register'}
                 </button>
               </div>
 
               {/* Inline Alert Banners (Icon + Text — never color-only) */}
-              <AnimatePresence mode="wait">
+              <AnimatePresence>
                 {error && (
                   <motion.div
                     key="auth-error"

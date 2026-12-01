@@ -1,4 +1,4 @@
-import { useState, useEffect, useRef, lazy, Suspense, type ComponentType } from 'react';
+import { useState, useEffect, useLayoutEffect, useRef, lazy, Suspense, type ComponentType } from 'react';
 import { 
   Home, 
   List, 
@@ -18,12 +18,15 @@ import {
   AlertTriangle,
   Heart,
   CheckCircle2,
-  ChevronDown
+  ChevronDown,
+  ChevronLeft
 } from 'lucide-react';
 
 import { motion, AnimatePresence } from 'motion/react';
 import { systemLogger } from './lib/logger';
 import { LoadingScreen } from './components/ui/LoadingScreen';
+import { NativePullToRefresh } from './components/ui/NativePullToRefresh';
+import { NativeEdgeSwipeBack } from './components/ui/NativeEdgeSwipeBack';
 import AuthComponent from './components/Auth';
 import Dashboard from './components/Dashboard';
 import InstallPrompt from './components/InstallPrompt';
@@ -31,6 +34,7 @@ import { NetworkStatusBadge } from './components/NetworkStatusBadge';
 import { OfflineOutboxModal } from './components/OfflineOutboxModal';
 import { syncEngine } from './lib/syncEngine';
 import { toKhmerNumber } from './lib/khmerCalendar';
+import { haptic } from './lib/haptics';
 
 function lazyWithRetry<T extends ComponentType<any>>(
   factory: () => Promise<{ default: T }>,
@@ -100,6 +104,14 @@ import { useTheme } from './contexts/ThemeContext';
 
 type Tab = 'home' | 'records' | 'reports' | 'categories' | 'donations' | 'calendar' | 'history' | 'account' | 'manage_financials' | 'manage_name_lists' | 'certificates' | 'users' | 'admin_panel';
 type Role = 'admin' | 'user' | null;
+
+const ROOT_TABS: Tab[] = ['home', 'records', 'categories', 'donations', 'account'];
+
+const getDefaultParentTab = (tab: Tab): Tab => {
+  if (tab === 'calendar' || tab === 'history') return 'home';
+  if (tab === 'reports' || tab === 'certificates' || tab === 'admin_panel' || tab === 'users') return 'account';
+  return 'home';
+};
 
 export default function App() {
   const { t, language, setLanguage } = useLanguage();
@@ -173,6 +185,27 @@ export default function App() {
   });
   const [calendarYear, setCalendarYear] = useState<number>(() => new Date().getFullYear());
   const [visitedTabs, setVisitedTabs] = useState<Tab[]>(() => [activeTab]);
+  const [navStack, setNavStack] = useState<Tab[]>(() =>
+    ROOT_TABS.includes(activeTab) ? [activeTab] : [getDefaultParentTab(activeTab), activeTab]
+  );
+  const [navDirection, setNavDirection] = useState<'tab' | 'push' | 'pop'>('tab');
+  const [isHeaderScrolled, setIsHeaderScrolled] = useState(false);
+
+  const tabScrollPositionsRef = useRef<Partial<Record<Tab, number>>>({});
+  const activeTabRef = useRef<Tab>(activeTab);
+  const navStackRef = useRef<Tab[]>(navStack);
+  activeTabRef.current = activeTab;
+  navStackRef.current = navStack;
+
+  // Passive scroll listener for subtle native header elevation when scrolling down
+  useEffect(() => {
+    const onScroll = () => {
+      const scrolled = window.scrollY > 10;
+      setIsHeaderScrolled((prev) => (prev === scrolled ? prev : scrolled));
+    };
+    window.addEventListener('scroll', onScroll, { passive: true });
+    return () => window.removeEventListener('scroll', onScroll);
+  }, []);
 
   // Background idle prefetch of main tab chunks so first navigation is instant without spinner flash
   useEffect(() => {
@@ -200,20 +233,98 @@ export default function App() {
     return () => window.clearTimeout(timer);
   }, [currentUser]);
 
-  const navigateToTab = (tab: Tab) => {
-    if (tab === activeTab) {
+  const pendingScrollYRef = useRef<number | null>(null);
+
+  // Restore or reset scroll position synchronously BEFORE browser paint so tabs never twitch for 1 frame
+  useLayoutEffect(() => {
+    if (pendingScrollYRef.current !== null) {
+      const targetY = pendingScrollYRef.current;
+      pendingScrollYRef.current = null;
+      window.scrollTo(0, targetY);
+      setIsHeaderScrolled(targetY > 10);
+    }
+  }, [activeTab]);
+
+  const navigateToTab = (tab: Tab, options?: { fromHistoryPop?: boolean; silentHaptic?: boolean }) => {
+    const current = activeTabRef.current;
+
+    if (tab === current) {
+      if (!options?.silentHaptic) haptic.selection();
       window.scrollTo({ top: 0, behavior: 'smooth' });
       return;
     }
+
+    if (!options?.silentHaptic) {
+      haptic.selection();
+    }
+
+    // Preserve scroll position of the screen we are leaving
+    tabScrollPositionsRef.current[current] = window.scrollY;
 
     try {
       localStorage.setItem('active_tab', tab);
     } catch {}
 
-    setVisitedTabs((prev) => (prev.includes(tab) ? prev : [...prev, tab]));
-    setActiveTab(tab);
-    window.scrollTo({ top: 0, behavior: 'auto' });
+    const targetIsRoot = ROOT_TABS.includes(tab);
+    const currentIsRoot = ROOT_TABS.includes(current);
+
+    if (targetIsRoot) {
+      pendingScrollYRef.current = tabScrollPositionsRef.current[tab] ?? 0;
+      setNavDirection(currentIsRoot ? 'tab' : 'pop');
+      setNavStack([tab]);
+      setVisitedTabs((prev) => (prev.includes(tab) ? prev : [...prev, tab]));
+      setActiveTab(tab);
+    } else {
+      pendingScrollYRef.current = 0;
+      setNavDirection('push');
+      setNavStack((prev) => (prev[prev.length - 1] === tab ? prev : [...prev, tab]));
+      setVisitedTabs((prev) => (prev.includes(tab) ? prev : [...prev, tab]));
+      setActiveTab(tab);
+
+      if (!options?.fromHistoryPop) {
+        try {
+          window.history.pushState({ wsdNativeStack: true, tab }, '');
+        } catch {}
+      }
+    }
   };
+
+  const handleGoBack = (fromHistoryPop = false) => {
+    const current = activeTabRef.current;
+    const stack = navStackRef.current;
+    const parentTab: Tab =
+      stack.length > 1 ? stack[stack.length - 2] : getDefaultParentTab(current);
+
+    haptic.selection();
+    tabScrollPositionsRef.current[current] = 0;
+    pendingScrollYRef.current = tabScrollPositionsRef.current[parentTab] ?? 0;
+
+    setNavDirection('pop');
+    setNavStack((prev) => (prev.length > 1 ? prev.slice(0, -1) : [parentTab]));
+    setVisitedTabs((prev) => (prev.includes(parentTab) ? prev : [...prev, parentTab]));
+    setActiveTab(parentTab);
+
+    try {
+      localStorage.setItem('active_tab', parentTab);
+    } catch {}
+
+    if (!fromHistoryPop && window.history.state?.wsdNativeStack) {
+      try {
+        window.history.replaceState({}, '');
+      } catch {}
+    }
+  };
+
+  // Native Android/Browser hardware Back button pops pushed stack screens smoothly
+  useEffect(() => {
+    const onPopState = () => {
+      if (!ROOT_TABS.includes(activeTabRef.current)) {
+        handleGoBack(true);
+      }
+    };
+    window.addEventListener('popstate', onPopState);
+    return () => window.removeEventListener('popstate', onPopState);
+  }, []);
 
   useEffect(() => {
     try {
@@ -223,6 +334,19 @@ export default function App() {
   }, [activeTab]);
 
   const handleMobileTabClick = (tab: Tab) => {
+    // If tapping Home while on a pushed Home child (Calendar / History), pop cleanly to Home
+    if (tab === 'home' && (activeTab === 'calendar' || activeTab === 'history')) {
+      handleGoBack();
+      return;
+    }
+    // If tapping Account while on a pushed Account child (Reports / Certificates / Admin), pop cleanly to Account
+    if (
+      tab === 'account' &&
+      ['reports', 'certificates', 'admin_panel', 'users'].includes(activeTab)
+    ) {
+      handleGoBack();
+      return;
+    }
     navigateToTab(tab);
   };
   
@@ -471,11 +595,17 @@ export default function App() {
   };
 
   const handleOpenNotifications = () => {
+    haptic.selection();
     setShowNotifications(true);
     setUnreadCount(0);
     if (notifications.length > 0) {
       localStorage.setItem('last_read_notifications', notifications[0].created_at);
     }
+  };
+
+  const handleNativeRefresh = async () => {
+    window.dispatchEvent(new CustomEvent('wsd-data-refreshed'));
+    await Promise.allSettled([fetchNotifications(), fetchUserRole()]);
   };
 
   const handleClearAllNotifications = async () => {
@@ -509,7 +639,9 @@ export default function App() {
     setUserRole(null);
     setCurrentUser(null);
     setActiveTab('home');
+    setNavStack(['home']);
     setVisitedTabs(['home']);
+    tabScrollPositionsRef.current = {};
   };
 
   const toggleLanguage = () => {
@@ -677,7 +809,7 @@ export default function App() {
                     type="button"
                     role="menuitem"
                     onClick={() => {
-                      setActiveTab('account');
+                      navigateToTab('account');
                       setShowDesktopMenu(false);
                     }}
                     className={`w-full flex items-center gap-2.5 px-4 py-2.5 text-sm text-left transition-colors cursor-pointer ${
@@ -694,7 +826,7 @@ export default function App() {
                     type="button"
                     role="menuitem"
                     onClick={() => {
-                      setActiveTab('reports');
+                      navigateToTab('reports');
                       setShowDesktopMenu(false);
                     }}
                     className={`w-full flex items-center gap-2.5 px-4 py-2.5 text-sm text-left transition-colors cursor-pointer ${
@@ -711,7 +843,7 @@ export default function App() {
                     type="button"
                     role="menuitem"
                     onClick={() => {
-                      setActiveTab('certificates');
+                      navigateToTab('certificates');
                       setShowDesktopMenu(false);
                     }}
                     className={`w-full flex items-center gap-2.5 px-4 py-2.5 text-sm text-left transition-colors cursor-pointer ${
@@ -729,7 +861,7 @@ export default function App() {
                       type="button"
                       role="menuitem"
                       onClick={() => {
-                        setActiveTab('admin_panel');
+                        navigateToTab('admin_panel');
                         setShowDesktopMenu(false);
                       }}
                       className={`w-full flex items-center gap-2.5 px-4 py-2.5 text-sm text-left transition-colors cursor-pointer ${
@@ -799,12 +931,12 @@ export default function App() {
         </div>
       </header>
 
-      {/* Mobile Signature Emerald Sanctuary Top Header */}
+      {/* Mobile Signature Emerald Sanctuary Top Header (Native Stack Bar) */}
       <header
-        className={`md:hidden fixed top-0 left-0 right-0 pt-[env(safe-area-inset-top)] bg-[#065F46] dark:bg-[#063E2F] z-50 transition-shadow gpu-layer ${
-          ['home', 'records', 'categories', 'donations', 'account', 'history', 'calendar'].includes(activeTab)
-            ? 'shadow-none'
-            : 'shadow-[0_4px_16px_rgba(6,95,70,0.18)]'
+        className={`md:hidden fixed top-0 left-0 right-0 pt-[env(safe-area-inset-top)] bg-[#065F46] dark:bg-[#063E2F] z-50 transition-shadow duration-200 gpu-layer ${
+          isHeaderScrolled || !['home', 'records', 'categories', 'donations', 'account', 'history', 'calendar'].includes(activeTab)
+            ? 'shadow-[0_4px_18px_rgba(4,47,36,0.24)]'
+            : 'shadow-none'
         }`}
       >
         <div className="h-[4rem] pl-[max(1rem,env(safe-area-inset-left))] pr-[max(0.5rem,env(safe-area-inset-right))] flex items-center justify-between gap-2.5 relative overflow-hidden">
@@ -820,14 +952,25 @@ export default function App() {
             <path d="M126 38C146 34 162 42 165 56C146 58 132 50 126 38Z" fill="white" fillOpacity="0.35" />
           </svg>
 
-          <div className="flex items-center gap-3 min-w-0 flex-1 relative z-10">
-            <div className="w-9 h-9 rounded-full bg-white p-0.5 shadow-sm flex items-center justify-center shrink-0">
-              <img
-                src="/logo.png"
-                alt={t('app_title')}
-                className="w-full h-full object-contain rounded-full"
-              />
-            </div>
+          <div className="flex items-center gap-2.5 min-w-0 flex-1 relative z-10">
+            {!ROOT_TABS.includes(activeTab) ? (
+              <button
+                type="button"
+                onClick={() => handleGoBack()}
+                aria-label={language === 'en' ? 'Back' : 'ត្រឡប់ក្រោយ'}
+                className="-ml-2 w-11 h-11 rounded-full text-white active:scale-90 active:bg-white/15 transition-all flex items-center justify-center shrink-0 cursor-pointer"
+              >
+                <ChevronLeft className="w-6 h-6 stroke-[2.2]" />
+              </button>
+            ) : (
+              <div className="w-9 h-9 rounded-full bg-white p-0.5 shadow-sm flex items-center justify-center shrink-0">
+                <img
+                  src="/logo.png"
+                  alt={t('app_title')}
+                  className="w-full h-full object-contain rounded-full"
+                />
+              </div>
+            )}
             <div className="min-w-0 flex-1 flex flex-col justify-center">
               <div className="flex items-center gap-1.5 min-w-0">
                 <h1 className={`text-white select-none truncate ${
@@ -848,7 +991,7 @@ export default function App() {
             <button 
               onClick={handleOpenNotifications}
               aria-label="ការជូនដំណឹង"
-              className="relative w-11 h-11 text-white active:scale-90 rounded-full transition-transform flex items-center justify-center cursor-pointer"
+              className="relative w-11 h-11 text-white active:scale-90 active:bg-white/15 rounded-full transition-all flex items-center justify-center cursor-pointer"
             >
               <Bell className="w-[21px] h-[21px] stroke-[1.85]" />
               {unreadCount > 0 && (
@@ -860,6 +1003,16 @@ export default function App() {
           </div>
         </div>
       </header>
+
+      {/* Native Mobile Pull-to-Refresh & Left-Edge Swipe-Back Gestures */}
+      <NativePullToRefresh
+        onRefresh={handleNativeRefresh}
+        disabled={showNotifications || !!selectedNotification || showOutboxModal}
+      />
+      <NativeEdgeSwipeBack
+        enabled={!ROOT_TABS.includes(activeTab) && !showNotifications && !selectedNotification && !showOutboxModal}
+        onBack={() => handleGoBack()}
+      />
 
       <AnimatePresence>
         {showNotifications && (
@@ -877,9 +1030,18 @@ export default function App() {
               animate={{ opacity: 1, y: 0 }} 
               exit={{ opacity: 0, y: 60 }}
               transition={{ type: 'spring', damping: 28, stiffness: 320 }}
+              drag="y"
+              dragConstraints={{ top: 0 }}
+              dragElastic={{ top: 0.04, bottom: 0.35 }}
+              onDragEnd={(_, info) => {
+                if (info.offset.y > 85 || info.velocity.y > 480) {
+                  haptic.selection();
+                  setShowNotifications(false);
+                }
+              }}
               className="relative w-full sm:max-w-md max-h-[82dvh] bg-white/98 dark:bg-[#111F1B]/98 backdrop-blur-xl border-t sm:border border-emerald-950/[0.08] dark:border-emerald-400/15 z-10 shadow-2xl rounded-t-[28px] sm:rounded-[24px] flex flex-col overflow-hidden pb-[env(safe-area-inset-bottom)]"
             >
-              <div className="sm:hidden flex justify-center pt-2.5 pb-1 shrink-0">
+              <div className="sm:hidden flex justify-center pt-2.5 pb-1 shrink-0 cursor-grab active:cursor-grabbing">
                 <span className="w-10 h-1 rounded-full bg-slate-300 dark:bg-slate-600" />
               </div>
               <div className="flex items-center justify-between px-5 py-3.5 sm:py-4 border-b border-slate-100 dark:border-white/[0.07]">
@@ -966,9 +1128,18 @@ export default function App() {
               animate={{ opacity: 1, y: 0 }} 
               exit={{ opacity: 0, y: 50 }}
               transition={{ type: 'spring', damping: 28, stiffness: 320 }}
+              drag="y"
+              dragConstraints={{ top: 0 }}
+              dragElastic={{ top: 0.04, bottom: 0.35 }}
+              onDragEnd={(_, info) => {
+                if (info.offset.y > 80 || info.velocity.y > 460) {
+                  haptic.selection();
+                  setSelectedNotification(null);
+                }
+              }}
               className="relative w-full sm:max-w-sm bg-white/98 dark:bg-[#111F1B]/98 backdrop-blur-xl border-t sm:border border-emerald-950/[0.08] dark:border-emerald-400/15 z-10 shadow-2xl rounded-t-[28px] sm:rounded-[24px] overflow-hidden flex flex-col pb-[env(safe-area-inset-bottom)]"
             >
-              <div className="sm:hidden flex justify-center pt-2.5 pb-1 shrink-0">
+              <div className="sm:hidden flex justify-center pt-2.5 pb-1 shrink-0 cursor-grab active:cursor-grabbing">
                 <span className="w-10 h-1 rounded-full bg-slate-300 dark:bg-slate-600" />
               </div>
               <div className="px-5 py-4 border-b border-slate-100 dark:border-white/[0.07] flex items-center justify-between">
@@ -1009,10 +1180,9 @@ export default function App() {
                   <button
                     onClick={() => {
                       if (selectedNotification.target_tab === 'calendar') {
-                        setActiveTab('calendar');
-                        window.scrollTo({ top: 0, behavior: 'smooth' });
+                        navigateToTab('calendar');
                       } else if (selectedNotification.target_tab) {
-                        setActiveTab(selectedNotification.target_tab as any);
+                        navigateToTab(selectedNotification.target_tab as Tab);
                       }
                       setShowNotifications(false);
                       setSelectedNotification(null);
@@ -1037,9 +1207,18 @@ export default function App() {
                 <span className="text-xs text-slate-500 dark:text-slate-400 font-battambang">កំពុងដំណើរការ...</span>
               </div>
             }>
-              {/* Keep-Alive Primary Tabs: Stay mounted once visited for instant, zero-refresh native switching */}
+              {/* Keep-Alive Primary Tabs: Stay mounted once visited with preserved scroll & native transitions */}
               {visitedTabs.includes('home') && (
-                <div className={activeTab === 'home' ? 'animate-tab-enter' : 'hidden'} aria-hidden={activeTab !== 'home'}>
+                <div
+                  className={
+                    activeTab === 'home'
+                      ? navDirection === 'pop'
+                        ? 'animate-stack-pop'
+                        : 'animate-tab-enter'
+                      : 'hidden'
+                  }
+                  aria-hidden={activeTab !== 'home'}
+                >
                   <Dashboard
                     isActive={activeTab === 'home'}
                     onNavigateTab={(tab) => navigateToTab(tab)}
@@ -1050,19 +1229,46 @@ export default function App() {
               )}
 
               {visitedTabs.includes('records') && (
-                <div className={activeTab === 'records' ? 'animate-tab-enter' : 'hidden'} aria-hidden={activeTab !== 'records'}>
+                <div
+                  className={
+                    activeTab === 'records'
+                      ? navDirection === 'pop'
+                        ? 'animate-stack-pop'
+                        : 'animate-tab-enter'
+                      : 'hidden'
+                  }
+                  aria-hidden={activeTab !== 'records'}
+                >
                   <RecordsComponent userRole={userRole} />
                 </div>
               )}
 
               {visitedTabs.includes('categories') && (
-                <div className={activeTab === 'categories' ? 'animate-tab-enter' : 'hidden'} aria-hidden={activeTab !== 'categories'}>
+                <div
+                  className={
+                    activeTab === 'categories'
+                      ? navDirection === 'pop'
+                        ? 'animate-stack-pop'
+                        : 'animate-tab-enter'
+                      : 'hidden'
+                  }
+                  aria-hidden={activeTab !== 'categories'}
+                >
                   <NameLists userRole={userRole} />
                 </div>
               )}
 
               {visitedTabs.includes('donations') && (
-                <div className={activeTab === 'donations' ? 'animate-tab-enter' : 'hidden'} aria-hidden={activeTab !== 'donations'}>
+                <div
+                  className={
+                    activeTab === 'donations'
+                      ? navDirection === 'pop'
+                        ? 'animate-stack-pop'
+                        : 'animate-tab-enter'
+                      : 'hidden'
+                  }
+                  aria-hidden={activeTab !== 'donations'}
+                >
                   <DonationsPage
                     userRole={userRole}
                     onNavigateTab={(tab) => navigateToTab(tab)}
@@ -1071,7 +1277,16 @@ export default function App() {
               )}
 
               {visitedTabs.includes('account') && (
-                <div className={activeTab === 'account' ? 'animate-tab-enter' : 'hidden'} aria-hidden={activeTab !== 'account'}>
+                <div
+                  className={
+                    activeTab === 'account'
+                      ? navDirection === 'pop'
+                        ? 'animate-stack-pop'
+                        : 'animate-tab-enter'
+                      : 'hidden'
+                  }
+                  aria-hidden={activeTab !== 'account'}
+                >
                   <AccountProfile
                     currentUser={currentUser}
                     onUpdateCurrentUser={setCurrentUser}
@@ -1086,45 +1301,45 @@ export default function App() {
               )}
 
               {visitedTabs.includes('calendar') && (
-                <div className={activeTab === 'calendar' ? 'animate-subpage-enter' : 'hidden'} aria-hidden={activeTab !== 'calendar'}>
+                <div className={activeTab === 'calendar' ? 'animate-stack-push' : 'hidden'} aria-hidden={activeTab !== 'calendar'}>
                   <BuddhistCalendar
                     userRole={userRole}
                     onYearChange={setCalendarYear}
-                    onBack={() => navigateToTab('home')}
+                    onBack={() => handleGoBack()}
                   />
                 </div>
               )}
 
               {visitedTabs.includes('history') && (
-                <div className={activeTab === 'history' ? 'animate-subpage-enter' : 'hidden'} aria-hidden={activeTab !== 'history'}>
+                <div className={activeTab === 'history' ? 'animate-stack-push' : 'hidden'} aria-hidden={activeTab !== 'history'}>
                   <MonasteryHistory
-                    onBack={() => navigateToTab('home')}
+                    onBack={() => handleGoBack()}
                     onNavigateTab={(tab) => navigateToTab(tab)}
                     onOpenCalendar={() => navigateToTab('calendar')}
                   />
                 </div>
               )}
 
-              {/* On-Demand Secondary Views with Smooth Push Transition */}
+              {/* On-Demand Secondary Stack Views with Native Push Transition */}
               {activeTab === 'reports' && (
-                <div className="animate-subpage-enter">
-                  <Reports userRole={userRole} onBack={() => navigateToTab('account')} />
+                <div className="animate-stack-push">
+                  <Reports userRole={userRole} onBack={() => handleGoBack()} />
                 </div>
               )}
 
               {activeTab === 'certificates' && (
-                <div className="animate-subpage-enter">
-                  <Certificates userRole={userRole} onBack={() => navigateToTab('account')} />
+                <div className="animate-stack-push">
+                  <Certificates userRole={userRole} onBack={() => handleGoBack()} />
                 </div>
               )}
 
               {(activeTab === 'admin_panel' || activeTab === 'users') && (
-                <div className="animate-subpage-enter">
+                <div className="animate-stack-push">
                   {(actualRole === 'admin' || userRole === 'admin') ? (
                     <AdminPanel
                       initialTab="users"
                       onNavigateTab={(tab) => navigateToTab(tab as Tab)}
-                      onBack={() => navigateToTab('account')}
+                      onBack={() => handleGoBack()}
                     />
                   ) : (
                     <div className="bg-white dark:bg-[#111F1B] rounded-[24px] p-8 sm:p-12 text-center max-w-lg mx-auto shadow-sm border border-emerald-950/[0.08] dark:border-emerald-400/15 my-8">
@@ -1182,10 +1397,7 @@ export default function App() {
                   <button
                     key={item.id}
                     type="button"
-                    onClick={() => {
-                      setActiveTab(item.id);
-                      window.scrollTo({ top: 0, behavior: 'smooth' });
-                    }}
+                    onClick={() => navigateToTab(item.id)}
                     className={`hover:text-[#0A7355] dark:hover:text-[#34D399] transition-colors cursor-pointer whitespace-nowrap ${
                       activeTab === item.id ? 'text-[#0A7355] dark:text-[#34D399] font-semibold' : ''
                     }`}
@@ -1195,10 +1407,7 @@ export default function App() {
                 ))}
                 <button
                   type="button"
-                  onClick={() => {
-                    setActiveTab('certificates');
-                    window.scrollTo({ top: 0, behavior: 'smooth' });
-                  }}
+                  onClick={() => navigateToTab('certificates')}
                   className={`hover:text-[#0A7355] dark:hover:text-[#34D399] transition-colors cursor-pointer whitespace-nowrap ${
                     activeTab === 'certificates' ? 'text-[#0A7355] dark:text-[#34D399] font-semibold' : ''
                   }`}
@@ -1233,10 +1442,10 @@ export default function App() {
         </footer>
       </div>
 
-      {/* Mobile Native Rounded White Bottom Tab Bar (Emerald Active State) */}
-      <nav className="md:hidden fixed bottom-0 left-0 right-0 bg-white/92 dark:bg-[#0E1916]/92 backdrop-blur-md rounded-t-[22px] border-t border-emerald-950/[0.06] dark:border-emerald-400/[0.08] shadow-[0_-4px_20px_rgba(6,95,70,0.08)] z-40 gpu-layer pb-[max(0.45rem,env(safe-area-inset-bottom))] pl-[env(safe-area-inset-left)] pr-[env(safe-area-inset-right)]">
-        <div className="grid grid-cols-5 items-center max-w-lg mx-auto px-1">
-          {[
+      {/* Mobile Native Rounded White Bottom Tab Bar (Pure GPU Sliding Indicator) */}
+      <nav className="md:hidden fixed bottom-0 left-0 right-0 bg-white/95 dark:bg-[#0E1916]/95 backdrop-blur-md rounded-t-[22px] border-t border-emerald-950/[0.06] dark:border-emerald-400/[0.08] shadow-[0_-4px_20px_rgba(6,95,70,0.08)] z-40 gpu-layer pb-[max(0.45rem,env(safe-area-inset-bottom))] pl-[env(safe-area-inset-left)] pr-[env(safe-area-inset-right)]">
+        {(() => {
+          const mobileNavItems = [
             {
               id: 'home' as const,
               label: t('nav_home'),
@@ -1272,42 +1481,50 @@ export default function App() {
               icon: User,
               active: ['account', 'users', 'certificates', 'reports', 'admin_panel'].includes(activeTab),
             },
-          ].map((tabItem) => {
-            const Icon = tabItem.icon;
-            return (
-              <button
-                key={tabItem.id}
-                onClick={() => handleMobileTabClick(tabItem.id)}
-                aria-label={tabItem.ariaLabel}
-                className="flex flex-col items-center justify-center min-h-[56px] pt-2 pb-1 px-0.5 transition-transform active:scale-90 relative cursor-pointer"
+          ];
+          const activeIdx = Math.max(0, mobileNavItems.findIndex((item) => item.active));
+          return (
+            <div className="relative grid grid-cols-5 items-center max-w-lg mx-auto px-1">
+              <div
+                aria-hidden="true"
+                style={{ transform: `translate3d(${activeIdx * 100}%, 0, 0)` }}
+                className="pointer-events-none absolute top-0 left-1 w-[calc((100%-0.5rem)/5)] flex justify-center transition-transform duration-200 ease-out gpu-layer"
               >
-                {tabItem.active && (
-                  <motion.span
-                    layoutId="mobile-tab-indicator"
-                    transition={{ type: 'spring', stiffness: 420, damping: 32 }}
-                    className="absolute top-0 w-7 h-[3px] rounded-b-full bg-[#0A7355] dark:bg-[#34D399]"
-                  />
-                )}
-                <Icon
-                  className={`h-[21px] w-[21px] transition-all duration-150 ${
-                    tabItem.active
-                      ? 'text-[#065F46] dark:text-[#34D399] stroke-[2.2] -translate-y-[1px]'
-                      : 'text-slate-400 dark:text-slate-500 stroke-[1.6]'
-                  }`}
-                />
-                <span
-                  className={`text-[10.5px] font-battambang mt-1 whitespace-nowrap leading-[1.6] pb-0.5 transition-colors ${
-                    tabItem.active
-                      ? 'text-[#065F46] dark:text-[#34D399] font-semibold'
-                      : 'text-slate-500 dark:text-slate-400 font-normal'
-                  }`}
-                >
-                  {tabItem.label}
-                </span>
-              </button>
-            );
-          })}
-        </div>
+                <span className="w-7 h-[3px] rounded-b-full bg-[#0A7355] dark:bg-[#34D399]" />
+              </div>
+              {mobileNavItems.map((tabItem) => {
+                const Icon = tabItem.icon;
+                return (
+                  <button
+                    key={tabItem.id}
+                    type="button"
+                    onClick={() => handleMobileTabClick(tabItem.id)}
+                    aria-label={tabItem.ariaLabel}
+                    aria-current={tabItem.active ? 'page' : undefined}
+                    className="flex flex-col items-center justify-center min-h-[56px] pt-2 pb-1 px-0.5 active:scale-90 transition-transform duration-100 relative cursor-pointer"
+                  >
+                    <Icon
+                      className={`h-[21px] w-[21px] transition-transform duration-150 ${
+                        tabItem.active
+                          ? 'text-[#065F46] dark:text-[#34D399] stroke-[2.25] -translate-y-[1px] scale-[1.06]'
+                          : 'text-slate-400 dark:text-slate-500 stroke-[1.6]'
+                      }`}
+                    />
+                    <span
+                      className={`text-[10.5px] font-battambang mt-1 whitespace-nowrap leading-[1.6] pb-0.5 transition-colors ${
+                        tabItem.active
+                          ? 'text-[#065F46] dark:text-[#34D399] font-semibold'
+                          : 'text-slate-500 dark:text-slate-400 font-normal'
+                      }`}
+                    >
+                      {tabItem.label}
+                    </span>
+                  </button>
+                );
+              })}
+            </div>
+          );
+        })()}
       </nav>
       
       <InstallPrompt />

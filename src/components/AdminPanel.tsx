@@ -1,5 +1,4 @@
 import React, { useState } from 'react';
-import { motion, AnimatePresence } from 'motion/react';
 import { Users as UsersIcon, FileText, Shield, ArrowLeft } from 'lucide-react';
 import Users from './Users';
 import InvitationLetter from './InvitationLetter';
@@ -23,7 +22,7 @@ export default function AdminPanel({ initialTab = 'users', onBack }: AdminPanelP
             <button
               type="button"
               onClick={onBack}
-              className="p-1.5 -ml-1 text-[#6B7477] hover:text-[#12323A] dark:text-slate-400 dark:hover:text-[#E2BD42] transition-colors cursor-pointer shrink-0"
+              className="hidden md:inline-flex p-1.5 -ml-1 text-[#6B7477] hover:text-[#12323A] dark:text-slate-400 dark:hover:text-[#E2BD42] transition-colors cursor-pointer shrink-0"
               title={language === 'en' ? 'Back' : 'ត្រឡប់'}
               aria-label={language === 'en' ? 'Back' : 'ត្រឡប់'}
             >
@@ -75,31 +74,12 @@ export default function AdminPanel({ initialTab = 'users', onBack }: AdminPanelP
       </div>
 
       <div className="flex-1 min-w-0">
-        <AnimatePresence mode="wait">
-          {currentSubTab === 'users' && (
-            <motion.div
-              key="admin-users"
-              initial={{ opacity: 0, y: 4 }}
-              animate={{ opacity: 1, y: 0 }}
-              exit={{ opacity: 0, y: -4 }}
-              transition={{ duration: 0.14 }}
-            >
-              <Users hideHeader={true} />
-            </motion.div>
-          )}
-
-          {currentSubTab === 'invitation' && (
-            <motion.div
-              key="admin-invitation"
-              initial={{ opacity: 0, y: 4 }}
-              animate={{ opacity: 1, y: 0 }}
-              exit={{ opacity: 0, y: -4 }}
-              transition={{ duration: 0.14 }}
-            >
-              <InvitationLetter />
-            </motion.div>
-          )}
-        </AnimatePresence>
+        <div className={currentSubTab === 'users' ? 'animate-tab-enter' : 'hidden'}>
+          <Users hideHeader={true} />
+        </div>
+        <div className={currentSubTab === 'invitation' ? 'animate-tab-enter' : 'hidden'}>
+          <InvitationLetter />
+        </div>
       </div>
     </div>
   );
