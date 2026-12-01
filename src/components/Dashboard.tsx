@@ -116,11 +116,11 @@ export default function Dashboard({
 
   return (
     <div className="flex flex-col pb-6 md:pb-4 font-battambang transition-colors duration-200">
-      {/* Curved Emerald Header Backdrop Merging Seamlessly Behind Upper Hero Slider on Mobile */}
-      <div className="md:hidden relative -mx-3.5 -mt-4 px-3.5 pt-2.5 pb-1">
+      {/* Curved Emerald Header Backdrop (Mobile) + Single Shared Hero Slider */}
+      <div className="relative -mx-3.5 -mt-4 px-3.5 pt-2.5 pb-1 md:mx-0 md:mt-0 md:px-0 md:pt-0 md:pb-0 md:mb-5">
         <div
           aria-hidden="true"
-          className="absolute inset-x-0 top-0 h-[66%] bg-gradient-to-b from-[#065F46] via-[#0A7757] to-[#11926C] dark:from-[#063E2F] dark:via-[#074E3B] dark:to-[#0A624B] rounded-b-[32px] overflow-hidden pointer-events-none"
+          className="md:hidden absolute inset-x-0 -top-72 h-[calc(66%+18rem)] bg-gradient-to-b from-[#065F46] via-[#065F46] via-75% to-[#11926C] dark:from-[#063E2F] dark:via-[#063E2F] dark:via-75% dark:to-[#0A624B] rounded-b-[32px] overflow-hidden pointer-events-none"
         >
           {/* Subtle decorative leaf arc */}
           <svg
@@ -136,11 +136,6 @@ export default function Dashboard({
         <div className="relative z-10">
           <ImageSlider />
         </div>
-      </div>
-
-      {/* Desktop Slider */}
-      <div className="hidden md:block w-full mb-5">
-        <ImageSlider />
       </div>
 
       <div className="w-full space-y-5 mt-3.5 md:mt-0 relative z-10">

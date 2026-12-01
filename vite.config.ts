@@ -130,10 +130,13 @@ export default defineConfig({
             urlPattern: /\.(?:png|jpg|jpeg|svg|gif|webp|ico|ttf|mp3)$/i,
             handler: 'StaleWhileRevalidate',
             options: {
-              cacheName: 'static-assets-cache',
+              cacheName: 'static-assets-cache-v2',
               expiration: {
-                maxEntries: 60,
+                maxEntries: 80,
                 maxAgeSeconds: 60 * 60 * 24 * 30, // 30 days
+              },
+              cacheableResponse: {
+                statuses: [200],
               },
             },
           },
@@ -148,8 +151,8 @@ export default defineConfig({
         name: 'វត្តស្នាយដួច',
         short_name: 'វត្តស្នាយដួច',
         description: 'កម្មវិធីគ្រប់គ្រងទិន្នន័យវត្តស្នាយដួច',
-        theme_color: '#12323A',
-        background_color: '#F8F6F0',
+        theme_color: '#065F46',
+        background_color: '#F2F6F5',
         display: 'standalone',
         start_url: '/',
         scope: '/',

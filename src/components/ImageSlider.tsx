@@ -29,6 +29,8 @@ export default function ImageSlider() {
   const [isPaused, setIsPaused] = useState(false);
   const [touchStartX, setTouchStartX] = useState<number | null>(null);
   const [hasMounted, setHasMounted] = useState(false);
+  const [retryMap, setRetryMap] = useState<Record<number, number>>({});
+  const [failedSet, setFailedSet] = useState<Set<number>>(() => new Set());
 
   useEffect(() => {
     const raf = requestAnimationFrame(() => setHasMounted(true));
@@ -37,15 +39,27 @@ export default function ImageSlider() {
 
   const total = SLIDE_IMAGES.length;
 
+  const findNextValidIndex = useCallback(
+    (start: number, step: 1 | -1) => {
+      if (total <= 1) return 0;
+      for (let i = 1; i <= total; i++) {
+        const candidate = (start + i * step + total) % total;
+        if (!failedSet.has(candidate)) return candidate;
+      }
+      return (start + step + total) % total;
+    },
+    [total, failedSet]
+  );
+
   const nextSlide = useCallback(() => {
     if (total <= 1) return;
-    setCurrentIndex((prev) => (prev + 1) % total);
-  }, [total]);
+    setCurrentIndex((prev) => findNextValidIndex(prev, 1));
+  }, [total, findNextValidIndex]);
 
   const prevSlide = useCallback(() => {
     if (total <= 1) return;
-    setCurrentIndex((prev) => (prev - 1 + total) % total);
-  }, [total]);
+    setCurrentIndex((prev) => findNextValidIndex(prev, -1));
+  }, [total, findNextValidIndex]);
 
   useEffect(() => {
     if (isPaused || total <= 1) return;
@@ -55,6 +69,42 @@ export default function ImageSlider() {
 
     return () => clearInterval(interval);
   }, [isPaused, nextSlide, total]);
+
+  // Proactively preload the next 2 slides so every crossfade is instant and never blank
+  useEffect(() => {
+    if (total <= 1) return;
+    const toPreload = [
+      (currentIndex + 1) % total,
+      (currentIndex + 2) % total,
+      (currentIndex - 1 + total) % total,
+    ];
+    toPreload.forEach((idx) => {
+      if (failedSet.has(idx)) return;
+      const img = new window.Image();
+      img.decoding = 'async';
+      img.src = SLIDE_IMAGES[idx].src;
+    });
+  }, [currentIndex, total, failedSet]);
+
+  const handleImageError = useCallback(
+    (idx: number) => {
+      const retries = retryMap[idx] || 0;
+      if (retries < 2) {
+        setRetryMap((prev) => ({ ...prev, [idx]: retries + 1 }));
+        return;
+      }
+      setFailedSet((prev) => {
+        if (prev.has(idx)) return prev;
+        const next = new Set(prev);
+        next.add(idx);
+        return next;
+      });
+      if (idx === currentIndex && total > 1) {
+        setCurrentIndex((prev) => (prev + 1) % total);
+      }
+    },
+    [retryMap, currentIndex, total]
+  );
 
   const handleTouchStart = (e: React.TouchEvent) => {
     setTouchStartX(e.touches[0].clientX);
@@ -128,16 +178,21 @@ export default function ImageSlider() {
 
   return (
     <div
-      className="relative w-full overflow-hidden rounded-[22px] ring-[3px] ring-white dark:ring-[#182B25] shadow-[0_10px_28px_rgba(6,95,70,0.16)] bg-emerald-950 select-none aspect-[16/10] sm:aspect-[16/9] max-h-[235px] sm:max-h-[300px] md:max-h-[340px]"
+      className="relative w-full overflow-hidden rounded-[22px] ring-[3px] ring-white dark:ring-[#182B25] shadow-[0_10px_28px_rgba(6,95,70,0.16)] bg-gradient-to-br from-[#065F46] to-[#0B7C5C] select-none aspect-[16/10] sm:aspect-[16/9] max-h-[235px] sm:max-h-[300px] md:max-h-[340px]"
       onMouseEnter={() => setIsPaused(true)}
       onMouseLeave={() => setIsPaused(false)}
       onTouchStart={handleTouchStart}
       onTouchEnd={handleTouchEnd}
     >
       {SLIDE_IMAGES.map((image, idx) => {
-        if (!activeIndices.has(idx)) return null;
+        if (!activeIndices.has(idx) || failedSet.has(idx)) return null;
         const isActive = currentIndex === idx;
         const isZooming = isActive && hasMounted;
+        const retryCount = retryMap[idx] || 0;
+        const resolvedSrc =
+          retryCount > 0
+            ? `${image.src}${image.src.includes('?') ? '&' : '?'}r=${retryCount}`
+            : image.src;
         const driftClass =
           idx % 2 === 0
             ? isZooming
@@ -149,18 +204,19 @@ export default function ImageSlider() {
 
         return (
           <div
-            key={image.id}
+            key={`${image.id}-${retryCount}`}
             className={`absolute inset-0 w-full h-full transition-opacity duration-[1300ms] ease-in-out ${
               isActive ? 'opacity-100 z-10' : 'opacity-0 z-0 pointer-events-none'
             }`}
           >
             <img
-              src={image.src}
+              src={resolvedSrc}
               alt={image.alt}
               referrerPolicy="no-referrer"
-              loading={idx === 0 ? 'eager' : 'lazy'}
+              loading="eager"
               decoding="async"
-              className={`w-full h-full object-cover object-center transform-gpu will-change-transform transition-transform duration-[7500ms] ease-out ${driftClass}`}
+              onError={() => handleImageError(idx)}
+              className={`w-full h-full object-cover object-center text-transparent transform-gpu will-change-transform transition-transform duration-[7500ms] ease-out ${driftClass}`}
             />
             <div className="absolute inset-0 bg-gradient-to-t from-black/60 via-black/15 to-transparent pointer-events-none" />
           </div>

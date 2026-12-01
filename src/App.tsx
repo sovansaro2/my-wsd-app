@@ -167,6 +167,7 @@ export default function App() {
     try {
       localStorage.setItem('active_tab', activeTab);
     } catch {}
+    window.scrollTo({ top: 0, behavior: 'auto' });
   }, [activeTab]);
 
   const lastTabClickRef = useRef<{ tab: Tab; time: number }>({ tab: activeTab, time: 0 });
