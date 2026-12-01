@@ -1029,31 +1029,31 @@ export default function AccountProfile({
   const isAdmin = userRole === 'admin';
 
   const renderAppSystemMenuItems = () => (
-    <div className="divide-y divide-[#EFECE4] dark:divide-white/[0.06]">
+    <div className="divide-y divide-slate-100 dark:divide-white/[0.06]">
       <button
         onClick={() => setIsAboutModalOpen(true)}
-        className="w-full min-h-[54px] flex items-center justify-between px-4 sm:px-5 py-3.5 hover:bg-[#FAF8F4] dark:hover:bg-white/[0.03] active:bg-[#F2EFE8] dark:active:bg-white/[0.05] transition-colors text-left group cursor-pointer"
+        className="w-full min-h-[54px] flex items-center justify-between px-4 sm:px-5 py-3.5 hover:bg-emerald-50/40 dark:hover:bg-white/[0.03] active:bg-emerald-50/70 dark:active:bg-white/[0.05] transition-colors text-left group cursor-pointer"
       >
         <div className="flex items-center gap-3.5">
-          <Info className="w-5 h-5 text-[#163F48] dark:text-[#E2BD42] stroke-[1.75]" />
-          <span className="text-[14.5px] font-medium text-[#12323A] dark:text-slate-100 font-battambang">
+          <Info className="w-5 h-5 text-[#0A7355] dark:text-[#34D399] stroke-[1.75]" />
+          <span className="text-[14.5px] font-medium text-[#0F1F1B] dark:text-slate-100 font-battambang">
             {t('profile_about')}
           </span>
         </div>
-        <ChevronRight className="w-4 h-4 text-[#9AA3A6] group-hover:translate-x-0.5 transition-transform" />
+        <ChevronRight className="w-4 h-4 text-slate-300 dark:text-slate-600 group-hover:translate-x-0.5 transition-transform" />
       </button>
 
       <button
         onClick={onLogout}
-        className="w-full min-h-[54px] flex items-center justify-between px-4 sm:px-5 py-3.5 hover:bg-red-50/60 dark:hover:bg-red-950/20 active:bg-red-50 transition-colors text-left group cursor-pointer"
+        className="w-full min-h-[54px] flex items-center justify-between px-4 sm:px-5 py-3.5 hover:bg-rose-50/60 dark:hover:bg-rose-950/20 active:bg-rose-50 transition-colors text-left group cursor-pointer"
       >
         <div className="flex items-center gap-3.5">
-          <LogOut className="w-5 h-5 text-[#982B2B] dark:text-red-400 stroke-[1.75]" />
-          <span className="text-[14.5px] font-medium text-[#982B2B] dark:text-red-400 font-battambang">
+          <LogOut className="w-5 h-5 text-[#C23B3B] dark:text-rose-400 stroke-[1.75]" />
+          <span className="text-[14.5px] font-medium text-[#C23B3B] dark:text-rose-400 font-battambang">
             {t('profile_logout')}
           </span>
         </div>
-        <ChevronRight className="w-4 h-4 text-[#982B2B]/50 group-hover:translate-x-0.5 transition-transform" />
+        <ChevronRight className="w-4 h-4 text-rose-300 dark:text-rose-500/60 group-hover:translate-x-0.5 transition-transform" />
       </button>
     </div>
   );
@@ -1065,7 +1065,7 @@ export default function AccountProfile({
           {/* Group 1: Profile Identity Card */}
           <div className="app-card rounded-[20px] overflow-hidden">
             <div className="p-5 sm:p-6 flex items-center gap-4 sm:gap-5">
-              <div className="relative w-[72px] h-[72px] sm:w-20 sm:h-20 rounded-full overflow-hidden border border-black/[0.06] dark:border-white/[0.1] flex-shrink-0 bg-[#F4F2EC] dark:bg-[#0B171B]">
+              <div className="relative w-[70px] h-[70px] sm:w-20 sm:h-20 rounded-full overflow-hidden border border-emerald-950/[0.08] dark:border-white/[0.1] flex-shrink-0 bg-[#F2F6F5] dark:bg-[#0A1311]">
                 {avatarUrl ? (
                   <img src={avatarUrl} alt="Profile" className="w-full h-full object-cover" />
                 ) : (
@@ -1079,7 +1079,7 @@ export default function AccountProfile({
                   />
                 )}
 
-                <label className="absolute bottom-0 inset-x-0 h-5 bg-[#12323A]/65 hover:bg-[#12323A]/85 flex items-center justify-center cursor-pointer transition-colors">
+                <label className="absolute bottom-0 inset-x-0 h-5 bg-[#065F46]/75 hover:bg-[#065F46]/90 flex items-center justify-center cursor-pointer transition-colors">
                   <Camera className="w-3 h-3 text-white" />
                   <input
                     type="file"
@@ -1092,10 +1092,10 @@ export default function AccountProfile({
               </div>
 
               <div className="flex-1 min-w-0">
-                <h2 className="text-lg sm:text-xl font-normal text-[#12323A] dark:text-white font-title leading-snug truncate">
+                <h2 className="text-lg sm:text-xl font-normal text-[#0F1F1B] dark:text-white font-title leading-snug truncate">
                   {displayName}
                 </h2>
-                <p className="text-xs sm:text-[13px] font-medium text-[#6B7477] dark:text-slate-400 mt-0.5 font-rajdhani tabular-nums">
+                <p className="text-xs sm:text-[13px] font-medium text-slate-500 dark:text-slate-400 mt-0.5 font-rajdhani tabular-nums">
                   ID: {userCode || 'WSD-0810'}
                 </p>
               </div>
@@ -1107,7 +1107,7 @@ export default function AccountProfile({
                   className={`rounded-xl p-3 text-sm font-medium border ${
                     message.type === 'success'
                       ? 'bg-emerald-50 text-emerald-700 border-emerald-200 dark:bg-emerald-950/30 dark:border-emerald-900/60 dark:text-emerald-400'
-                      : 'bg-red-50 text-[#982B2B] border-red-200 dark:bg-red-950/30 dark:border-red-900/60 dark:text-red-400'
+                      : 'bg-red-50 text-[#C23B3B] border-red-200 dark:bg-red-950/30 dark:border-red-900/60 dark:text-red-400'
                   } ${language === 'en' ? 'font-rajdhani text-[15px]' : 'font-battambang'}`}
                 >
                   {getMessageText(message)}
@@ -1116,7 +1116,7 @@ export default function AccountProfile({
             )}
 
             {isAdmin && (
-              <div className="block lg:hidden w-full border-t border-[#EFECE4] dark:border-white/[0.06]">
+              <div className="block lg:hidden w-full border-t border-slate-100 dark:border-white/[0.06]">
                 <FinancialOverviewCard
                   userRole={userRole}
                   variant="embedded"
@@ -1128,112 +1128,113 @@ export default function AccountProfile({
           </div>
 
           {/* Group 2: Account & Preferences */}
-          <div className="app-card rounded-[20px] overflow-hidden divide-y divide-[#EFECE4] dark:divide-white/[0.06]">
+          <div className="app-card rounded-[20px] overflow-hidden divide-y divide-slate-100 dark:divide-white/[0.06]">
             <button
               onClick={() => setIsEditingView(true)}
-              className="w-full min-h-[54px] flex items-center justify-between px-4 sm:px-5 py-3.5 hover:bg-[#FAF8F4] dark:hover:bg-white/[0.03] active:bg-[#F2EFE8] dark:active:bg-white/[0.05] transition-colors text-left group cursor-pointer"
+              className="w-full min-h-[54px] flex items-center justify-between px-4 sm:px-5 py-3.5 hover:bg-emerald-50/40 dark:hover:bg-white/[0.03] active:bg-emerald-50/70 dark:active:bg-white/[0.05] transition-colors text-left group cursor-pointer"
             >
               <div className="flex items-center gap-3.5">
-                <User className="w-5 h-5 text-[#163F48] dark:text-[#E2BD42] stroke-[1.75]" />
-                <span className="text-[14.5px] font-medium text-[#12323A] dark:text-slate-100 font-battambang">
+                <User className="w-5 h-5 text-[#0A7355] dark:text-[#34D399] stroke-[1.75]" />
+                <span className="text-[14.5px] font-medium text-[#0F1F1B] dark:text-slate-100 font-battambang">
                   {t('profile_account_menu')}
                 </span>
               </div>
-              <ChevronRight className="w-4 h-4 text-[#9AA3A6] group-hover:translate-x-0.5 transition-transform" />
+              <ChevronRight className="w-4 h-4 text-slate-300 dark:text-slate-600 group-hover:translate-x-0.5 transition-transform" />
             </button>
 
             <button
               onClick={() => setIsSecurityView(true)}
-              className="w-full min-h-[54px] flex items-center justify-between px-4 sm:px-5 py-3.5 hover:bg-[#FAF8F4] dark:hover:bg-white/[0.03] active:bg-[#F2EFE8] dark:active:bg-white/[0.05] transition-colors text-left group cursor-pointer"
+              className="w-full min-h-[54px] flex items-center justify-between px-4 sm:px-5 py-3.5 hover:bg-emerald-50/40 dark:hover:bg-white/[0.03] active:bg-emerald-50/70 dark:active:bg-white/[0.05] transition-colors text-left group cursor-pointer"
             >
               <div className="flex items-center gap-3.5">
-                <ShieldCheck className="w-5 h-5 text-[#163F48] dark:text-[#E2BD42] stroke-[1.75]" />
-                <span className="text-[14.5px] font-medium text-[#12323A] dark:text-slate-100 font-battambang">
+                <ShieldCheck className="w-5 h-5 text-[#0A7355] dark:text-[#34D399] stroke-[1.75]" />
+                <span className="text-[14.5px] font-medium text-[#0F1F1B] dark:text-slate-100 font-battambang">
                   {t('profile_security_menu')}
                 </span>
               </div>
-              <ChevronRight className="w-4 h-4 text-[#9AA3A6] group-hover:translate-x-0.5 transition-transform" />
+              <ChevronRight className="w-4 h-4 text-slate-300 dark:text-slate-600 group-hover:translate-x-0.5 transition-transform" />
             </button>
 
             <button
               onClick={() => setIsSettingView(true)}
-              className="w-full min-h-[54px] flex items-center justify-between px-4 sm:px-5 py-3.5 hover:bg-[#FAF8F4] dark:hover:bg-white/[0.03] active:bg-[#F2EFE8] dark:active:bg-white/[0.05] transition-colors text-left group cursor-pointer"
+              className="w-full min-h-[54px] flex items-center justify-between px-4 sm:px-5 py-3.5 hover:bg-emerald-50/40 dark:hover:bg-white/[0.03] active:bg-emerald-50/70 dark:active:bg-white/[0.05] transition-colors text-left group cursor-pointer"
             >
               <div className="flex items-center gap-3.5">
-                <Settings className="w-5 h-5 text-[#163F48] dark:text-[#E2BD42] stroke-[1.75]" />
-                <span className="text-[14.5px] font-medium text-[#12323A] dark:text-slate-100 font-battambang">
+                <Settings className="w-5 h-5 text-[#0A7355] dark:text-[#34D399] stroke-[1.75]" />
+                <span className="text-[14.5px] font-medium text-[#0F1F1B] dark:text-slate-100 font-battambang">
                   {t('profile_setting_menu')}
                 </span>
               </div>
-              <ChevronRight className="w-4 h-4 text-[#9AA3A6] group-hover:translate-x-0.5 transition-transform" />
+              <ChevronRight className="w-4 h-4 text-slate-300 dark:text-slate-600 group-hover:translate-x-0.5 transition-transform" />
             </button>
           </div>
 
           {/* Group 3: Management Tools */}
           <div className="space-y-2">
-            <div className="px-1.5">
-              <span className="text-xs font-semibold text-[#6B7477] dark:text-slate-400 font-battambang">
+            <div className="px-1.5 flex items-center gap-2">
+              <span className="w-1 h-3.5 rounded-full bg-[#0A7355] dark:bg-[#34D399]" aria-hidden="true" />
+              <span className="text-xs font-semibold text-slate-600 dark:text-slate-400 font-battambang">
                 {t('profile_mgmt_heading')}
               </span>
             </div>
-            <div className="app-card rounded-[20px] overflow-hidden divide-y divide-[#EFECE4] dark:divide-white/[0.06]">
+            <div className="app-card rounded-[20px] overflow-hidden divide-y divide-slate-100 dark:divide-white/[0.06]">
               {onReports && (
                 <button
                   onClick={onReports}
-                  className="w-full min-h-[54px] flex items-center justify-between px-4 sm:px-5 py-3.5 hover:bg-[#FAF8F4] dark:hover:bg-white/[0.03] active:bg-[#F2EFE8] dark:active:bg-white/[0.05] transition-colors text-left group cursor-pointer"
+                  className="w-full min-h-[54px] flex items-center justify-between px-4 sm:px-5 py-3.5 hover:bg-emerald-50/40 dark:hover:bg-white/[0.03] active:bg-emerald-50/70 dark:active:bg-white/[0.05] transition-colors text-left group cursor-pointer"
                 >
                   <div className="flex items-center gap-3.5">
-                    <BarChart3 className="w-5 h-5 text-[#163F48] dark:text-[#E2BD42] stroke-[1.75]" />
-                    <span className="text-[14.5px] font-medium text-[#12323A] dark:text-slate-100 font-battambang">
+                    <BarChart3 className="w-5 h-5 text-[#0A7355] dark:text-[#34D399] stroke-[1.75]" />
+                    <span className="text-[14.5px] font-medium text-[#0F1F1B] dark:text-slate-100 font-battambang">
                       {t('nav_reports')}
                     </span>
                   </div>
-                  <ChevronRight className="w-4 h-4 text-[#9AA3A6] group-hover:translate-x-0.5 transition-transform" />
+                  <ChevronRight className="w-4 h-4 text-slate-300 dark:text-slate-600 group-hover:translate-x-0.5 transition-transform" />
                 </button>
               )}
 
               {onCertificates && (
                 <button
                   onClick={onCertificates}
-                  className="w-full min-h-[54px] flex items-center justify-between px-4 sm:px-5 py-3.5 hover:bg-[#FAF8F4] dark:hover:bg-white/[0.03] active:bg-[#F2EFE8] dark:active:bg-white/[0.05] transition-colors text-left group cursor-pointer"
+                  className="w-full min-h-[54px] flex items-center justify-between px-4 sm:px-5 py-3.5 hover:bg-emerald-50/40 dark:hover:bg-white/[0.03] active:bg-emerald-50/70 dark:active:bg-white/[0.05] transition-colors text-left group cursor-pointer"
                 >
                   <div className="flex items-center gap-3.5">
-                    <FileText className="w-5 h-5 text-[#163F48] dark:text-[#E2BD42] stroke-[1.75]" />
-                    <span className="text-[14.5px] font-medium text-[#12323A] dark:text-slate-100 font-battambang">
+                    <FileText className="w-5 h-5 text-[#0A7355] dark:text-[#34D399] stroke-[1.75]" />
+                    <span className="text-[14.5px] font-medium text-[#0F1F1B] dark:text-slate-100 font-battambang">
                       {t('profile_certificates')}
                     </span>
                   </div>
-                  <ChevronRight className="w-4 h-4 text-[#9AA3A6] group-hover:translate-x-0.5 transition-transform" />
+                  <ChevronRight className="w-4 h-4 text-slate-300 dark:text-slate-600 group-hover:translate-x-0.5 transition-transform" />
                 </button>
               )}
 
               {(userRole === 'admin' || actualRole === 'admin') && onManageUsers && (
                 <button
                   onClick={onManageUsers}
-                  className="w-full min-h-[54px] flex items-center justify-between px-4 sm:px-5 py-3.5 hover:bg-[#FAF8F4] dark:hover:bg-white/[0.03] active:bg-[#F2EFE8] dark:active:bg-white/[0.05] transition-colors text-left group cursor-pointer"
+                  className="w-full min-h-[54px] flex items-center justify-between px-4 sm:px-5 py-3.5 hover:bg-emerald-50/40 dark:hover:bg-white/[0.03] active:bg-emerald-50/70 dark:active:bg-white/[0.05] transition-colors text-left group cursor-pointer"
                 >
                   <div className="flex items-center gap-3.5">
-                    <Shield className="w-5 h-5 text-[#163F48] dark:text-[#E2BD42] stroke-[1.75]" />
-                    <span className="text-[14.5px] font-medium text-[#12323A] dark:text-slate-100 font-battambang">
+                    <Shield className="w-5 h-5 text-[#0A7355] dark:text-[#34D399] stroke-[1.75]" />
+                    <span className="text-[14.5px] font-medium text-[#0F1F1B] dark:text-slate-100 font-battambang">
                       {language === 'en' ? 'Management' : 'ផ្ទាំងគ្រប់គ្រង'}
                     </span>
                   </div>
-                  <ChevronRight className="w-4 h-4 text-[#9AA3A6] group-hover:translate-x-0.5 transition-transform" />
+                  <ChevronRight className="w-4 h-4 text-slate-300 dark:text-slate-600 group-hover:translate-x-0.5 transition-transform" />
                 </button>
               )}
 
               {userRole === 'admin' && (
                 <button
                   onClick={() => setShowBackupModal(true)}
-                  className="w-full min-h-[54px] flex items-center justify-between px-4 sm:px-5 py-3.5 hover:bg-[#FAF8F4] dark:hover:bg-white/[0.03] active:bg-[#F2EFE8] dark:active:bg-white/[0.05] transition-colors text-left group cursor-pointer"
+                  className="w-full min-h-[54px] flex items-center justify-between px-4 sm:px-5 py-3.5 hover:bg-emerald-50/40 dark:hover:bg-white/[0.03] active:bg-emerald-50/70 dark:active:bg-white/[0.05] transition-colors text-left group cursor-pointer"
                 >
                   <div className="flex items-center gap-3.5">
-                    <Database className="w-5 h-5 text-[#163F48] dark:text-[#E2BD42] stroke-[1.75]" />
-                    <span className="text-[14.5px] font-medium text-[#12323A] dark:text-slate-100 font-battambang">
+                    <Database className="w-5 h-5 text-[#0A7355] dark:text-[#34D399] stroke-[1.75]" />
+                    <span className="text-[14.5px] font-medium text-[#0F1F1B] dark:text-slate-100 font-battambang">
                       {language === 'en' ? 'Data Backup' : 'បម្រុងទុកទិន្នន័យ'}
                     </span>
                   </div>
-                  <ChevronRight className="w-4 h-4 text-[#9AA3A6] group-hover:translate-x-0.5 transition-transform" />
+                  <ChevronRight className="w-4 h-4 text-slate-300 dark:text-slate-600 group-hover:translate-x-0.5 transition-transform" />
                 </button>
               )}
             </div>

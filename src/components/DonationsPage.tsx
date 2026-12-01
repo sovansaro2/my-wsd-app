@@ -510,45 +510,45 @@ export default function DonationsPage({
           </div>
         )}
 
-        {/* 1. Compact Sanctuary Banner & Key Figures */}
-        <section className="bg-gradient-to-br from-[#184650] via-[#143942] to-[#0F2C34] dark:from-[#12323A] dark:via-[#0F2A31] dark:to-[#0A1D22] rounded-[20px] p-5 sm:p-7 text-white border border-white/[0.08] shadow-[0_8px_24px_rgba(14,44,52,0.16)]">
-          <div className="flex flex-col lg:flex-row lg:items-end lg:justify-between gap-5">
-            <div className="space-y-1.5 max-w-2xl">
-              <p className="text-xs font-medium text-[#E2BD42] tracking-wide">
+        {/* 1. Clean Emerald-Accented Summary Card */}
+        <section className="app-card rounded-[20px] p-4 sm:p-6">
+          <div className="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-4">
+            <div className="space-y-1 max-w-2xl">
+              <p className="text-[11.5px] font-semibold text-[#0A7355] dark:text-[#34D399]">
                 {isKm ? 'បញ្ជីកិត្តិយសសប្បុរសជន · វត្តស្នាយដួច' : 'Benefactor Honor Roll · Wat Snay Duoc'}
               </p>
-              <h2 className="font-title text-xl sm:text-2xl text-white leading-snug text-balance">
+              <h2 className="hidden md:block font-title text-xl sm:text-2xl text-[#0F1F1B] dark:text-white leading-snug text-balance">
                 {isKm ? 'សប្បុរសជន និងការចូលរួមបរិច្ចាគ' : 'Monastery Benefactors & Donations'}
               </h2>
-              <p className="text-[13.5px] sm:text-sm text-teal-50/80 leading-relaxed">
+              <p className="text-xs sm:text-sm text-slate-500 dark:text-slate-400 leading-relaxed">
                 {isKm
                   ? 'សូមអនុមោទនាចំពោះសទ្ធាជ្រះថ្លារបស់សប្បុរសជនទាំងអស់ ដែលបានរួមចំណែកក្នុងកិច្ចការបុណ្យ និងការកសាងវត្ត'
                   : 'Honoring benefactors across ceremonies, Seil offerings, and monastery development projects.'}
               </p>
             </div>
 
-            <div className="grid grid-cols-3 divide-x divide-white/15 pt-4 lg:pt-0 border-t lg:border-t-0 border-white/15 lg:min-w-[340px] text-center">
-              <div className="px-3">
-                <div className="font-rajdhani font-bold text-xl sm:text-2xl text-white tabular-nums leading-tight">
+            <div className="grid grid-cols-3 divide-x divide-slate-100 dark:divide-white/[0.06] pt-3.5 lg:pt-0 border-t lg:border-t-0 border-slate-100 dark:border-white/[0.06] lg:min-w-[330px] text-center">
+              <div className="px-2.5">
+                <div className="font-rajdhani font-bold text-xl sm:text-2xl text-[#0F1F1B] dark:text-white tabular-nums leading-tight">
                   {formatNum(allDonors.length)}
                 </div>
-                <div className="text-[11px] sm:text-xs text-teal-100/75 mt-0.5 whitespace-nowrap">
+                <div className="text-[11px] sm:text-xs text-slate-500 dark:text-slate-400 mt-0.5 whitespace-nowrap">
                   {isKm ? 'សប្បុរសជន' : 'Donors'}
                 </div>
               </div>
-              <div className="px-3">
-                <div className="font-rajdhani font-bold text-xl sm:text-2xl text-[#E2BD42] tabular-nums leading-tight">
+              <div className="px-2.5">
+                <div className="font-rajdhani font-bold text-xl sm:text-2xl text-[#0A7355] dark:text-[#34D399] tabular-nums leading-tight">
                   {formatNum(Math.max(0, contributionTypes.length - 1))}
                 </div>
-                <div className="text-[11px] sm:text-xs text-teal-100/75 mt-0.5 whitespace-nowrap">
+                <div className="text-[11px] sm:text-xs text-slate-500 dark:text-slate-400 mt-0.5 whitespace-nowrap">
                   {isKm ? 'ប្រភេទបរិច្ចាគ' : 'Categories'}
                 </div>
               </div>
-              <div className="px-3">
-                <div className="font-rajdhani font-bold text-xl sm:text-2xl text-white tabular-nums leading-tight">
+              <div className="px-2.5">
+                <div className="font-rajdhani font-bold text-xl sm:text-2xl text-[#0F1F1B] dark:text-white tabular-nums leading-tight">
                   {formatNum(totalRecordsCount)}
                 </div>
-                <div className="text-[11px] sm:text-xs text-teal-100/75 mt-0.5 whitespace-nowrap">
+                <div className="text-[11px] sm:text-xs text-slate-500 dark:text-slate-400 mt-0.5 whitespace-nowrap">
                   {isKm ? 'កំណត់ត្រាសរុប' : 'Records'}
                 </div>
               </div>
@@ -559,7 +559,7 @@ export default function DonationsPage({
         {/* 2. Unified Directory Container */}
         <section className="app-card rounded-[20px] overflow-hidden">
           {/* Primary Navigation Tabs */}
-          <div className="border-b border-[#EAE6DC] dark:border-teal-900/40 px-4 sm:px-6 flex items-center gap-5 sm:gap-7 overflow-x-auto no-scrollbar">
+          <div className="border-b border-slate-100 dark:border-white/[0.07] px-4 sm:px-6 flex items-center gap-5 sm:gap-7 overflow-x-auto no-scrollbar">
             <button
               type="button"
               onClick={() => {
@@ -568,8 +568,8 @@ export default function DonationsPage({
               }}
               className={`min-h-[48px] flex items-center gap-2 text-sm font-semibold border-b-2 transition-colors cursor-pointer whitespace-nowrap shrink-0 ${
                 activeView === 'by_type'
-                  ? 'border-[#163F48] text-[#12323A] dark:border-[#E2BD42] dark:text-[#E2BD42]'
-                  : 'border-transparent text-[#6B7477] dark:text-slate-400 hover:text-[#12323A] dark:hover:text-slate-200'
+                  ? 'border-[#0A7355] text-[#0A7355] dark:border-[#34D399] dark:text-[#34D399]'
+                  : 'border-transparent text-slate-500 dark:text-slate-400 hover:text-[#0F1F1B] dark:hover:text-slate-200'
               }`}
             >
               <Layers className="w-4 h-4 shrink-0" />
@@ -584,8 +584,8 @@ export default function DonationsPage({
               }}
               className={`min-h-[48px] flex items-center gap-2 text-sm font-semibold border-b-2 transition-colors cursor-pointer whitespace-nowrap shrink-0 ${
                 activeView === 'top_benefactors'
-                  ? 'border-[#163F48] text-[#12323A] dark:border-[#E2BD42] dark:text-[#E2BD42]'
-                  : 'border-transparent text-[#6B7477] dark:text-slate-400 hover:text-[#12323A] dark:hover:text-slate-200'
+                  ? 'border-[#0A7355] text-[#0A7355] dark:border-[#34D399] dark:text-[#34D399]'
+                  : 'border-transparent text-slate-500 dark:text-slate-400 hover:text-[#0F1F1B] dark:hover:text-slate-200'
               }`}
             >
               <Award className="w-4 h-4 shrink-0" />
@@ -597,8 +597,8 @@ export default function DonationsPage({
               onClick={() => setActiveView('high_tier')}
               className={`min-h-[48px] flex items-center gap-2 text-sm font-semibold border-b-2 transition-colors cursor-pointer whitespace-nowrap shrink-0 ${
                 activeView === 'high_tier'
-                  ? 'border-[#163F48] text-[#12323A] dark:border-[#E2BD42] dark:text-[#E2BD42]'
-                  : 'border-transparent text-[#6B7477] dark:text-slate-400 hover:text-[#12323A] dark:hover:text-slate-200'
+                  ? 'border-[#0A7355] text-[#0A7355] dark:border-[#34D399] dark:text-[#34D399]'
+                  : 'border-transparent text-slate-500 dark:text-slate-400 hover:text-[#0F1F1B] dark:hover:text-slate-200'
               }`}
             >
               <Heart className="w-4 h-4 shrink-0" />
@@ -610,11 +610,11 @@ export default function DonationsPage({
           </div>
 
           {/* Streamlined Search + Filter + Sort Toolbar */}
-          <div className="p-4 sm:px-6 sm:py-4 border-b border-[#EAE6DC] dark:border-teal-900/40 space-y-3">
+          <div className="p-4 sm:px-6 sm:py-4 border-b border-slate-100 dark:border-white/[0.07] space-y-3">
             <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-2.5">
               {/* Search Field */}
               <div className="relative flex-1 flex items-center">
-                <Search className="w-4 h-4 text-[#7D878A] dark:text-slate-400 absolute left-3.5 pointer-events-none" />
+                <Search className="w-4 h-4 text-slate-400 absolute left-3.5 pointer-events-none" />
                 <input
                   ref={searchInputRef}
                   type="text"
@@ -625,14 +625,14 @@ export default function DonationsPage({
                       ? 'ស្វែងរកឈ្មោះសប្បុរសជន ទីកន្លែង ឬឈ្មោះបញ្ជី...'
                       : 'Search donor name, location, or project...'
                   }
-                  className="w-full h-11 pl-10 pr-10 text-sm bg-[#FAF8F4] dark:bg-[#0B171B] border border-[#EAE6DC] dark:border-teal-900/50 rounded-xl text-[#12323A] dark:text-white placeholder-[#8A9497] dark:placeholder-slate-500 focus:outline-none focus:border-[#163F48] dark:focus:border-[#E2BD42] transition-colors font-battambang"
+                  className="w-full h-11 pl-10 pr-10 text-sm bg-[#F2F6F5] dark:bg-[#0A1311] border border-emerald-950/[0.08] dark:border-white/[0.08] rounded-xl text-[#0F1F1B] dark:text-white placeholder-slate-400 dark:placeholder-slate-500 focus:outline-none focus:border-[#0A7355] dark:focus:border-[#34D399] transition-colors font-battambang"
                 />
                 {searchTerm && (
                   <button
                     type="button"
                     onClick={() => setSearchTerm('')}
                     aria-label={isKm ? 'សម្អាត' : 'Clear'}
-                    className="absolute right-2 min-w-[36px] min-h-[36px] flex items-center justify-center text-[#7D878A] hover:text-[#12323A] dark:hover:text-white cursor-pointer"
+                    className="absolute right-2 min-w-[36px] min-h-[36px] flex items-center justify-center text-slate-400 hover:text-[#0F1F1B] dark:hover:text-white cursor-pointer"
                   >
                     <X className="w-4 h-4" />
                   </button>
@@ -646,7 +646,7 @@ export default function DonationsPage({
                     aria-label={isKm ? 'ប្រភេទនៃការចូលរួមបរិច្ចាគ' : 'Contribution type'}
                     value={selectedTypeKey}
                     onChange={(e) => setSelectedTypeKey(e.target.value)}
-                    className="w-full sm:w-56 h-11 px-3.5 text-sm bg-[#FAF8F4] dark:bg-[#0B171B] border border-[#EAE6DC] dark:border-teal-900/50 rounded-xl text-[#12323A] dark:text-white focus:outline-none focus:border-[#163F48] dark:focus:border-[#E2BD42] cursor-pointer font-battambang"
+                    className="w-full sm:w-56 h-11 px-3.5 text-sm bg-[#F2F6F5] dark:bg-[#0A1311] border border-emerald-950/[0.08] dark:border-white/[0.08] rounded-xl text-[#0F1F1B] dark:text-white focus:outline-none focus:border-[#0A7355] dark:focus:border-[#34D399] cursor-pointer font-battambang"
                   >
                     {contributionTypes.map((opt) => (
                       <option key={opt.key} value={opt.key}>
@@ -659,14 +659,14 @@ export default function DonationsPage({
 
               {/* Sort Segmented Control */}
               {activeView !== 'high_tier' && (
-                <div className="inline-flex items-center h-11 p-1 rounded-xl bg-[#F4F1EA] dark:bg-[#0B171B] border border-[#EAE6DC] dark:border-teal-900/50 shrink-0">
+                <div className="inline-flex items-center h-11 p-1 rounded-xl bg-[#F2F6F5] dark:bg-[#0A1311] border border-emerald-950/[0.08] dark:border-white/[0.08] shrink-0">
                   <button
                     type="button"
                     onClick={() => setSortBy('amount')}
                     className={`h-full px-3 rounded-lg text-xs font-semibold transition-colors cursor-pointer whitespace-nowrap flex items-center gap-1.5 ${
                       sortBy === 'amount'
-                        ? 'bg-white dark:bg-[#163F48] text-[#12323A] dark:text-white shadow-xs'
-                        : 'text-[#6B7477] dark:text-slate-400 hover:text-[#12323A] dark:hover:text-slate-200'
+                        ? 'bg-white dark:bg-[#192F28] text-[#0F1F1B] dark:text-white shadow-xs'
+                        : 'text-slate-500 dark:text-slate-400 hover:text-[#0F1F1B] dark:hover:text-slate-200'
                     }`}
                   >
                     <ArrowUpDown className="w-3.5 h-3.5 shrink-0 opacity-75" />
@@ -677,8 +677,8 @@ export default function DonationsPage({
                     onClick={() => setSortBy('count')}
                     className={`h-full px-3 rounded-lg text-xs font-semibold transition-colors cursor-pointer whitespace-nowrap ${
                       sortBy === 'count'
-                        ? 'bg-white dark:bg-[#163F48] text-[#12323A] dark:text-white shadow-xs'
-                        : 'text-[#6B7477] dark:text-slate-400 hover:text-[#12323A] dark:hover:text-slate-200'
+                        ? 'bg-white dark:bg-[#192F28] text-[#0F1F1B] dark:text-white shadow-xs'
+                        : 'text-slate-500 dark:text-slate-400 hover:text-[#0F1F1B] dark:hover:text-slate-200'
                     }`}
                   >
                     {t('dashboard_sort_count')}
@@ -688,13 +688,13 @@ export default function DonationsPage({
             </div>
 
             {/* Quiet Contextual Summary Strip */}
-            <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-[#6B7477] dark:text-slate-400">
+            <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-slate-500 dark:text-slate-400">
               <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
                 {activeView === 'high_tier' ? (
                   <>
                     <span>
                       {isKm ? 'បង្ហាញ ' : 'Showing '}
-                      <strong className="font-rajdhani tabular-nums text-[#12323A] dark:text-white">
+                      <strong className="font-rajdhani tabular-nums text-[#0F1F1B] dark:text-white">
                         {formatNum(filteredHighTier.length)}
                       </strong>
                       {isKm ? ' នាក់' : ' donors'}
@@ -702,7 +702,7 @@ export default function DonationsPage({
                     <span aria-hidden="true">·</span>
                     <span>
                       {isKm ? 'បច្ច័យសរុប ' : 'Total '}
-                      <strong className="font-rajdhani tabular-nums text-[#163F48] dark:text-[#E2BD42]">
+                      <strong className="font-rajdhani tabular-nums text-[#0A7355] dark:text-[#34D399]">
                         ៛ {formatNum(highTierTotalAmount)}
                       </strong>
                     </span>
@@ -711,14 +711,14 @@ export default function DonationsPage({
                   <>
                     {activeView === 'by_type' && selectedTypeMeta && selectedTypeMeta.key !== 'all' && (
                       <>
-                        <span className="font-semibold text-[#12323A] dark:text-white">
+                        <span className="font-semibold text-[#0F1F1B] dark:text-white">
                           {selectedTypeMeta.label}
                         </span>
                         <span aria-hidden="true">·</span>
                       </>
                     )}
                     <span>
-                      <strong className="font-rajdhani tabular-nums text-[#12323A] dark:text-white">
+                      <strong className="font-rajdhani tabular-nums text-[#0F1F1B] dark:text-white">
                         {formatNum(displayedDonors.length)}
                       </strong>{' '}
                       {isKm ? 'នាក់' : 'donors'}
@@ -726,7 +726,7 @@ export default function DonationsPage({
                     <span aria-hidden="true">·</span>
                     <span>
                       {isKm ? 'បច្ច័យសរុប ' : 'Total '}
-                      <strong className="font-rajdhani tabular-nums text-[#163F48] dark:text-[#E2BD42]">
+                      <strong className="font-rajdhani tabular-nums text-[#0A7355] dark:text-[#34D399]">
                         ៛ {formatNum(displayedTotalAmount)}
                       </strong>
                     </span>
@@ -741,7 +741,7 @@ export default function DonationsPage({
                     setSearchTerm('');
                     setSelectedTypeKey('all');
                   }}
-                  className="text-xs font-semibold text-[#163F48] dark:text-[#E2BD42] hover:underline cursor-pointer"
+                  className="text-xs font-semibold text-[#0A7355] dark:text-[#34D399] hover:underline cursor-pointer"
                 >
                   {isKm ? 'បង្ហាញទាំងអស់' : 'Reset filters'}
                 </button>
@@ -754,13 +754,13 @@ export default function DonationsPage({
             <div className={showCategorySidebar ? 'grid grid-cols-1 lg:grid-cols-12' : 'w-full'}>
               {/* Desktop Category Index Sidebar */}
               {showCategorySidebar && (
-                <aside className="hidden lg:block lg:col-span-4 border-r border-[#EAE6DC] dark:border-teal-900/40 bg-[#FAF8F4]/50 dark:bg-[#0B171B]/30">
-                  <div className="px-5 py-3 border-b border-[#EAE6DC] dark:border-teal-900/40">
-                    <h3 className="text-xs font-semibold text-[#6B7477] dark:text-slate-400">
+                <aside className="hidden lg:block lg:col-span-4 border-r border-slate-100 dark:border-white/[0.07] bg-emerald-50/25 dark:bg-[#0A1311]/30">
+                  <div className="px-5 py-3 border-b border-slate-100 dark:border-white/[0.07]">
+                    <h3 className="text-xs font-semibold text-slate-500 dark:text-slate-400">
                       {isKm ? 'ប្រភេទនៃការចូលរួមបរិច្ចាគ' : 'Contribution Categories'}
                     </h3>
                   </div>
-                  <div className="divide-y divide-[#EAE6DC]/70 dark:divide-teal-900/30 max-h-[640px] overflow-y-auto">
+                  <div className="divide-y divide-slate-100 dark:divide-white/[0.05] max-h-[640px] overflow-y-auto">
                     {contributionTypes.map((opt) => {
                       const isSelected = selectedTypeKey === opt.key;
                       return (
@@ -770,21 +770,21 @@ export default function DonationsPage({
                           onClick={() => setSelectedTypeKey(opt.key)}
                           className={`w-full text-left px-5 py-3 transition-colors cursor-pointer flex items-center justify-between gap-3 ${
                             isSelected
-                              ? 'bg-white dark:bg-[#10252C] text-[#12323A] dark:text-[#E2BD42] font-semibold'
-                              : 'text-[#4B5659] dark:text-slate-300 hover:bg-white/70 dark:hover:bg-[#10252C]/60'
+                              ? 'bg-white dark:bg-[#111F1B] text-[#0A7355] dark:text-[#34D399] font-semibold'
+                              : 'text-slate-600 dark:text-slate-300 hover:bg-white/70 dark:hover:bg-[#111F1B]/60'
                           }`}
                         >
                           <div className="min-w-0 flex-1">
                             <div className="text-[13.5px] truncate leading-snug">{opt.label}</div>
-                            <div className="text-[11px] text-[#7D878A] dark:text-slate-400 font-rajdhani tabular-nums mt-0.5">
+                            <div className="text-[11px] text-slate-400 dark:text-slate-400 font-rajdhani tabular-nums mt-0.5">
                               ៛ {formatNum(opt.totalAmount)}
                             </div>
                           </div>
                           <span
                             className={`text-xs font-rajdhani font-semibold tabular-nums shrink-0 ${
                               isSelected
-                                ? 'text-[#163F48] dark:text-[#E2BD42]'
-                                : 'text-[#8A9497] dark:text-slate-500'
+                                ? 'text-[#0A7355] dark:text-[#34D399]'
+                                : 'text-slate-400 dark:text-slate-500'
                             }`}
                           >
                             {isKm ? toKhmerNum(opt.donorCount) : opt.donorCount}
@@ -800,8 +800,8 @@ export default function DonationsPage({
               <div className={showCategorySidebar ? 'lg:col-span-8' : 'w-full'}>
                 {displayedDonors.length === 0 ? (
                   <div className="py-16 px-6 text-center">
-                    <User className="w-8 h-8 text-[#B8C0C2] dark:text-slate-600 mx-auto mb-2.5" />
-                    <p className="text-sm text-[#6B7477] dark:text-slate-400">
+                    <User className="w-8 h-8 text-slate-300 dark:text-slate-600 mx-auto mb-2.5" />
+                    <p className="text-sm text-slate-500 dark:text-slate-400">
                       {searchTerm
                         ? isKm
                           ? `រកមិនឃើញសប្បុរសជនឈ្មោះ «${searchTerm}» ឡើយ`
@@ -815,26 +815,26 @@ export default function DonationsPage({
                           setSearchTerm('');
                           setSelectedTypeKey('all');
                         }}
-                        className="mt-3 text-xs sm:text-sm font-semibold text-[#163F48] dark:text-[#E2BD42] hover:underline cursor-pointer"
+                        className="mt-3 text-xs sm:text-sm font-semibold text-[#0A7355] dark:text-[#34D399] hover:underline cursor-pointer"
                       >
                         {isKm ? 'បង្ហាញសប្បុរសជនទាំងអស់' : 'Show all donors'}
                       </button>
                     )}
                   </div>
                 ) : (
-                  <div className="divide-y divide-[#EFECE4] dark:divide-teal-900/40">
+                  <div className="divide-y divide-slate-100 dark:divide-white/[0.06]">
                     {displayedDonors.slice(0, displayLimit).map((donor, index) => {
                       const isExpanded = !!expandedDonors[donor.name];
                       const isCopied = copiedKey === donor.name;
                       const uniqueSources = Array.from(new Set(donor.records.map((r) => r.source_name)));
                       const rankColor =
                         index === 0
-                          ? 'text-[#9A7B1C] dark:text-[#E2BD42] font-bold'
+                          ? 'text-[#D99316] dark:text-[#FBBF24] font-bold'
                           : index === 1
-                          ? 'text-[#A8841E] dark:text-[#E2BD42]/90 font-bold'
+                          ? 'text-[#0A7355] dark:text-[#34D399] font-bold'
                           : index === 2
-                          ? 'text-[#8C6E1D] dark:text-[#E2BD42]/75 font-semibold'
-                          : 'text-[#8A9497] dark:text-slate-500 font-medium';
+                          ? 'text-slate-700 dark:text-slate-300 font-semibold'
+                          : 'text-slate-400 dark:text-slate-500 font-medium';
 
                       return (
                         <div key={donor.name}>
@@ -848,7 +848,7 @@ export default function DonationsPage({
                                 toggleDonorExpand(donor.name);
                               }
                             }}
-                            className="min-h-[64px] flex items-center justify-between gap-3 px-4 sm:px-6 py-3.5 hover:bg-[#FAF8F4] dark:hover:bg-teal-950/30 transition-colors cursor-pointer select-none"
+                            className="min-h-[64px] flex items-center justify-between gap-3 px-4 sm:px-6 py-3.5 hover:bg-slate-50/80 dark:hover:bg-white/[0.03] transition-colors cursor-pointer select-none"
                           >
                             <div className="flex items-start gap-3 min-w-0 flex-1">
                               <span

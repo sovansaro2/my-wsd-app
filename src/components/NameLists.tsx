@@ -74,14 +74,14 @@ const CategoryCard = React.memo(function CategoryCard({
       style={{ contentVisibility: 'auto', containIntrinsicSize: '0 140px' }}
       className={`relative flex flex-col items-center justify-between p-2.5 sm:p-4 app-card rounded-[16px] sm:rounded-[20px] ${
         isRed
-          ? 'hover:border-[#982B2B]/45 dark:hover:border-rose-600/60'
+          ? 'hover:border-[#C23B3B]/40 dark:hover:border-rose-500/50'
           : isAmber 
-          ? 'hover:border-[#9A7B1C]/50 dark:hover:border-[#E2BD42]/55' 
-          : 'hover:border-[#163F48]/35 dark:hover:border-[#E2BD42]/45'
+          ? 'hover:border-[#D99316]/45 dark:hover:border-amber-400/50' 
+          : 'hover:border-[#0A7355]/30 dark:hover:border-[#34D399]/40'
       } hover:shadow-md transition-all duration-150 active:scale-[0.95] group text-center overflow-hidden cursor-pointer`}
     >
       {!isAdmin && (
-        <div className="absolute inset-0 z-20 bg-[#0B171B]/50 dark:bg-black/60 flex flex-col items-center justify-center pointer-events-none transition-all">
+        <div className="absolute inset-0 z-20 bg-slate-950/45 dark:bg-black/60 flex flex-col items-center justify-center pointer-events-none transition-all">
           <div className="w-8 h-8 sm:w-10 sm:h-10 rounded-full bg-black/35 flex items-center justify-center border border-white/35">
             <Lock className="w-4 h-4 sm:w-5 sm:h-5 text-white drop-shadow-md" />
           </div>
@@ -93,10 +93,10 @@ const CategoryCard = React.memo(function CategoryCard({
           onClick={(e) => onEdit(category, e)}
           className={`absolute top-1.5 right-1.5 sm:top-2.5 sm:right-2.5 p-1 sm:p-1.5 ${
             isRed
-              ? 'text-[#982B2B]/65 hover:text-[#7E2121] dark:text-rose-400/70 dark:hover:text-rose-300'
+              ? 'text-slate-400 hover:text-[#C23B3B] dark:text-slate-500 dark:hover:text-rose-400'
               : isAmber 
-              ? 'text-[#9A7B1C]/75 hover:text-[#7A5E12] dark:text-[#E2BD42]/70 dark:hover:text-[#E2BD42]' 
-              : 'text-[#7A8F94] hover:text-[#163F48] dark:text-slate-400 dark:hover:text-[#E2BD42]'
+              ? 'text-slate-400 hover:text-[#D99316] dark:text-slate-500 dark:hover:text-amber-400' 
+              : 'text-slate-400 hover:text-[#0A7355] dark:text-slate-500 dark:hover:text-[#34D399]'
           } rounded-full transition-colors z-10`}
           title="កែប្រែ ឬលុប"
         >
@@ -722,43 +722,41 @@ export default function NameLists({ userRole, onManageNameLists }: { userRole?: 
     return (
       <>
       <div className="flex flex-col transition-colors duration-200 pb-6 md:pb-4 font-battambang">
-        <div className="app-card rounded-[20px] px-4 sm:px-6 py-3.5 sm:py-4 mb-4 sm:mb-5">
-          <div className="w-full flex items-center justify-between gap-3">
-            <div className="min-w-0">
-              <h2 className="text-base sm:text-xl font-title text-[#12323A] dark:text-white leading-tight truncate">{t('lists_main_title')}</h2>
-              <p className="text-[11px] sm:text-xs text-[#5C7378] dark:text-slate-400 mt-0.5">សរុប {categories.length} បញ្ជី</p>
-            </div>
-            {userRole === 'admin' && (
-              <div className="flex items-center gap-2 shrink-0">
-                <button
-                  onClick={() => setShowExcelImport(true)}
-                  className="inline-flex items-center justify-center gap-1.5 min-h-[38px] px-3 py-2 text-xs sm:text-sm font-medium text-[#163F48] dark:text-[#E2BD42] bg-transparent border border-[#E5E0D5] dark:border-white/[0.12] hover:border-[#163F48] dark:hover:border-[#E2BD42] rounded-xl transition-all active:scale-95 focus:outline-none cursor-pointer whitespace-nowrap"
-                  title={language === 'en' ? 'Import from Excel (.xlsb / .xlsx / .xls / .csv)' : 'នាំចូលទិន្នន័យពី Excel (.xlsb / .xlsx / .xls)'}
-                >
-                  <FileSpreadsheet className="w-4 h-4" />
-                  <span className="hidden sm:inline">{language === 'en' ? 'Import Excel' : 'នាំចូល Excel'}</span>
-                </button>
-                <button 
-                  onClick={openAddCatModal}
-                  className="inline-flex items-center justify-center gap-1.5 min-h-[38px] px-3.5 py-2 bg-[#163F48] hover:bg-[#12323A] text-white text-xs sm:text-sm font-medium rounded-xl transition-all active:scale-95 shadow-sm focus:outline-none cursor-pointer whitespace-nowrap shrink-0"
-                  title={t('lists_add_new_folder')}
-                >
-                  <Plus className="w-4 h-4" />
-                  <span>{language === 'en' ? 'New Folder' : 'បន្ថែមថ្មី'}</span>
-                </button>
-              </div>
-            )}
+        <div className="flex items-center justify-between gap-3 px-0.5 mb-3.5 sm:mb-5">
+          <div className="min-w-0">
+            <h2 className="hidden md:block text-xl font-title text-[#0F1F1B] dark:text-white leading-tight truncate">{t('lists_main_title')}</h2>
+            <p className="text-xs sm:text-[13px] text-slate-500 dark:text-slate-400 md:mt-0.5">សរុប {categories.length} បញ្ជី</p>
           </div>
+          {userRole === 'admin' && (
+            <div className="flex items-center gap-2 shrink-0">
+              <button
+                onClick={() => setShowExcelImport(true)}
+                className="inline-flex items-center justify-center gap-1.5 min-h-[38px] px-3 py-2 text-xs sm:text-sm font-medium text-[#0A7355] dark:text-[#34D399] bg-white dark:bg-[#111F1B] border border-emerald-950/[0.1] dark:border-emerald-400/20 hover:border-[#0A7355]/50 dark:hover:border-[#34D399]/50 rounded-xl transition-all active:scale-95 shadow-xs focus:outline-none cursor-pointer whitespace-nowrap"
+                title={language === 'en' ? 'Import from Excel (.xlsb / .xlsx / .xls / .csv)' : 'នាំចូលទិន្នន័យពី Excel (.xlsb / .xlsx / .xls)'}
+              >
+                <FileSpreadsheet className="w-4 h-4" />
+                <span className="hidden sm:inline">{language === 'en' ? 'Import Excel' : 'នាំចូល Excel'}</span>
+              </button>
+              <button 
+                onClick={openAddCatModal}
+                className="inline-flex items-center justify-center gap-1.5 min-h-[38px] px-3.5 py-2 bg-[#0A7355] hover:bg-[#065F46] text-white text-xs sm:text-sm font-medium rounded-xl transition-all active:scale-95 shadow-xs focus:outline-none cursor-pointer whitespace-nowrap shrink-0"
+                title={t('lists_add_new_folder')}
+              >
+                <Plus className="w-4 h-4" />
+                <span>{language === 'en' ? 'New Folder' : 'បន្ថែមថ្មី'}</span>
+              </button>
+            </div>
+          )}
         </div>
         <div className="w-full">
           {roofCat && (
             <div className="mb-5">
-              <h3 className="text-[13px] sm:text-sm font-medium text-[#4A6369] dark:text-slate-400 mb-2.5 px-0.5 font-battambang">
+              <h3 className="text-[13px] sm:text-sm font-medium text-slate-500 dark:text-slate-400 mb-2.5 px-0.5 font-battambang">
                 {t('lists_category_roof')}
               </h3>
               <button 
                 onClick={() => handleCategoryClick(roofCat)}
-                className="w-full text-left bg-gradient-to-br from-[#184650] via-[#143942] to-[#0F2C34] rounded-[20px] p-4 sm:p-5 border border-[#E2BD42]/20 shadow-[0_8px_24px_rgba(14,44,52,0.16)] relative overflow-hidden transition-transform active:scale-[0.985] cursor-pointer"
+                className="w-full text-left bg-gradient-to-r from-[#066349] via-[#0A7D5C] to-[#109870] hover:brightness-105 rounded-[20px] p-4 sm:p-5 shadow-[0_8px_24px_rgba(6,95,70,0.2)] relative overflow-hidden transition-all active:scale-[0.985] cursor-pointer"
               >
                 {userRole !== 'admin' && (
                   <div className="absolute inset-0 z-30 bg-[#0B171B]/50 dark:bg-black/60 flex items-center justify-center pointer-events-none transition-all">

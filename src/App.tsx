@@ -552,10 +552,10 @@ export default function App() {
   })();
 
   return (
-    <div className="flex flex-col min-h-[100dvh] bg-[#F8F6F0] dark:bg-[#0B171B] transition-colors duration-200 overflow-x-clip w-full max-w-full">
+    <div className="flex flex-col min-h-[100dvh] bg-[#F2F6F5] dark:bg-[#0A1311] transition-colors duration-200 overflow-x-clip w-full max-w-full">
       
       {/* Desktop Website Top Navigation Bar */}
-      <header className="hidden md:block sticky top-0 z-40 w-full bg-[#12323A] dark:bg-[#0B171B] border-b border-[#1E4F5A]/50 dark:border-teal-900/40">
+      <header className="hidden md:block sticky top-0 z-40 w-full bg-white/94 dark:bg-[#101C18]/94 backdrop-blur-xl border-b border-emerald-950/[0.07] dark:border-emerald-400/[0.08]">
         <div className="max-w-7xl mx-auto px-6 lg:px-8 h-16 flex items-center justify-between gap-6">
           {/* Zone 1: Brand Wordmark */}
           <button
@@ -569,9 +569,9 @@ export default function App() {
             <img
               src="/logo.png"
               alt={t('app_title')}
-              className="w-9 h-9 object-contain shrink-0"
+              className="w-8 h-8 object-contain shrink-0"
             />
-            <span className={`text-white group-hover:text-[#E2BD42] transition-colors whitespace-nowrap shrink-0 ${
+            <span className={`text-[#0F1F1B] dark:text-white group-hover:text-[#0A7355] dark:group-hover:text-[#34D399] transition-colors whitespace-nowrap shrink-0 ${
               language === 'en'
                 ? 'font-rajdhani font-bold text-xl tracking-wide'
                 : 'font-title text-lg lg:text-xl pt-0.5'
@@ -594,8 +594,8 @@ export default function App() {
                   }}
                   className={`relative h-full inline-flex items-center text-[14px] lg:text-[15px] font-battambang whitespace-nowrap shrink-0 border-b-2 transition-colors cursor-pointer ${
                     isActive
-                      ? 'border-[#E2BD42] text-[#E2BD42] font-semibold'
-                      : 'border-transparent text-teal-50/80 hover:text-white font-medium'
+                      ? 'border-[#0A7355] dark:border-[#34D399] text-[#0A7355] dark:text-[#34D399] font-semibold'
+                      : 'border-transparent text-slate-500 dark:text-slate-400 hover:text-[#0F1F1B] dark:hover:text-white font-medium'
                   }`}
                 >
                   {item.label}
@@ -606,18 +606,18 @@ export default function App() {
 
           {/* Zone 3: Notifications & Account Menu */}
           <div className="flex items-center gap-2 lg:gap-3 shrink-0">
-            <NetworkStatusBadge className="text-[#E2BD42]" onClick={() => setShowOutboxModal(true)} />
+            <NetworkStatusBadge className="text-[#0A7355] dark:text-[#34D399]" onClick={() => setShowOutboxModal(true)} />
 
             <button
               type="button"
               onClick={handleOpenNotifications}
-              className="relative p-2 text-teal-50/85 hover:text-white transition-colors cursor-pointer shrink-0"
+              className="relative p-2 text-slate-600 dark:text-slate-300 hover:text-[#0A7355] dark:hover:text-white transition-colors cursor-pointer shrink-0"
               title="ការជូនដំណឹង"
               aria-label="ការជូនដំណឹង"
             >
               <Bell className="w-5 h-5" />
               {unreadCount > 0 && (
-                <span className="absolute top-1 right-0.5 min-w-4 h-4 bg-red-500 rounded-full flex items-center justify-center text-[10px] text-white font-rajdhani font-bold px-1">
+                <span className="absolute top-1 right-0.5 min-w-4 h-4 bg-[#EF4444] rounded-full flex items-center justify-center text-[10px] text-white font-rajdhani font-bold px-1">
                   {unreadCount > 9 ? '9+' : unreadCount}
                 </span>
               )}
@@ -631,8 +631,8 @@ export default function App() {
                 aria-haspopup="menu"
                 className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl border text-xs lg:text-sm font-medium transition-colors cursor-pointer whitespace-nowrap shrink-0 font-battambang ${
                   ['account', 'certificates', 'reports', 'admin_panel', 'users'].includes(activeTab)
-                    ? 'border-[#E2BD42] text-[#E2BD42]'
-                    : 'border-teal-200/20 text-teal-50 hover:border-teal-200/45 hover:text-white'
+                    ? 'border-[#0A7355] dark:border-[#34D399] text-[#0A7355] dark:text-[#34D399]'
+                    : 'border-slate-200 dark:border-white/[0.12] text-slate-700 dark:text-slate-200 hover:border-emerald-300 dark:hover:border-white/25'
                 }`}
               >
                 <User className="w-4 h-4 shrink-0" />
@@ -643,7 +643,7 @@ export default function App() {
               {showDesktopMenu && (
                 <div
                   role="menu"
-                  className="absolute right-0 mt-2 w-60 bg-white dark:bg-[#10252C] border border-[#EAE6DC] dark:border-teal-900/40 rounded-2xl shadow-lg py-1.5 z-50 font-battambang"
+                  className="absolute right-0 mt-2 w-60 bg-white dark:bg-[#111F1B] border border-emerald-950/[0.08] dark:border-emerald-400/15 rounded-2xl shadow-xl py-1.5 z-50 font-battambang"
                 >
                   <button
                     type="button"
@@ -654,8 +654,8 @@ export default function App() {
                     }}
                     className={`w-full flex items-center gap-2.5 px-4 py-2.5 text-sm text-left transition-colors cursor-pointer ${
                       activeTab === 'account'
-                        ? 'text-[#163F48] dark:text-[#E2BD42] font-semibold'
-                        : 'text-[#12323A] dark:text-slate-200 hover:bg-[#F8F6F0] dark:hover:bg-teal-950/50'
+                        ? 'text-[#0A7355] dark:text-[#34D399] font-semibold'
+                        : 'text-[#0F1F1B] dark:text-slate-200 hover:bg-emerald-50/50 dark:hover:bg-white/[0.04]'
                     }`}
                   >
                     <User className="w-4 h-4 shrink-0" />
@@ -671,8 +671,8 @@ export default function App() {
                     }}
                     className={`w-full flex items-center gap-2.5 px-4 py-2.5 text-sm text-left transition-colors cursor-pointer ${
                       activeTab === 'reports'
-                        ? 'text-[#163F48] dark:text-[#E2BD42] font-semibold'
-                        : 'text-[#12323A] dark:text-slate-200 hover:bg-[#F8F6F0] dark:hover:bg-teal-950/50'
+                        ? 'text-[#0A7355] dark:text-[#34D399] font-semibold'
+                        : 'text-[#0F1F1B] dark:text-slate-200 hover:bg-emerald-50/50 dark:hover:bg-white/[0.04]'
                     }`}
                   >
                     <FileText className="w-4 h-4 shrink-0" />
@@ -688,8 +688,8 @@ export default function App() {
                     }}
                     className={`w-full flex items-center gap-2.5 px-4 py-2.5 text-sm text-left transition-colors cursor-pointer ${
                       activeTab === 'certificates'
-                        ? 'text-[#163F48] dark:text-[#E2BD42] font-semibold'
-                        : 'text-[#12323A] dark:text-slate-200 hover:bg-[#F8F6F0] dark:hover:bg-teal-950/50'
+                        ? 'text-[#0A7355] dark:text-[#34D399] font-semibold'
+                        : 'text-[#0F1F1B] dark:text-slate-200 hover:bg-emerald-50/50 dark:hover:bg-white/[0.04]'
                     }`}
                   >
                     <Award className="w-4 h-4 shrink-0" />
@@ -706,8 +706,8 @@ export default function App() {
                       }}
                       className={`w-full flex items-center gap-2.5 px-4 py-2.5 text-sm text-left transition-colors cursor-pointer ${
                         activeTab === 'admin_panel' || activeTab === 'users'
-                          ? 'text-[#163F48] dark:text-[#E2BD42] font-semibold'
-                          : 'text-[#12323A] dark:text-slate-200 hover:bg-[#F8F6F0] dark:hover:bg-teal-950/50'
+                          ? 'text-[#0A7355] dark:text-[#34D399] font-semibold'
+                          : 'text-[#0F1F1B] dark:text-slate-200 hover:bg-emerald-50/50 dark:hover:bg-white/[0.04]'
                       }`}
                     >
                       <ShieldCheck className="w-4 h-4 shrink-0" />
@@ -715,7 +715,7 @@ export default function App() {
                     </button>
                   )}
 
-                  <div className="my-1.5 border-t border-[#F0ECE2] dark:border-teal-900/40" />
+                  <div className="my-1.5 border-t border-slate-100 dark:border-white/[0.06]" />
 
                   <button
                     type="button"
@@ -724,13 +724,13 @@ export default function App() {
                       toggleLanguage();
                       setShowDesktopMenu(false);
                     }}
-                    className="w-full flex items-center justify-between px-4 py-2 text-sm text-left text-[#12323A] dark:text-slate-200 hover:bg-[#F8F6F0] dark:hover:bg-teal-950/50 transition-colors cursor-pointer"
+                    className="w-full flex items-center justify-between px-4 py-2 text-sm text-left text-[#0F1F1B] dark:text-slate-200 hover:bg-emerald-50/50 dark:hover:bg-white/[0.04] transition-colors cursor-pointer"
                   >
                     <span className="flex items-center gap-2.5">
                       <Globe className="w-4 h-4 shrink-0" />
                       <span>{t('profile_change_lang')}</span>
                     </span>
-                    <span className="text-xs font-rajdhani font-semibold text-[#9A7B1C] dark:text-[#E2BD42]">
+                    <span className="text-xs font-rajdhani font-semibold text-[#0A7355] dark:text-[#34D399]">
                       {language === 'km' ? 'KM' : 'EN'}
                     </span>
                   </button>
@@ -742,7 +742,7 @@ export default function App() {
                       toggleTheme();
                       setShowDesktopMenu(false);
                     }}
-                    className="w-full flex items-center justify-between px-4 py-2 text-sm text-left text-[#12323A] dark:text-slate-200 hover:bg-[#F8F6F0] dark:hover:bg-teal-950/50 transition-colors cursor-pointer"
+                    className="w-full flex items-center justify-between px-4 py-2 text-sm text-left text-[#0F1F1B] dark:text-slate-200 hover:bg-emerald-50/50 dark:hover:bg-white/[0.04] transition-colors cursor-pointer"
                   >
                     <span className="flex items-center gap-2.5">
                       {theme === 'dark' ? <Sun className="w-4 h-4 shrink-0" /> : <Moon className="w-4 h-4 shrink-0" />}
@@ -750,7 +750,7 @@ export default function App() {
                     </span>
                   </button>
 
-                  <div className="my-1.5 border-t border-[#F0ECE2] dark:border-teal-900/40" />
+                  <div className="my-1.5 border-t border-slate-100 dark:border-white/[0.06]" />
 
                   <button
                     type="button"
@@ -759,7 +759,7 @@ export default function App() {
                       setShowDesktopMenu(false);
                       handleLogout();
                     }}
-                    className="w-full flex items-center gap-2.5 px-4 py-2.5 text-sm text-left text-rose-600 dark:text-rose-400 hover:bg-rose-50/70 dark:hover:bg-rose-500/10 transition-colors cursor-pointer"
+                    className="w-full flex items-center gap-2.5 px-4 py-2.5 text-sm text-left text-[#C23B3B] dark:text-rose-400 hover:bg-rose-50/70 dark:hover:bg-rose-500/10 transition-colors cursor-pointer"
                   >
                     <LogOut className="w-4 h-4 shrink-0" />
                     <span>{t('profile_logout')}</span>
@@ -771,32 +771,58 @@ export default function App() {
         </div>
       </header>
 
-      <header className="md:hidden fixed top-0 left-0 right-0 pt-[env(safe-area-inset-top)] bg-[#12323A]/95 dark:bg-[#0B171B]/95 backdrop-blur-xl border-b border-white/[0.08] shadow-[0_2px_14px_rgba(0,0,0,0.12)] z-50">
-        <div className="min-h-[3.5rem] py-1.5 pl-[max(1.1rem,env(safe-area-inset-left))] pr-[max(0.55rem,env(safe-area-inset-right))] flex items-center justify-between gap-2">
-          <div className="min-w-0 flex-1">
-            <div className="flex items-center gap-2 min-w-0">
-              <h1 className={`text-white select-none truncate leading-tight ${
-                language === 'en'
-                  ? 'font-rajdhani font-bold text-[17px] tracking-wide'
-                  : 'font-title text-[15.5px] tracking-normal'
-              }`}>
-                {mobileHeaderTitle}
-              </h1>
-              <NetworkStatusBadge className="text-[#E2BD42]" onClick={() => setShowOutboxModal(true)} />
+      {/* Mobile Signature Emerald Sanctuary Top Header */}
+      <header
+        className={`md:hidden fixed top-0 left-0 right-0 pt-[env(safe-area-inset-top)] bg-[#065F46] dark:bg-[#063E2F] z-50 transition-shadow ${
+          activeTab === 'home' ? 'shadow-none' : 'shadow-[0_4px_16px_rgba(6,95,70,0.18)]'
+        }`}
+      >
+        <div className="h-[4rem] pl-[max(1rem,env(safe-area-inset-left))] pr-[max(0.5rem,env(safe-area-inset-right))] flex items-center justify-between gap-2.5 relative overflow-hidden">
+          {/* Subtle botanical leaf watermark on header */}
+          <svg
+            viewBox="0 0 180 64"
+            fill="none"
+            aria-hidden="true"
+            className="absolute right-8 top-0 h-full w-auto opacity-15 pointer-events-none select-none"
+          >
+            <path d="M160 8C130 22 108 38 92 60" stroke="white" strokeWidth="1.4" strokeLinecap="round" />
+            <path d="M142 18C122 12 104 22 100 38C118 40 134 32 142 18Z" fill="white" fillOpacity="0.45" />
+            <path d="M126 38C146 34 162 42 165 56C146 58 132 50 126 38Z" fill="white" fillOpacity="0.35" />
+          </svg>
+
+          <div className="flex items-center gap-3 min-w-0 flex-1 relative z-10">
+            <div className="w-9 h-9 rounded-full bg-white p-0.5 shadow-sm flex items-center justify-center shrink-0">
+              <img
+                src="/logo.png"
+                alt={t('app_title')}
+                className="w-full h-full object-contain rounded-full"
+              />
             </div>
-            <p className="text-[10.5px] text-teal-100/70 font-battambang truncate mt-0.5 leading-tight">
-              {language === 'en' ? 'Wat Veary Bakaram · Wat Snay Duoc' : 'វត្តវារីបាការាម · វត្តស្នាយដួច'}
-            </p>
+            <div className="min-w-0 flex-1 flex flex-col justify-center">
+              <div className="flex items-center gap-1.5 min-w-0">
+                <h1 className={`text-white select-none truncate ${
+                  language === 'en'
+                    ? 'font-rajdhani font-bold text-[17px] tracking-wide'
+                    : 'font-title text-[15.5px] tracking-normal'
+                }`}>
+                  {mobileHeaderTitle}
+                </h1>
+                <NetworkStatusBadge className="text-[#FDE047]" onClick={() => setShowOutboxModal(true)} />
+              </div>
+              <p className="text-[11px] text-emerald-100/85 font-battambang truncate -mt-0.5">
+                {language === 'en' ? 'Wat Veary Bakaram · Wat Snay Duoc' : 'វត្តវារីបាការាម · វត្តស្នាយដួច'}
+              </p>
+            </div>
           </div>
-          <div className="relative shrink-0 flex items-center gap-0.5">
+          <div className="relative shrink-0 flex items-center z-10">
             <button 
               onClick={handleOpenNotifications}
               aria-label="ការជូនដំណឹង"
               className="relative w-11 h-11 text-white active:scale-90 rounded-full transition-transform flex items-center justify-center cursor-pointer"
             >
-              <Bell className="w-[21px] h-[21px]" />
+              <Bell className="w-[21px] h-[21px] stroke-[1.85]" />
               {unreadCount > 0 && (
-                <span className="absolute top-2 right-2 min-w-4 h-4 bg-[#D93838] rounded-full flex items-center justify-center text-[9px] text-white font-rajdhani font-bold border border-[#12323A] dark:border-[#0B171B] px-1">
+                <span className="absolute top-2 right-2 min-w-4 h-4 bg-[#EF4444] rounded-full flex items-center justify-center text-[9px] text-white font-rajdhani font-bold border-[1.5px] border-[#065F46] dark:border-[#063E2F] px-1">
                   {unreadCount > 9 ? '9+' : unreadCount}
                 </span>
               )}
@@ -972,8 +998,8 @@ export default function App() {
         )}
       </AnimatePresence>
 
-      <div className="flex-1 flex flex-col min-w-0 pt-[calc(3.65rem+env(safe-area-inset-top))] pb-[calc(4.8rem+env(safe-area-inset-bottom))] md:pt-0 md:pb-0">
-        <main className="flex-1 w-full max-w-7xl mx-auto px-3.5 sm:px-6 lg:px-8 py-3.5 md:py-7">
+      <div className="flex-1 flex flex-col min-w-0 pt-[calc(4rem+env(safe-area-inset-top))] pb-[calc(5.2rem+env(safe-area-inset-bottom))] md:pt-0 md:pb-0">
+        <main className="flex-1 w-full max-w-7xl mx-auto px-3.5 sm:px-6 lg:px-8 pt-4 pb-4 md:py-7">
           <motion.div
             key={activeTab}
             initial={{ opacity: 0, y: 6 }}
@@ -1103,16 +1129,16 @@ export default function App() {
         </main>
 
         {/* Desktop Website Footer */}
-        <footer className="hidden md:block border-t border-[#EAE6DC] dark:border-teal-900/40 bg-white dark:bg-[#10252C] mt-auto transition-colors duration-200">
+        <footer className="hidden md:block border-t border-emerald-950/[0.07] dark:border-emerald-400/[0.08] bg-white dark:bg-[#101C18] mt-auto transition-colors duration-200">
           <div className="max-w-7xl mx-auto px-6 lg:px-8 py-7">
             <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-6">
               <div className="flex items-center gap-3">
-                <img src="/logo.png" alt={t('app_title')} className="w-9 h-9 object-contain shrink-0" />
+                <img src="/logo.png" alt={t('app_title')} className="w-8 h-8 object-contain shrink-0" />
                 <div>
-                  <p className="font-title text-base text-[#12323A] dark:text-white leading-tight">
+                  <p className="font-title text-base text-[#0F1F1B] dark:text-white leading-tight">
                     {language === 'en' ? 'Wat Snay Duoc' : 'វត្តវារីបាការាម · វត្តស្នាយដួច'}
                   </p>
-                  <p className="text-xs text-[#6B7477] dark:text-slate-400 font-battambang mt-0.5">
+                  <p className="text-xs text-slate-500 dark:text-slate-400 font-battambang mt-0.5">
                     {language === 'en'
                       ? 'Temple financial records, donor directory & Buddhist calendar'
                       : 'ប្រព័ន្ធគ្រប់គ្រងបច្ច័យ បញ្ជីសប្បុរសជន និងកាលវិភាគកម្មវិធីបុណ្យ'}
@@ -1120,7 +1146,7 @@ export default function App() {
                 </div>
               </div>
 
-              <div className="flex flex-wrap items-center gap-x-6 gap-y-2 text-xs lg:text-sm font-battambang text-[#5C6669] dark:text-slate-300">
+              <div className="flex flex-wrap items-center gap-x-6 gap-y-2 text-xs lg:text-sm font-battambang text-slate-500 dark:text-slate-300">
                 {desktopPrimaryLinks.map((item) => (
                   <button
                     key={item.id}
@@ -1129,8 +1155,8 @@ export default function App() {
                       setActiveTab(item.id);
                       window.scrollTo({ top: 0, behavior: 'smooth' });
                     }}
-                    className={`hover:text-[#12323A] dark:hover:text-[#E2BD42] transition-colors cursor-pointer whitespace-nowrap ${
-                      activeTab === item.id ? 'text-[#12323A] dark:text-[#E2BD42] font-semibold' : ''
+                    className={`hover:text-[#0A7355] dark:hover:text-[#34D399] transition-colors cursor-pointer whitespace-nowrap ${
+                      activeTab === item.id ? 'text-[#0A7355] dark:text-[#34D399] font-semibold' : ''
                     }`}
                   >
                     {item.label}
@@ -1142,8 +1168,8 @@ export default function App() {
                     setActiveTab('certificates');
                     window.scrollTo({ top: 0, behavior: 'smooth' });
                   }}
-                  className={`hover:text-[#12323A] dark:hover:text-[#E2BD42] transition-colors cursor-pointer whitespace-nowrap ${
-                    activeTab === 'certificates' ? 'text-[#12323A] dark:text-[#E2BD42] font-semibold' : ''
+                  className={`hover:text-[#0A7355] dark:hover:text-[#34D399] transition-colors cursor-pointer whitespace-nowrap ${
+                    activeTab === 'certificates' ? 'text-[#0A7355] dark:text-[#34D399] font-semibold' : ''
                   }`}
                 >
                   {t('profile_certificates')}
@@ -1151,7 +1177,7 @@ export default function App() {
               </div>
             </div>
 
-            <div className="mt-5 pt-4 border-t border-[#F0ECE2] dark:border-teal-900/40 flex items-center justify-between text-xs text-[#7D878A] dark:text-slate-500 font-battambang">
+            <div className="mt-5 pt-4 border-t border-slate-100 dark:border-white/[0.06] flex items-center justify-between text-xs text-slate-400 dark:text-slate-500 font-battambang">
               <span>
                 © <span className="font-rajdhani">{new Date().getFullYear()}</span> {language === 'en' ? 'Wat Snay Duoc' : 'វត្តស្នាយដួច'}
               </span>
@@ -1159,14 +1185,14 @@ export default function App() {
                 <button
                   type="button"
                   onClick={toggleLanguage}
-                  className="hover:text-[#12323A] dark:hover:text-slate-300 transition-colors cursor-pointer"
+                  className="hover:text-[#0F1F1B] dark:hover:text-slate-300 transition-colors cursor-pointer"
                 >
                   {language === 'km' ? 'ភាសាខ្មែរ · English' : 'English · ភាសាខ្មែរ'}
                 </button>
                 <button
                   type="button"
                   onClick={toggleTheme}
-                  className="hover:text-[#12323A] dark:hover:text-slate-300 transition-colors cursor-pointer"
+                  className="hover:text-[#0F1F1B] dark:hover:text-slate-300 transition-colors cursor-pointer"
                 >
                   {theme === 'dark' ? t('profile_theme_light_label') : t('profile_theme_dark_label')}
                 </button>
@@ -1176,8 +1202,8 @@ export default function App() {
         </footer>
       </div>
 
-      {/* Mobile Native Frosted Bottom Tab Bar with Gliding Active Indicator */}
-      <nav className="md:hidden fixed bottom-0 left-0 right-0 bg-[#102B32]/95 dark:bg-[#0B171B]/95 backdrop-blur-xl border-t border-white/[0.08] shadow-[0_-4px_20px_rgba(0,0,0,0.14)] z-40 pb-[max(0.45rem,env(safe-area-inset-bottom))] pl-[env(safe-area-inset-left)] pr-[env(safe-area-inset-right)]">
+      {/* Mobile Native Rounded White Bottom Tab Bar (Emerald Active State) */}
+      <nav className="md:hidden fixed bottom-0 left-0 right-0 bg-white/96 dark:bg-[#101C18]/96 backdrop-blur-xl rounded-t-[22px] border-t border-emerald-950/[0.06] dark:border-emerald-400/[0.08] shadow-[0_-4px_24px_rgba(6,95,70,0.08)] z-40 pb-[max(0.45rem,env(safe-area-inset-bottom))] pl-[env(safe-area-inset-left)] pr-[env(safe-area-inset-right)]">
         <div className="grid grid-cols-5 items-center max-w-lg mx-auto px-1">
           {[
             {
@@ -1222,25 +1248,27 @@ export default function App() {
                 key={tabItem.id}
                 onClick={() => handleMobileTabClick(tabItem.id)}
                 aria-label={tabItem.ariaLabel}
-                className="flex flex-col items-center justify-center min-h-[54px] pt-2 pb-1 px-0.5 transition-transform active:scale-90 relative cursor-pointer"
+                className="flex flex-col items-center justify-center min-h-[56px] pt-2 pb-1 px-0.5 transition-transform active:scale-90 relative cursor-pointer"
               >
                 {tabItem.active && (
                   <motion.span
                     layoutId="mobile-tab-indicator"
                     transition={{ type: 'spring', stiffness: 420, damping: 32 }}
-                    className="absolute top-0 w-7 h-[2.5px] rounded-b-full bg-[#E2BD42]"
+                    className="absolute top-0 w-7 h-[3px] rounded-b-full bg-[#0A7355] dark:bg-[#34D399]"
                   />
                 )}
                 <Icon
                   className={`h-[21px] w-[21px] transition-all duration-150 ${
                     tabItem.active
-                      ? 'text-[#E2BD42] stroke-[2.2] -translate-y-[1px]'
-                      : 'text-teal-100/55 stroke-[1.6]'
+                      ? 'text-[#065F46] dark:text-[#34D399] stroke-[2.2] -translate-y-[1px]'
+                      : 'text-slate-400 dark:text-slate-500 stroke-[1.6]'
                   }`}
                 />
                 <span
-                  className={`text-[10.5px] font-battambang mt-1 whitespace-nowrap leading-tight transition-colors ${
-                    tabItem.active ? 'text-white font-semibold' : 'text-teal-100/60 font-normal'
+                  className={`text-[10.5px] font-battambang mt-1 whitespace-nowrap leading-[1.6] pb-0.5 transition-colors ${
+                    tabItem.active
+                      ? 'text-[#065F46] dark:text-[#34D399] font-semibold'
+                      : 'text-slate-500 dark:text-slate-400 font-normal'
                   }`}
                 >
                   {tabItem.label}

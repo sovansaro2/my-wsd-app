@@ -1,70 +1,113 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
+import { motion, AnimatePresence } from 'motion/react';
 import { api } from '../lib/apiClient';
 import { playSuccessSound, playFailSound } from '../lib/sound';
-import { 
-  Eye, 
-  EyeOff, 
-  ChevronRight, 
-  ChevronLeft, 
-  ArrowRight
+import { useLanguage } from '../contexts/LanguageContext';
+import { useTheme } from '../contexts/ThemeContext';
+import {
+  Eye,
+  EyeOff,
+  ChevronRight,
+  ChevronLeft,
+  ArrowRight,
+  Landmark,
+  Wallet,
+  FileCheck2,
+  User,
+  Mail,
+  Lock,
+  Globe,
+  Sun,
+  Moon,
+  Compass,
+  AlertCircle,
+  CheckCircle2,
+  Loader2,
+  Send,
 } from 'lucide-react';
-import { 
-  CloudDataIllustration, 
-  AnalyticsIllustration, 
-  DocumentIllustration 
-} from './WelcomeIllustrations';
+import slideGate from '../assets/slides/slide-06.webp';
+import slideVihear from '../assets/slides/slide-01.webp';
+import slideGrounds from '../assets/slides/slide-03.webp';
 
 const generateEmailFromUsername = (identifier: string) => {
   const normalized = identifier.trim().toLowerCase();
-  
+
   if (/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(normalized)) {
     return normalized;
   }
-  
+
   const spaced = normalized.replace(/\s+/g, ' ');
   const hex = Array.from(new TextEncoder().encode(spaced))
-    .map(b => b.toString(16).padStart(2, '0'))
+    .map((b) => b.toString(16).padStart(2, '0'))
     .join('');
   return `${hex}@wsd.local`;
 };
 
-interface SlideItem {
+interface OnboardingSlide {
   id: number;
-  title: string;
-  tagline: string;
-  description: string;
-  illustration: React.ReactNode;
-  highlights: string[];
+  image: string;
+  icon: React.ComponentType<{ className?: string }>;
+  kickerKm: string;
+  kickerEn: string;
+  titleKm: string;
+  titleEn: string;
+  descriptionKm: string;
+  descriptionEn: string;
+  pointsKm: string[];
+  pointsEn: string[];
 }
 
-const ONBOARDING_SLIDES: SlideItem[] = [
+const ONBOARDING_SLIDES: OnboardingSlide[] = [
   {
     id: 0,
-    title: 'គ្រប់គ្រងទិន្នន័យវត្តស្នាយដួច',
-    tagline: 'ប្រព័ន្ធផ្ទៃក្នុង វត្តស្នាយដួច',
-    description: 'រៀបចំ និងរក្សាទុកទិន្នន័យវត្តអារាមប្រកបដោយសុវត្ថិភាព និងភាពងាយស្រួល។',
-    illustration: <CloudDataIllustration className="w-60 h-52 sm:w-72 sm:h-64 mx-auto drop-shadow-xl" />,
-    highlights: ['ទិន្នន័យមានសុវត្ថិភាព', 'រក្សាទុកស្វ័យប្រវត្ត', 'ប្រើប្រាស់គ្រប់ឧបករណ៍']
+    image: slideGate,
+    icon: Landmark,
+    kickerKm: 'វត្តស្នាយដួច',
+    kickerEn: 'Wat Snay Duoc',
+    titleKm: 'គ្រប់គ្រងទិន្នន័យវត្ត',
+    titleEn: 'Monastery Data',
+    descriptionKm: 'រក្សាទុកទិន្នន័យវត្តដោយសុវត្ថិភាព និងងាយស្រួល។',
+    descriptionEn: 'Keep monastery records organized and secure.',
+    pointsKm: ['សុវត្ថិភាព', 'រក្សាទុកស្វ័យប្រវត្តិ', 'គ្រប់ឧបករណ៍'],
+    pointsEn: ['Secure', 'Auto Sync', 'Any Device'],
   },
   {
     id: 1,
-    title: 'របាយការណ៍បច្ច័យ និងហិរញ្ញវត្ថុ',
-    tagline: 'កត់ត្រា និងផ្ទៀងផ្ទាត់ច្បាស់លាស់',
-    description: 'កត់ត្រាចំណូល-ចំណាយ បច្ច័យសីល និងបញ្ជីឈ្មោះសប្បុរសជនបានត្រឹមត្រូវ។',
-    illustration: <AnalyticsIllustration className="w-60 h-52 sm:w-72 sm:h-64 mx-auto drop-shadow-xl" />,
-    highlights: ['កត់ត្រាបច្ច័យសីល និងចំណាយ', 'តារាងស្ថិតិច្បាស់លាស់', 'ផ្ទៀងផ្ទាត់ទិន្នន័យបានរហ័ស']
+    image: slideVihear,
+    icon: Wallet,
+    kickerKm: 'ហិរញ្ញវត្ថុវត្ត',
+    kickerEn: 'Finance',
+    titleKm: 'កត់ត្រាបច្ច័យ និងចំណាយ',
+    titleEn: 'Income & Expenses',
+    descriptionKm: 'តាមដានចំណូល-ចំណាយ និងសប្បុរសជនបានច្បាស់លាស់។',
+    descriptionEn: 'Track offerings, expenses, and donors clearly.',
+    pointsKm: ['វេនសីល', 'របាយការណ៍', 'ផ្ទៀងផ្ទាត់រហ័ស'],
+    pointsEn: ['Seil Periods', 'Reports', 'Fast Audit'],
   },
   {
     id: 2,
-    title: 'លិខិតរដ្ឋបាល និងឯកសារវត្ត',
-    tagline: 'ចេញលិខិតផ្លូវការ និងទាញយកជា PDF',
-    description: 'រៀបចំលិខិតអញ្ជើញ លិខិតថ្លែងអំណរគុណ និងឯកសាររដ្ឋបាលវត្តបានឆាប់រហ័ស។',
-    illustration: <DocumentIllustration className="w-60 h-52 sm:w-72 sm:h-64 mx-auto drop-shadow-xl" />,
-    highlights: ['ទម្រង់លិខិតរដ្ឋបាលស្ដង់ដារ', 'ក្បាលលិខិតផ្លូវការ', 'ទាញយកជា PDF ភ្លាមៗ']
-  }
+    image: slideGrounds,
+    icon: FileCheck2,
+    kickerKm: 'រដ្ឋបាល និងប្រតិទិន',
+    kickerEn: 'Calendar & Lists',
+    titleKm: 'បញ្ជីឈ្មោះ និងប្រតិទិន',
+    titleEn: 'Lists & Calendar',
+    descriptionKm: 'ពិនិត្យថ្ងៃសីល បញ្ជីឈ្មោះ និងបោះពុម្ពលិខិតបានរហ័ស។',
+    descriptionEn: 'Check holy days, name lists, and print documents.',
+    pointsKm: ['ប្រតិទិន', 'បញ្ជីផ្សេងៗ', 'PDF'],
+    pointsEn: ['Calendar', 'Name Lists', 'PDF'],
+  },
 ];
 
-export default function AuthComponent({ onLogin }: { onLogin: (role: 'admin' | 'user') => void }) {
+export default function AuthComponent({
+  onLogin,
+}: {
+  onLogin: (role: 'admin' | 'user') => void;
+}) {
+  const { language, setLanguage } = useLanguage();
+  const { theme, setTheme } = useTheme();
+  const isKm = language === 'km';
+
   const [showMobileOnboarding, setShowMobileOnboarding] = useState(() => {
     try {
       return localStorage.getItem('has_seen_welcome_v1') !== 'true';
@@ -74,10 +117,11 @@ export default function AuthComponent({ onLogin }: { onLogin: (role: 'admin' | '
   });
 
   const [currentSlide, setCurrentSlide] = useState(0);
+  const [slideDirection, setSlideDirection] = useState(1);
   const [isLogin, setIsLogin] = useState(true);
   const [showPassword, setShowPassword] = useState(false);
   const [rememberMe, setRememberMe] = useState(true);
-  
+
   const [loginIdentifier, setLoginIdentifier] = useState(() => {
     try {
       return localStorage.getItem('saved_login_identifier') || '';
@@ -85,16 +129,18 @@ export default function AuthComponent({ onLogin }: { onLogin: (role: 'admin' | '
       return '';
     }
   });
-  
+
   const [khmerName, setKhmerName] = useState('');
   const [latinName, setLatinName] = useState('');
   const [email, setEmail] = useState('');
-  
   const [password, setPassword] = useState('');
-  
+
   const [isLoading, setIsLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [success, setSuccess] = useState<string | null>(null);
+
+  const touchStartXRef = useRef<number | null>(null);
+  const touchStartYRef = useRef<number | null>(null);
 
   useEffect(() => {
     if (error) {
@@ -102,37 +148,83 @@ export default function AuthComponent({ onLogin }: { onLogin: (role: 'admin' | '
     }
   }, [error]);
 
+  // Gentle auto-advance on desktop showcase when not actively in mobile onboarding
   useEffect(() => {
     const timer = setInterval(() => {
-      setCurrentSlide((prev) => (prev + 1) % ONBOARDING_SLIDES.length);
-    }, 6500);
+      if (!showMobileOnboarding) {
+        setSlideDirection(1);
+        setCurrentSlide((prev) => (prev + 1) % ONBOARDING_SLIDES.length);
+      }
+    }, 7000);
     return () => clearInterval(timer);
-  }, []);
+  }, [showMobileOnboarding]);
+
+  const goToSlide = (idx: number) => {
+    setSlideDirection(idx >= currentSlide ? 1 : -1);
+    setCurrentSlide(idx);
+  };
 
   const handleNextSlide = () => {
     if (currentSlide < ONBOARDING_SLIDES.length - 1) {
-      setCurrentSlide(prev => prev + 1);
+      setSlideDirection(1);
+      setCurrentSlide((prev) => prev + 1);
     } else {
-      finishOnboarding();
+      finishOnboarding('login');
     }
   };
 
   const handlePrevSlide = () => {
     if (currentSlide > 0) {
-      setCurrentSlide(prev => prev - 1);
+      setSlideDirection(-1);
+      setCurrentSlide((prev) => prev - 1);
     }
   };
 
-  const finishOnboarding = () => {
+  const finishOnboarding = (targetMode: 'login' | 'register' = 'login') => {
     try {
       localStorage.setItem('has_seen_welcome_v1', 'true');
     } catch {}
+    setIsLogin(targetMode === 'login');
+    setError(null);
+    setSuccess(null);
     setShowMobileOnboarding(false);
   };
 
   const handleReopenOnboarding = () => {
+    setSlideDirection(1);
     setCurrentSlide(0);
     setShowMobileOnboarding(true);
+  };
+
+  const handleTouchStart = (e: React.TouchEvent) => {
+    touchStartXRef.current = e.touches[0].clientX;
+    touchStartYRef.current = e.touches[0].clientY;
+  };
+
+  const handleTouchEnd = (e: React.TouchEvent) => {
+    if (touchStartXRef.current === null || touchStartYRef.current === null) return;
+    const dx = touchStartXRef.current - e.changedTouches[0].clientX;
+    const dy = touchStartYRef.current - e.changedTouches[0].clientY;
+
+    if (Math.abs(dx) > 42 && Math.abs(dx) > Math.abs(dy)) {
+      if (dx > 0 && currentSlide < ONBOARDING_SLIDES.length - 1) {
+        setSlideDirection(1);
+        setCurrentSlide((prev) => prev + 1);
+      } else if (dx < 0 && currentSlide > 0) {
+        setSlideDirection(-1);
+        setCurrentSlide((prev) => prev - 1);
+      }
+    }
+
+    touchStartXRef.current = null;
+    touchStartYRef.current = null;
+  };
+
+  const switchMode = (loginMode: boolean) => {
+    if (isLogin === loginMode) return;
+    setIsLogin(loginMode);
+    setError(null);
+    setSuccess(null);
   };
 
   const handleSubmit = async (e: React.FormEvent) => {
@@ -140,16 +232,16 @@ export default function AuthComponent({ onLogin }: { onLogin: (role: 'admin' | '
     setIsLoading(true);
     setError(null);
     setSuccess(null);
-    
+
     try {
       if (isLogin) {
         if (loginIdentifier.trim().length < 2) {
-          setError('សូមបញ្ចូលអ៊ីម៉ែល ឬឈ្មោះអ្នកប្រើប្រាស់ឱ្យបានត្រឹមត្រូវ។');
+          setError(isKm ? 'សូមបញ្ចូលអ៊ីម៉ែល ឬឈ្មោះគណនី។' : 'Enter a valid email or username.');
           setIsLoading(false);
           return;
         }
         if (password.length < 6) {
-          setError('ពាក្យសម្ងាត់ត្រូវមានយ៉ាងហោចណាស់ ៦ តួអក្សរ។');
+          setError(isKm ? 'ពាក្យសម្ងាត់យ៉ាងតិច ៦ តួអក្សរ។' : 'Password must be 6+ characters.');
           setIsLoading(false);
           return;
         }
@@ -177,43 +269,60 @@ export default function AuthComponent({ onLogin }: { onLogin: (role: 'admin' | '
         }
 
         playSuccessSound();
-        onLogin((data.user?.role) || 'user');
+        onLogin(data.user?.role || 'user');
       } else {
         if (khmerName.trim().length < 2) {
-          setError('ឈ្មោះខ្មែរត្រូវមានយ៉ាងហោចណាស់ ២ តួអក្សរ។');
+          setError(isKm ? 'ឈ្មោះខ្មែរយ៉ាងតិច ២ តួអក្សរ។' : 'Khmer name must be 2+ characters.');
           setIsLoading(false);
           return;
         }
         if (latinName.trim().length < 2) {
-          setError('ឈ្មោះឡាតាំងត្រូវមានយ៉ាងហោចណាស់ ២ តួអក្សរ (Latin name must be at least 2 characters)។');
+          setError(isKm ? 'ឈ្មោះឡាតាំងយ៉ាងតិច ២ តួអក្សរ។' : 'Latin name must be 2+ characters.');
           setIsLoading(false);
           return;
         }
         if (!email.trim() || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email.trim())) {
-          setError('សូមបញ្ចូលអ៊ីម៉ែលដែលត្រឹមត្រូវ។');
+          setError(isKm ? 'អ៊ីម៉ែលមិនត្រឹមត្រូវ។' : 'Invalid email address.');
           setIsLoading(false);
           return;
         }
         if (password.length < 6) {
-          setError('ពាក្យសម្ងាត់ត្រូវមានយ៉ាងហោចណាស់ ៦ តួអក្សរ។');
+          setError(isKm ? 'ពាក្យសម្ងាត់យ៉ាងតិច ៦ តួអក្សរ។' : 'Password must be 6+ characters.');
           setIsLoading(false);
           return;
         }
 
-        await api.signup(email.trim().toLowerCase(), password, khmerName.trim(), latinName.trim());
+        await api.signup(
+          email.trim().toLowerCase(),
+          password,
+          khmerName.trim(),
+          latinName.trim()
+        );
         playSuccessSound();
-        setSuccess('បង្កើតគណនីបានជោគជ័យ! លោកអ្នកអាចចូលគណនីបានហើយ។');
+        setSuccess(isKm ? 'បង្កើតគណនីបានជោគជ័យ!' : 'Account created! Please sign in.');
         setLoginIdentifier(email.trim().toLowerCase());
         setIsLogin(true);
         setPassword('');
         setIsLoading(false);
       }
     } catch (err) {
-      const errorMsg = err instanceof Error ? err.message : 'មានបញ្ហាបច្ចេកទេស សូមព្យាយាមម្តងទៀត។';
-      if (errorMsg.includes('already registered') || errorMsg.includes('already exists') || errorMsg.includes('User already registered')) {
-        setError('អ៊ីម៉ែលនេះមានអ្នកចុះឈ្មោះរួចហើយ សូមប្រើអ៊ីម៉ែលផ្សេង ឬចូលគណនី។');
-      } else if (errorMsg.includes('Invalid login credentials') || errorMsg.includes('អ៊ីមែល ឬពាក្យសម្ងាត់មិនត្រឹមត្រូវទេ')) {
-        setError('អ៊ីម៉ែល ឬពាក្យសម្ងាត់មិនត្រឹមត្រូវទេ។');
+      const errorMsg =
+        err instanceof Error
+          ? err.message
+          : isKm
+            ? 'មានបញ្ហា សូមព្យាយាមម្តងទៀត។'
+            : 'Error occurred. Please try again.';
+      if (
+        errorMsg.includes('already registered') ||
+        errorMsg.includes('already exists') ||
+        errorMsg.includes('User already registered')
+      ) {
+        setError(isKm ? 'អ៊ីម៉ែលនេះមានអ្នកប្រើរួចហើយ។' : 'Email already registered.');
+      } else if (
+        errorMsg.includes('Invalid login credentials') ||
+        errorMsg.includes('អ៊ីមែល ឬពាក្យសម្ងាត់មិនត្រឹមត្រូវទេ')
+      ) {
+        setError(isKm ? 'អ៊ីម៉ែល ឬពាក្យសម្ងាត់មិនត្រឹមត្រូវ។' : 'Incorrect email or password.');
       } else {
         setError(errorMsg);
       }
@@ -222,401 +331,822 @@ export default function AuthComponent({ onLogin }: { onLogin: (role: 'admin' | '
   };
 
   const currentSlideData = ONBOARDING_SLIDES[currentSlide];
+  const SlideIcon = currentSlideData.icon;
+  const isLastSlide = currentSlide === ONBOARDING_SLIDES.length - 1;
+
+  const inputBaseClass =
+    'w-full h-[50px] rounded-2xl bg-[#F4F7F6] dark:bg-white/[0.05] border border-emerald-950/[0.09] dark:border-white/[0.1] text-[15px] text-[#0F1F1B] dark:text-white placeholder:text-slate-400 dark:placeholder:text-slate-500 focus:bg-white dark:focus:bg-[#132620] focus:border-[#0A7355] dark:focus:border-[#34D399] focus:outline-none focus:ring-4 focus:ring-[#0A7355]/10 dark:focus:ring-[#34D399]/15 transition-all';
 
   return (
-    <main id="main-content" className="min-h-[100dvh] w-full bg-[#F8F6F0] font-battambang text-[#12323A] flex flex-col justify-center pt-safe pb-safe">
-      {showMobileOnboarding && (
-        <div className="md:hidden fixed inset-0 z-50 flex flex-col bg-[#163F48] text-white overflow-hidden">
-          <div className="relative flex-1 flex flex-col justify-between px-6 pb-6 pt-[max(1.25rem,env(safe-area-inset-top))] bg-gradient-to-b from-[#0F2A31] via-[#12323A] to-[#163F48] select-none">
-            <div className="absolute top-0 right-0 w-72 h-72 bg-[#E2BD42]/10 rounded-full blur-3xl pointer-events-none -mr-20 -mt-20" />
-            
-            <div className="relative z-10 flex items-center justify-between pt-2">
-              {currentSlide > 0 ? (
-                <button
-                  type="button"
-                  onClick={handlePrevSlide}
-                  aria-label="ត្រឡប់ក្រោយ"
-                  className="p-2 -ml-2 text-white/90 hover:text-white transition-colors active:scale-90"
-                >
-                  <ChevronLeft className="w-6 h-6 stroke-[2.5]" />
-                </button>
-              ) : (
-                <div className="w-8" />
-              )}
+    <main
+      id="main-content"
+      className="min-h-[100dvh] w-full bg-[#F2F6F5] dark:bg-[#0A1311] font-battambang text-[#0F1F1B] dark:text-white flex flex-col md:justify-center transition-colors duration-200 overflow-x-clip"
+    >
+      {/* ================================================================= */}
+      {/* NATIVE MOBILE ONBOARDING (ទំព័រណែនាំ) — Full-Screen Edge-to-Edge   */}
+      {/* ================================================================= */}
+      <AnimatePresence>
+        {showMobileOnboarding && (
+          <motion.div
+            key="mobile-onboarding"
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 1 }}
+            exit={{ opacity: 0, y: 20 }}
+            transition={{ duration: 0.28, ease: [0.16, 1, 0.3, 1] }}
+            onTouchStart={handleTouchStart}
+            onTouchEnd={handleTouchEnd}
+            className="md:hidden fixed inset-0 z-50 flex flex-col justify-between bg-[#042F24] text-white select-none overflow-hidden"
+          >
+            {/* Full-Screen Monastery Photograph Background */}
+            <AnimatePresence initial={false} mode="sync">
+              <motion.img
+                key={currentSlideData.id}
+                src={currentSlideData.image}
+                alt={isKm ? currentSlideData.titleKm : currentSlideData.titleEn}
+                referrerPolicy="no-referrer"
+                initial={{ opacity: 0, scale: 1.07 }}
+                animate={{ opacity: 1, scale: 1 }}
+                exit={{ opacity: 0 }}
+                transition={{ duration: 0.55, ease: [0.16, 1, 0.3, 1] }}
+                className="absolute inset-0 w-full h-full object-cover object-center"
+              />
+            </AnimatePresence>
 
-              <button
-                type="button"
-                onClick={finishOnboarding}
-                className="text-white/80 hover:text-white text-[15px] font-battambang px-2 py-1 transition-colors active:opacity-75"
-              >
-                រំលង
-              </button>
-            </div>
+            {/* Full-Screen Atmospheric Emerald Scrim (Clear top photo, rich legible bottom) */}
+            <div
+              aria-hidden="true"
+              className="absolute inset-0 bg-gradient-to-b from-[#031F18]/72 via-[#042F24]/20 via-42% to-[#031E17]/95 pointer-events-none"
+            />
+            <div
+              aria-hidden="true"
+              className="absolute inset-x-0 bottom-0 h-[58%] bg-gradient-to-t from-[#031E17] via-[#042D23]/88 to-transparent pointer-events-none"
+            />
 
-            <div className="relative z-10 my-auto flex items-center justify-center py-4">
-              <div className="transition-all duration-500 transform">
-                {currentSlideData.illustration}
-              </div>
-            </div>
-
-            <div className="h-2" />
-          </div>
-
-          <div className="relative z-20 bg-white text-[#12323A] rounded-t-[32px] px-6 pt-6 pb-[max(1.5rem,env(safe-area-inset-bottom))] sm:p-8 flex flex-col justify-between shadow-[0_-10px_30px_rgba(0,0,0,0.12)]">
-            <div>
-              <h2 className="font-title text-[22px] leading-tight text-[#12323A] text-center mb-1 tracking-tight">
-                {currentSlideData.title}
-              </h2>
-              <p className="text-[#9A7B1C] text-center text-[13.5px] font-medium mb-3 font-battambang">
-                {currentSlideData.tagline}
-              </p>
-
-              <p className="text-slate-600 text-center text-[14px] leading-relaxed font-battambang max-w-sm mx-auto mb-6">
-                {currentSlideData.description}
-              </p>
-            </div>
-
-            <div>
-              <div className="flex items-center justify-center gap-2 mb-6">
-                {ONBOARDING_SLIDES.map((slide, idx) => (
-                  <button
-                    key={slide.id}
-                    onClick={() => setCurrentSlide(idx)}
-                    aria-label={`Go to slide ${idx + 1}`}
-                    className={`h-2 transition-all duration-300 rounded-full ${
-                      currentSlide === idx 
-                        ? 'w-7 bg-[#163F48]' 
-                        : 'w-2 bg-[#EAE6DC] hover:bg-[#D5CFC2]'
-                    }`}
+            {/* Top Controls Floating Directly Over Screen */}
+            <div className="relative z-10 flex items-center justify-between px-4 pt-[max(0.85rem,env(safe-area-inset-top))]">
+              <div className="flex items-center gap-2.5">
+                <div className="w-9 h-9 rounded-full bg-white p-0.5 shadow-md flex items-center justify-center shrink-0">
+                  <img
+                    src="/logo.png"
+                    alt="វត្តស្នាយដួច"
+                    className="w-full h-full object-contain rounded-full"
                   />
-                ))}
-              </div>
-
-              <button
-                type="button"
-                onClick={handleNextSlide}
-                className="w-full py-4 px-6 rounded-2xl bg-[#163F48] hover:bg-[#12323A] active:scale-[0.98] text-white font-battambang text-[16px] font-medium shadow-sm transition-all flex items-center justify-center gap-2"
-              >
-                <span>{currentSlide === ONBOARDING_SLIDES.length - 1 ? 'ចាប់ផ្តើមឥឡូវនេះ' : 'បន្ទាប់'}</span>
-                <ChevronRight className="w-5 h-5 stroke-[2.5]" />
-              </button>
-            </div>
-          </div>
-        </div>
-      )}
-
-      <div className="w-full max-w-6xl mx-auto md:p-6 lg:p-8 min-h-[100dvh] md:min-h-0 flex items-center justify-center">
-        <div className="w-full bg-white md:rounded-[32px] md:shadow-sm md:border md:border-[#EAE6DC] overflow-hidden grid grid-cols-1 md:grid-cols-12 min-h-[100dvh] md:min-h-[640px]">
-          
-          <div className="hidden md:flex md:col-span-6 lg:col-span-7 bg-gradient-to-br from-[#0F2A31] via-[#12323A] to-[#163F48] text-white p-8 lg:p-12 flex-col justify-between relative overflow-hidden select-none">
-            <div className="absolute -top-24 -right-24 w-96 h-96 bg-white/8 rounded-full blur-3xl pointer-events-none" />
-            <div className="absolute -bottom-24 -left-24 w-96 h-96 bg-[#E2BD42]/12 rounded-full blur-3xl pointer-events-none" />
-
-            <div className="relative z-10 flex items-center justify-between">
-              <div className="flex items-center gap-3.5">
-                <img 
-                  src="/logo.png" 
-                  alt="វត្តស្នាយដួច" 
-                  className="w-16 h-16 sm:w-[72px] sm:h-[72px] object-contain drop-shadow-md"
-                />
-                <div>
-                  <h1 className="font-title text-[22px] sm:text-[24px] leading-none text-white tracking-wide mb-1">
-                    វត្តស្នាយដួច
-                  </h1>
-                  <span className="text-white/80 text-[13.5px] font-battambang">
-                    ប្រព័ន្ធគ្រប់គ្រងទិន្នន័យ
+                </div>
+                <div className="flex flex-col">
+                  <span className="font-title text-[14.5px] text-white leading-[1.45]">
+                    {isKm ? 'វត្តស្នាយដួច' : 'Wat Snay Duoc'}
+                  </span>
+                  <span className="font-rajdhani text-[12px] font-semibold text-emerald-100/85 tabular-nums leading-none">
+                    0{currentSlide + 1} / 0{ONBOARDING_SLIDES.length}
                   </span>
                 </div>
               </div>
 
-              <div className="text-[#E2BD42]/85 text-[13px] font-rajdhani tracking-wider">
-                <span>v1.2.0</span>
+              <div className="flex items-center gap-1">
+                <button
+                  type="button"
+                  onClick={() => setLanguage(isKm ? 'en' : 'km')}
+                  aria-label={isKm ? 'Switch to English' : 'ប្តូរជាភាសាខ្មែរ'}
+                  className="min-h-[44px] min-w-[44px] px-2 text-white/90 hover:text-white active:scale-95 transition-all flex items-center justify-center gap-1 text-[13px] font-rajdhani font-semibold cursor-pointer"
+                >
+                  <Globe className="w-4 h-4 stroke-[1.9]" />
+                  <span>{isKm ? 'EN' : 'KM'}</span>
+                </button>
+
+                <button
+                  type="button"
+                  onClick={() => finishOnboarding('login')}
+                  className="min-h-[44px] px-3 text-white/95 hover:text-white active:opacity-75 text-[14px] font-medium font-battambang transition-opacity cursor-pointer whitespace-nowrap"
+                >
+                  {isKm ? 'រំលង' : 'Skip'}
+                </button>
               </div>
             </div>
 
-            <div className="relative z-10 my-auto py-8">
-              <div className="mb-6 flex items-center justify-center">
-                {currentSlideData.illustration}
+            {/* Bottom Content & Thumb-Zone Actions Directly Over Full Screen */}
+            <div className="relative z-10 px-6 pb-[max(1.75rem,env(safe-area-inset-bottom))] pt-8 flex flex-col">
+              <div className="min-h-[156px] flex flex-col justify-end">
+                <AnimatePresence mode="wait" initial={false}>
+                  <motion.div
+                    key={currentSlideData.id}
+                    initial={{ opacity: 0, x: slideDirection * 24 }}
+                    animate={{ opacity: 1, x: 0 }}
+                    exit={{ opacity: 0, x: slideDirection * -24 }}
+                    transition={{ duration: 0.24, ease: [0.16, 1, 0.3, 1] }}
+                  >
+                    <div className="flex items-center gap-2 mb-2 text-[#F5B724]">
+                      <SlideIcon className="w-5 h-5 stroke-[1.9] shrink-0" />
+                      <span className="text-[13px] font-medium leading-[1.6]">
+                        {isKm ? currentSlideData.kickerKm : currentSlideData.kickerEn}
+                      </span>
+                    </div>
+
+                    <h2 className="font-title text-[24px] text-white leading-[1.5] text-balance mb-1.5 drop-shadow-xs">
+                      {isKm ? currentSlideData.titleKm : currentSlideData.titleEn}
+                    </h2>
+
+                    <span
+                      aria-hidden="true"
+                      className="block w-9 h-[3px] rounded-full bg-[#F5B724] mb-3"
+                    />
+
+                    <p className="text-[14.5px] text-emerald-50/90 leading-[1.7] mb-3">
+                      {isKm ? currentSlideData.descriptionKm : currentSlideData.descriptionEn}
+                    </p>
+
+                    <div className="flex flex-wrap items-center gap-x-2 gap-y-1 text-[12.5px] text-emerald-100/80 leading-[1.6]">
+                      {(isKm ? currentSlideData.pointsKm : currentSlideData.pointsEn).map(
+                        (point, idx, arr) => (
+                          <React.Fragment key={point}>
+                            <span>{point}</span>
+                            {idx < arr.length - 1 && (
+                              <span aria-hidden="true" className="text-[#F5B724]/80">
+                                ·
+                              </span>
+                            )}
+                          </React.Fragment>
+                        )
+                      )}
+                    </div>
+                  </motion.div>
+                </AnimatePresence>
               </div>
 
-              <div className="text-center max-w-md mx-auto">
-                <h2 className="font-title text-2xl lg:text-3xl text-white mb-2 leading-tight tracking-tight">
-                  {currentSlideData.title}
-                </h2>
-                <p className="text-[#E2BD42] text-sm font-medium mb-3 font-battambang">
-                  {currentSlideData.tagline}
-                </p>
-                <p className="text-white/80 text-[14px] leading-relaxed font-battambang mb-6">
-                  {currentSlideData.description}
-                </p>
+              {/* Progress Indicators & Native Actions */}
+              <div className="pt-6">
+                <div className="flex items-center justify-center gap-2 mb-5">
+                  {ONBOARDING_SLIDES.map((slide, idx) => {
+                    const active = currentSlide === idx;
+                    return (
+                      <button
+                        key={slide.id}
+                        type="button"
+                        onClick={() => goToSlide(idx)}
+                        aria-label={`Slide ${idx + 1}`}
+                        className="py-2 px-0.5 flex items-center justify-center cursor-pointer"
+                      >
+                        <span
+                          className={`block h-[6px] rounded-full transition-all duration-300 ${
+                            active ? 'w-7 bg-[#F5B724]' : 'w-2 bg-white/35'
+                          }`}
+                        />
+                      </button>
+                    );
+                  })}
+                </div>
 
-                <div className="flex flex-wrap items-center justify-center gap-2 pt-2">
-                  {currentSlideData.highlights.map((item, i) => (
-                    <span 
-                      key={i}
-                      className="text-xs text-white/90 border border-[#E2BD42]/35 rounded-full px-3 py-1 font-battambang"
+                {!isLastSlide ? (
+                  <div className="flex items-center gap-2.5">
+                    {currentSlide > 0 && (
+                      <button
+                        type="button"
+                        onClick={handlePrevSlide}
+                        aria-label={isKm ? 'ត្រឡប់ក្រោយ' : 'Previous'}
+                        className="w-[52px] h-[52px] shrink-0 rounded-2xl border border-white/25 bg-white/10 backdrop-blur-md text-white hover:bg-white/15 active:scale-95 transition-all flex items-center justify-center cursor-pointer"
+                      >
+                        <ChevronLeft className="w-5 h-5 stroke-[2.2]" />
+                      </button>
+                    )}
+
+                    <button
+                      type="button"
+                      onClick={handleNextSlide}
+                      className="flex-1 h-[52px] px-6 rounded-2xl bg-white hover:bg-emerald-50 active:scale-[0.985] text-[#065F46] text-[15.5px] font-semibold shadow-[0_10px_28px_rgba(0,0,0,0.28)] transition-all flex items-center justify-center gap-2 cursor-pointer whitespace-nowrap"
                     >
-                      • {item}
-                    </span>
-                  ))}
+                      <span>{isKm ? 'បន្ទាប់' : 'Continue'}</span>
+                      <ChevronRight className="w-5 h-5 stroke-[2.3]" />
+                    </button>
+                  </div>
+                ) : (
+                  <div className="grid grid-cols-2 gap-2.5">
+                    <button
+                      type="button"
+                      onClick={() => finishOnboarding('register')}
+                      className="h-[52px] px-4 rounded-2xl border border-white/30 bg-white/10 backdrop-blur-md text-white hover:bg-white/15 active:scale-[0.985] text-[15px] font-semibold transition-all flex items-center justify-center cursor-pointer whitespace-nowrap"
+                    >
+                      {isKm ? 'ចុះឈ្មោះ' : 'Register'}
+                    </button>
+
+                    <button
+                      type="button"
+                      onClick={() => finishOnboarding('login')}
+                      className="h-[52px] px-5 rounded-2xl bg-white hover:bg-emerald-50 active:scale-[0.985] text-[#065F46] text-[15px] font-semibold shadow-[0_10px_28px_rgba(0,0,0,0.28)] transition-all flex items-center justify-center gap-1.5 cursor-pointer whitespace-nowrap"
+                    >
+                      <span>{isKm ? 'ចូលគណនី' : 'Sign In'}</span>
+                      <ArrowRight className="w-4 h-4 stroke-[2.3]" />
+                    </button>
+                  </div>
+                )}
+              </div>
+            </div>
+          </motion.div>
+        )}
+      </AnimatePresence>
+
+      {/* ================================================================= */}
+      {/* AUTH WORKSPACE (ទំព័រចូលគណនី និងចុះឈ្មោះ) — Mobile Sheet + Desktop Split */}
+      {/* ================================================================= */}
+      <div className="w-full max-w-6xl mx-auto md:p-6 lg:p-8 flex-1 md:flex-none flex flex-col md:justify-center">
+        <div className="w-full flex-1 md:flex-none bg-white dark:bg-[#101E1A] md:rounded-[32px] md:shadow-[0_20px_60px_rgba(6,95,70,0.10)] dark:md:shadow-[0_20px_60px_rgba(0,0,0,0.45)] md:border md:border-emerald-950/[0.08] dark:md:border-emerald-400/12 overflow-hidden flex flex-col md:grid md:grid-cols-12 md:min-h-[680px]">
+          {/* ---------------- DESKTOP LEFT: PHOTOGRAPH SHOWCASE ---------------- */}
+          <div className="hidden md:flex md:col-span-6 lg:col-span-7 relative flex-col justify-between p-8 lg:p-11 text-white overflow-hidden select-none bg-[#065F46]">
+            {/* Full-Bleed Real Monastery Photography */}
+            <AnimatePresence initial={false} mode="sync">
+              <motion.img
+                key={currentSlideData.id}
+                src={currentSlideData.image}
+                alt={isKm ? currentSlideData.titleKm : currentSlideData.titleEn}
+                referrerPolicy="no-referrer"
+                initial={{ opacity: 0, scale: 1.06 }}
+                animate={{ opacity: 1, scale: 1 }}
+                exit={{ opacity: 0 }}
+                transition={{ duration: 0.75, ease: [0.16, 1, 0.3, 1] }}
+                className="absolute inset-0 w-full h-full object-cover object-center"
+              />
+            </AnimatePresence>
+
+            {/* Rich Emerald Sanctuary Scrim */}
+            <div
+              aria-hidden="true"
+              className="absolute inset-0 bg-gradient-to-t from-[#03261D]/95 via-[#064E3B]/62 to-[#042F24]/68 pointer-events-none"
+            />
+
+            {/* Subtle Botanical Leaf Watermark */}
+            <svg
+              viewBox="0 0 220 120"
+              fill="none"
+              aria-hidden="true"
+              className="absolute top-6 right-4 w-56 h-auto opacity-15 pointer-events-none"
+            >
+              <path d="M180 10C150 35 125 65 110 105" stroke="white" strokeWidth="1.5" strokeLinecap="round" />
+              <path d="M165 25C142 18 122 28 118 48C138 50 156 42 165 25Z" fill="white" fillOpacity="0.45" />
+              <path d="M142 54C165 48 184 58 186 76C166 78 150 70 142 54Z" fill="white" fillOpacity="0.35" />
+            </svg>
+
+            {/* Top Brand Lockup */}
+            <div className="relative z-10 flex items-center justify-between">
+              <div className="flex items-center gap-3.5">
+                <div className="w-12 h-12 rounded-full bg-white p-1 shadow-lg flex items-center justify-center shrink-0">
+                  <img
+                    src="/logo.png"
+                    alt="វត្តស្នាយដួច"
+                    className="w-full h-full object-contain rounded-full"
+                  />
+                </div>
+                <div>
+                  <h1 className="font-title text-[21px] lg:text-[23px] text-white leading-[1.45]">
+                    {isKm ? 'វត្តស្នាយដួច' : 'Wat Snay Duoc'}
+                  </h1>
+                  <p className="text-[13px] text-emerald-100/85 leading-[1.5]">
+                    {isKm ? 'វត្តវារីបាការាម' : 'Wat Veary Bakaram'}
+                  </p>
                 </div>
               </div>
+
+              <span className="font-rajdhani text-[13px] font-semibold text-emerald-100/80 tabular-nums">
+                0{currentSlide + 1} / 0{ONBOARDING_SLIDES.length}
+              </span>
             </div>
 
-            <div className="relative z-10 flex items-center justify-between pt-4 border-t border-white/10">
-              <div className="flex items-center gap-2">
-                {ONBOARDING_SLIDES.map((slide, idx) => (
-                  <button
-                    key={slide.id}
-                    onClick={() => setCurrentSlide(idx)}
-                    aria-label={`Show slide ${idx + 1}`}
-                    className={`h-2 transition-all duration-300 rounded-full ${
-                      currentSlide === idx 
-                        ? 'w-8 bg-[#E2BD42] shadow-sm' 
-                        : 'w-2 bg-white/35 hover:bg-white/65'
-                    }`}
-                  />
-                ))}
-              </div>
+            {/* Bottom Editorial Feature Copy & Controls */}
+            <div className="relative z-10 mt-auto pt-12">
+              <AnimatePresence mode="wait" initial={false}>
+                <motion.div
+                  key={currentSlideData.id}
+                  initial={{ opacity: 0, y: 12 }}
+                  animate={{ opacity: 1, y: 0 }}
+                  exit={{ opacity: 0, y: -10 }}
+                  transition={{ duration: 0.3, ease: [0.16, 1, 0.3, 1] }}
+                  className="max-w-lg"
+                >
+                  <div className="flex items-center gap-2 mb-2.5 text-[#F5B724]">
+                    <SlideIcon className="w-5 h-5 stroke-[1.9] shrink-0" />
+                    <span className="text-[13.5px] font-medium leading-[1.6]">
+                      {isKm ? currentSlideData.kickerKm : currentSlideData.kickerEn}
+                    </span>
+                  </div>
 
-              <div className="flex items-center gap-2">
-                <button
-                  type="button"
-                  onClick={handlePrevSlide}
-                  disabled={currentSlide === 0}
-                  className="p-2 text-white/70 hover:text-white disabled:opacity-30 disabled:hover:text-white/70 transition-colors"
-                  aria-label="Previous Slide"
-                >
-                  <ChevronLeft className="w-5 h-5" />
-                </button>
-                <button
-                  type="button"
-                  onClick={handleNextSlide}
-                  className="p-2 text-white/70 hover:text-white transition-colors"
-                  aria-label="Next Slide"
-                >
-                  <ChevronRight className="w-5 h-5" />
-                </button>
+                  <h2 className="font-title text-2xl lg:text-[30px] text-white leading-[1.5] text-balance mb-2">
+                    {isKm ? currentSlideData.titleKm : currentSlideData.titleEn}
+                  </h2>
+
+                  <span
+                    aria-hidden="true"
+                    className="block w-10 h-[3px] rounded-full bg-[#F5B724] mb-3.5"
+                  />
+
+                  <p className="text-[14.5px] text-emerald-50/90 leading-[1.75] mb-5">
+                    {isKm ? currentSlideData.descriptionKm : currentSlideData.descriptionEn}
+                  </p>
+
+                  <div className="flex flex-wrap items-center gap-x-2.5 gap-y-1 text-[13px] text-emerald-100/90 leading-[1.6]">
+                    {(isKm ? currentSlideData.pointsKm : currentSlideData.pointsEn).map(
+                      (point, idx, arr) => (
+                        <React.Fragment key={point}>
+                          <span>{point}</span>
+                          {idx < arr.length - 1 && (
+                            <span aria-hidden="true" className="text-[#F5B724]/80">
+                              ·
+                            </span>
+                          )}
+                        </React.Fragment>
+                      )
+                    )}
+                  </div>
+                </motion.div>
+              </AnimatePresence>
+
+              {/* Desktop Slide Navigation */}
+              <div className="flex items-center justify-between mt-8 pt-5 border-t border-white/15">
+                <div className="flex items-center gap-2">
+                  {ONBOARDING_SLIDES.map((slide, idx) => (
+                    <button
+                      key={slide.id}
+                      type="button"
+                      onClick={() => goToSlide(idx)}
+                      aria-label={`Slide ${idx + 1}`}
+                      className="py-2 px-0.5 cursor-pointer"
+                    >
+                      <span
+                        className={`block h-[6px] rounded-full transition-all duration-300 ${
+                          currentSlide === idx
+                            ? 'w-8 bg-[#F5B724]'
+                            : 'w-2 bg-white/40 hover:bg-white/70'
+                        }`}
+                      />
+                    </button>
+                  ))}
+                </div>
+
+                <div className="flex items-center gap-1.5">
+                  <button
+                    type="button"
+                    onClick={() =>
+                      goToSlide(
+                        (currentSlide - 1 + ONBOARDING_SLIDES.length) % ONBOARDING_SLIDES.length
+                      )
+                    }
+                    aria-label={isKm ? 'ផ្ទាំងមុន' : 'Previous slide'}
+                    className="w-10 h-10 rounded-full border border-white/20 text-white/85 hover:text-white hover:border-white/45 active:scale-95 transition-all flex items-center justify-center cursor-pointer"
+                  >
+                    <ChevronLeft className="w-5 h-5" />
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => goToSlide((currentSlide + 1) % ONBOARDING_SLIDES.length)}
+                    aria-label={isKm ? 'ផ្ទាំងបន្ទាប់' : 'Next slide'}
+                    className="w-10 h-10 rounded-full border border-white/20 text-white/85 hover:text-white hover:border-white/45 active:scale-95 transition-all flex items-center justify-center cursor-pointer"
+                  >
+                    <ChevronRight className="w-5 h-5" />
+                  </button>
+                </div>
               </div>
             </div>
           </div>
 
-          <div className="col-span-1 md:col-span-6 lg:col-span-5 p-6 sm:p-8 lg:p-10 flex flex-col justify-between bg-white">
-            
-            <div className="flex items-center justify-between md:justify-end pb-2">
-              <div className="md:hidden flex items-center gap-2">
-                <img src="/logo.png" alt="វត្តស្នាយដួច" className="w-8 h-8 object-contain" />
-                <span className="font-title text-base text-[#12323A]">
-                  វត្តស្នាយដួច
-                </span>
-              </div>
+          {/* ---------------- MOBILE CURVED EMERALD HEADER ---------------- */}
+          <div className="md:hidden relative bg-gradient-to-b from-[#065F46] via-[#0A7757] to-[#0E8D68] dark:from-[#063E2F] dark:via-[#074E3B] dark:to-[#0A624B] text-white pt-[max(0.75rem,env(safe-area-inset-top))] pb-12 px-4 overflow-hidden select-none">
+            {/* Botanical Leaf Watermark */}
+            <svg
+              viewBox="0 0 220 120"
+              fill="none"
+              aria-hidden="true"
+              className="absolute top-2 right-0 w-44 h-auto opacity-15 pointer-events-none"
+            >
+              <path d="M180 10C150 35 125 65 110 105" stroke="white" strokeWidth="1.5" strokeLinecap="round" />
+              <path d="M165 25C142 18 122 28 118 48C138 50 156 42 165 25Z" fill="white" fillOpacity="0.45" />
+              <path d="M142 54C165 48 184 58 186 76C166 78 150 70 142 54Z" fill="white" fillOpacity="0.35" />
+            </svg>
 
+            {/* Mobile Top Utility Bar */}
+            <div className="relative z-10 flex items-center justify-between mb-3">
               <button
                 type="button"
                 onClick={handleReopenOnboarding}
-                className="text-xs text-[#163F48] hover:text-[#12323A] transition-colors font-battambang inline-flex items-center py-1 px-3 rounded-full border border-[#163F48]/25 hover:border-[#163F48]/50"
+                className="min-h-[44px] px-1 inline-flex items-center gap-1.5 text-[13px] font-medium text-emerald-50/95 hover:text-white active:opacity-75 transition-opacity cursor-pointer whitespace-nowrap"
               >
-                <span>មើលការណែនាំ</span>
+                <Compass className="w-4 h-4 stroke-[1.9] shrink-0" />
+                <span>{isKm ? 'ការណែនាំ' : 'Tour'}</span>
+              </button>
+
+              <div className="flex items-center gap-0.5">
+                <button
+                  type="button"
+                  onClick={() => setLanguage(isKm ? 'en' : 'km')}
+                  aria-label={isKm ? 'Switch to English' : 'ប្តូរជាភាសាខ្មែរ'}
+                  className="min-h-[44px] min-w-[44px] px-2 text-emerald-50/95 hover:text-white active:scale-95 transition-all inline-flex items-center justify-center gap-1 text-[13px] font-rajdhani font-semibold cursor-pointer"
+                >
+                  <Globe className="w-4 h-4 stroke-[1.9]" />
+                  <span>{isKm ? 'EN' : 'KM'}</span>
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setTheme(theme === 'dark' ? 'light' : 'dark')}
+                  aria-label={theme === 'dark' ? 'Light mode' : 'Dark mode'}
+                  className="min-h-[44px] min-w-[44px] text-emerald-50/95 hover:text-white active:scale-95 transition-all inline-flex items-center justify-center cursor-pointer"
+                >
+                  {theme === 'dark' ? (
+                    <Sun className="w-[18px] h-[18px] stroke-[1.9]" />
+                  ) : (
+                    <Moon className="w-[18px] h-[18px] stroke-[1.9]" />
+                  )}
+                </button>
+              </div>
+            </div>
+
+            {/* Mobile Brand Emblem & Title */}
+            <div className="relative z-10 flex flex-col items-center text-center pt-1 pb-2">
+              <div className="w-[66px] h-[66px] rounded-full bg-white p-1.5 shadow-[0_8px_24px_rgba(4,47,36,0.28)] flex items-center justify-center mb-3">
+                <img
+                  src="/logo.png"
+                  alt="វត្តស្នាយដួច"
+                  className="w-full h-full object-contain rounded-full"
+                />
+              </div>
+              <h1 className="font-title text-[20px] text-white leading-[1.5]">
+                {isKm ? 'វត្តស្នាយដួច' : 'Wat Snay Duoc'}
+              </h1>
+              <p className="text-[12.5px] text-emerald-100/90 leading-[1.6]">
+                {isKm ? 'វត្តវារីបាការាម' : 'Wat Veary Bakaram'}
+              </p>
+              <span
+                aria-hidden="true"
+                className="w-8 h-[3px] rounded-full bg-[#F5B724] mt-2"
+              />
+            </div>
+          </div>
+
+          {/* ---------------- RIGHT (DESKTOP) / CURVED SHEET (MOBILE): AUTH FORM ---------------- */}
+          <div className="relative z-10 -mt-7 md:mt-0 flex-1 md:col-span-6 lg:col-span-5 bg-white dark:bg-[#101E1A] rounded-t-[30px] md:rounded-none px-5 pt-6 pb-[max(1.5rem,env(safe-area-inset-bottom))] sm:px-8 md:p-8 lg:p-10 flex flex-col justify-between shadow-[0_-10px_30px_rgba(4,47,36,0.14)] md:shadow-none">
+            {/* Desktop Top Controls */}
+            <div className="hidden md:flex items-center justify-end gap-1 pb-2">
+              <button
+                type="button"
+                onClick={() => setLanguage(isKm ? 'en' : 'km')}
+                aria-label={isKm ? 'Switch to English' : 'ប្តូរជាភាសាខ្មែរ'}
+                className="min-h-[40px] px-2.5 rounded-xl text-slate-600 dark:text-slate-300 hover:text-[#0A7355] dark:hover:text-[#34D399] hover:bg-emerald-50/60 dark:hover:bg-white/[0.04] transition-colors inline-flex items-center gap-1.5 text-[13px] font-rajdhani font-semibold cursor-pointer"
+              >
+                <Globe className="w-4 h-4 stroke-[1.85]" />
+                <span>{isKm ? 'EN' : 'KM'}</span>
+              </button>
+              <button
+                type="button"
+                onClick={() => setTheme(theme === 'dark' ? 'light' : 'dark')}
+                aria-label={theme === 'dark' ? 'Light mode' : 'Dark mode'}
+                className="min-h-[40px] min-w-[40px] rounded-xl text-slate-600 dark:text-slate-300 hover:text-[#0A7355] dark:hover:text-[#34D399] hover:bg-emerald-50/60 dark:hover:bg-white/[0.04] transition-colors inline-flex items-center justify-center cursor-pointer"
+              >
+                {theme === 'dark' ? (
+                  <Sun className="w-[18px] h-[18px] stroke-[1.85]" />
+                ) : (
+                  <Moon className="w-[18px] h-[18px] stroke-[1.85]" />
+                )}
               </button>
             </div>
 
-            <div className="my-auto py-4 max-w-sm w-full mx-auto">
-              
-              <div className="text-center mb-6">
-                <div className="inline-block p-1 mb-2.5">
-                  <img 
-                    src="/logo.png" 
-                    alt="វត្តស្នាយដួច" 
-                    className="w-16 h-16 sm:w-20 sm:h-20 mx-auto object-contain drop-shadow-sm" 
-                  />
-                </div>
-                
-                <h2 className="font-title text-2xl sm:text-[26px] text-[#12323A] tracking-tight mb-1">
-                  {isLogin ? 'ចូលប្រើប្រាស់ប្រព័ន្ធ' : 'បង្កើតគណនីថ្មី'}
+            {/* Form Content Wrapper */}
+            <div className="my-auto py-1 md:py-3 max-w-sm w-full mx-auto">
+              {/* Desktop Header / Mobile Mode Heading */}
+              <div className="mb-5 text-center md:text-left">
+                <h2 className="font-title text-[21px] sm:text-[24px] text-[#0F1F1B] dark:text-white leading-[1.5]">
+                  {isLogin
+                    ? isKm
+                      ? 'ចូលគណនី'
+                      : 'Sign In'
+                    : isKm
+                      ? 'ចុះឈ្មោះ'
+                      : 'Register'}
                 </h2>
-                <p className="text-slate-500 text-[13.5px] font-battambang">
-                  {isLogin ? 'សូមបញ្ចូលព័ត៌មានគណនីដើម្បីបន្ត' : 'បំពេញព័ត៌មានដើម្បីចុះឈ្មោះក្នុងប្រព័ន្ធ'}
+                <p className="text-[13.5px] text-slate-500 dark:text-slate-400 leading-[1.65] mt-0.5">
+                  {isLogin
+                    ? isKm
+                      ? 'បញ្ចូលព័ត៌មានដើម្បីចូលប្រើប្រាស់'
+                      : 'Enter your account details'
+                    : isKm
+                      ? 'បំពេញព័ត៌មានដើម្បីបង្កើតគណនី'
+                      : 'Fill in your details below'}
                 </p>
               </div>
 
-              <div className="p-1 bg-[#F8F6F0] border border-[#EAE6DC] rounded-2xl flex items-center mb-6">
+              {/* Animated Native Segmented Control */}
+              <div
+                role="tablist"
+                aria-label={isKm ? 'ជម្រើសគណនី' : 'Authentication mode'}
+                className="relative grid grid-cols-2 p-1 bg-[#EEF4F2] dark:bg-white/[0.06] rounded-2xl mb-6"
+              >
                 <button
                   type="button"
-                  onClick={() => { setIsLogin(true); setError(null); setSuccess(null); }}
-                  className={`flex-1 py-2.5 text-center text-[14px] font-medium rounded-xl transition-all font-battambang ${
-                    isLogin 
-                      ? 'bg-[#163F48] text-white shadow-sm' 
-                      : 'text-slate-600 hover:text-[#12323A]'
+                  role="tab"
+                  aria-selected={isLogin}
+                  onClick={() => switchMode(true)}
+                  className={`relative z-10 h-[42px] text-[14.5px] font-semibold rounded-[13px] transition-colors cursor-pointer whitespace-nowrap ${
+                    isLogin
+                      ? 'text-[#065F46] dark:text-[#34D399]'
+                      : 'text-slate-500 dark:text-slate-400 hover:text-[#0F1F1B] dark:hover:text-white'
                   }`}
                 >
-                  ចូលគណនី
+                  {isLogin && (
+                    <motion.div
+                      layoutId="auth-mode-pill"
+                      transition={{ type: 'spring', stiffness: 420, damping: 34 }}
+                      className="absolute inset-0 bg-white dark:bg-[#173028] rounded-[13px] shadow-[0_2px_8px_rgba(6,95,70,0.10)] -z-10"
+                    />
+                  )}
+                  {isKm ? 'ចូលគណនី' : 'Sign In'}
                 </button>
+
                 <button
                   type="button"
-                  onClick={() => { setIsLogin(false); setError(null); setSuccess(null); }}
-                  className={`flex-1 py-2.5 text-center text-[14px] font-medium rounded-xl transition-all font-battambang ${
-                    !isLogin 
-                      ? 'bg-[#163F48] text-white shadow-sm' 
-                      : 'text-slate-600 hover:text-[#12323A]'
+                  role="tab"
+                  aria-selected={!isLogin}
+                  onClick={() => switchMode(false)}
+                  className={`relative z-10 h-[42px] text-[14.5px] font-semibold rounded-[13px] transition-colors cursor-pointer whitespace-nowrap ${
+                    !isLogin
+                      ? 'text-[#065F46] dark:text-[#34D399]'
+                      : 'text-slate-500 dark:text-slate-400 hover:text-[#0F1F1B] dark:hover:text-white'
                   }`}
                 >
-                  ចុះឈ្មោះ
+                  {!isLogin && (
+                    <motion.div
+                      layoutId="auth-mode-pill"
+                      transition={{ type: 'spring', stiffness: 420, damping: 34 }}
+                      className="absolute inset-0 bg-white dark:bg-[#173028] rounded-[13px] shadow-[0_2px_8px_rgba(6,95,70,0.10)] -z-10"
+                    />
+                  )}
+                  {isKm ? 'ចុះឈ្មោះ' : 'Register'}
                 </button>
               </div>
 
-              {error && (
-                <div className="mb-4 p-3.5 rounded-2xl bg-rose-50 border border-rose-100 text-rose-600 text-[13.5px] leading-relaxed font-battambang">
-                  <div>{error}</div>
-                  {error.includes('supabase.com') && (
-                    <div className="mt-2.5 pt-2 border-t border-rose-200/80">
-                      <a 
-                        href="https://supabase.com/dashboard" 
-                        target="_blank" 
-                        rel="noreferrer" 
-                        className="inline-flex items-center gap-1.5 font-medium text-emerald-700 hover:text-emerald-800 bg-emerald-50 hover:bg-emerald-100 px-3 py-1.5 rounded-lg border border-emerald-200 transition-colors text-xs"
-                      >
-                        <span>👉 ចូលទៅកាន់ Supabase Dashboard (ចុច Restore Project)</span>
-                      </a>
+              {/* Inline Alert Banners (Icon + Text — never color-only) */}
+              <AnimatePresence mode="wait">
+                {error && (
+                  <motion.div
+                    key="auth-error"
+                    initial={{ opacity: 0, y: -6 }}
+                    animate={{ opacity: 1, y: 0 }}
+                    exit={{ opacity: 0, y: -6 }}
+                    transition={{ duration: 0.18 }}
+                    role="alert"
+                    className="mb-4 px-4 py-3 rounded-2xl bg-rose-50 dark:bg-rose-950/30 border border-rose-200/80 dark:border-rose-500/25 text-rose-700 dark:text-rose-300 text-[13.5px] leading-[1.65]"
+                  >
+                    <div className="flex items-start gap-2.5">
+                      <AlertCircle className="w-[18px] h-[18px] shrink-0 mt-0.5 text-rose-600 dark:text-rose-400" />
+                      <span className="flex-1">{error}</span>
                     </div>
-                  )}
-                </div>
-              )}
-              {success && (
-                <div className="mb-4 p-3.5 rounded-2xl bg-emerald-50 border border-emerald-100 text-emerald-700 text-[13.5px] leading-relaxed font-battambang">
-                  {success}
-                </div>
-              )}
+                    {error.includes('supabase.com') && (
+                      <div className="mt-2.5 pt-2 border-t border-rose-200/80 dark:border-rose-500/20">
+                        <a
+                          href="https://supabase.com/dashboard"
+                          target="_blank"
+                          rel="noreferrer"
+                          className="inline-flex items-center gap-1.5 font-semibold text-[#065F46] dark:text-[#34D399] hover:underline text-xs"
+                        >
+                          <span>ចូលទៅកាន់ Supabase Dashboard (Restore Project)</span>
+                          <ArrowRight className="w-3.5 h-3.5" />
+                        </a>
+                      </div>
+                    )}
+                  </motion.div>
+                )}
 
+                {success && (
+                  <motion.div
+                    key="auth-success"
+                    initial={{ opacity: 0, y: -6 }}
+                    animate={{ opacity: 1, y: 0 }}
+                    exit={{ opacity: 0, y: -6 }}
+                    transition={{ duration: 0.18 }}
+                    role="status"
+                    className="mb-4 px-4 py-3 rounded-2xl bg-emerald-50 dark:bg-emerald-950/35 border border-emerald-200/80 dark:border-emerald-500/25 text-[#065F46] dark:text-emerald-300 text-[13.5px] leading-[1.65] flex items-start gap-2.5"
+                  >
+                    <CheckCircle2 className="w-[18px] h-[18px] shrink-0 mt-0.5 text-[#0A7355] dark:text-[#34D399]" />
+                    <span className="flex-1">{success}</span>
+                  </motion.div>
+                )}
+              </AnimatePresence>
+
+              {/* Auth Form */}
               <form onSubmit={handleSubmit} className="space-y-4">
                 {isLogin ? (
                   <>
                     <div>
-                      <label className="block text-[13.5px] font-medium text-[#12323A] mb-1.5 font-battambang">
-                        អ៊ីម៉ែល ឬ ឈ្មោះអ្នកប្រើប្រាស់
+                      <label
+                        htmlFor="login-identifier"
+                        className="block text-[13.5px] font-medium text-[#0F1F1B] dark:text-slate-200 mb-1.5 leading-[1.6]"
+                      >
+                        {isKm ? 'អ៊ីម៉ែល ឬ ឈ្មោះគណនី' : 'Email or Username'}
                       </label>
                       <div className="relative">
+                        <User
+                          aria-hidden="true"
+                          className="w-[18px] h-[18px] text-slate-400 dark:text-slate-500 absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none"
+                        />
                         <input
+                          id="login-identifier"
                           type="text"
                           required
+                          autoComplete="username"
                           value={loginIdentifier}
                           onChange={(e) => setLoginIdentifier(e.target.value)}
-                          placeholder="បញ្ចូលអ៊ីម៉ែល ឬឈ្មោះគណនី"
-                          className="w-full rounded-2xl border border-[#EAE6DC] bg-white px-4 py-3.5 text-[15px] text-[#12323A] placeholder:text-slate-400 focus:border-[#163F48] focus:outline-none focus:ring-2 focus:ring-[#163F48]/15 transition-all font-battambang"
+                          placeholder={isKm ? 'អ៊ីម៉ែល ឬ ឈ្មោះគណនី' : 'Email or username'}
+                          className={`${inputBaseClass} pl-11 pr-4 font-battambang`}
                         />
                       </div>
                     </div>
 
                     <div>
-                      <label className="block text-[13.5px] font-medium text-[#12323A] mb-1.5 font-battambang">
-                        ពាក្យសម្ងាត់
+                      <label
+                        htmlFor="login-password"
+                        className="block text-[13.5px] font-medium text-[#0F1F1B] dark:text-slate-200 mb-1.5 leading-[1.6]"
+                      >
+                        {isKm ? 'ពាក្យសម្ងាត់' : 'Password'}
                       </label>
                       <div className="relative">
+                        <Lock
+                          aria-hidden="true"
+                          className="w-[18px] h-[18px] text-slate-400 dark:text-slate-500 absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none"
+                        />
                         <input
+                          id="login-password"
                           type={showPassword ? 'text' : 'password'}
                           required
+                          autoComplete="current-password"
                           value={password}
                           onChange={(e) => setPassword(e.target.value)}
-                          placeholder="បញ្ចូលពាក្យសម្ងាត់"
-                          className="w-full rounded-2xl border border-[#EAE6DC] bg-white pl-4 pr-11 py-3.5 text-[15px] text-[#12323A] placeholder:text-slate-400 focus:border-[#163F48] focus:outline-none focus:ring-2 focus:ring-[#163F48]/15 transition-all font-rajdhani"
+                          placeholder={isKm ? 'ពាក្យសម្ងាត់' : 'Password'}
+                          className={`${inputBaseClass} pl-11 pr-12 font-rajdhani`}
                         />
                         <button
                           type="button"
-                          onClick={() => setShowPassword(!showPassword)}
-                          aria-label={showPassword ? 'លាក់ពាក្យសម្ងាត់' : 'បង្ហាញពាក្យសម្ងាត់'}
-                          className="absolute right-3.5 top-1/2 -translate-y-1/2 text-slate-400 hover:text-[#163F48] p-1"
+                          onClick={() => setShowPassword((prev) => !prev)}
+                          aria-label={
+                            showPassword
+                              ? isKm
+                                ? 'លាក់ពាក្យសម្ងាត់'
+                                : 'Hide password'
+                              : isKm
+                                ? 'បង្ហាញពាក្យសម្ងាត់'
+                                : 'Show password'
+                          }
+                          className="absolute right-1 top-1/2 -translate-y-1/2 w-11 h-11 text-slate-400 hover:text-[#0A7355] dark:hover:text-[#34D399] transition-colors flex items-center justify-center cursor-pointer"
                         >
-                          {showPassword ? <EyeOff className="w-5 h-5" /> : <Eye className="w-5 h-5" />}
+                          {showPassword ? (
+                            <EyeOff className="w-[19px] h-[19px]" />
+                          ) : (
+                            <Eye className="w-[19px] h-[19px]" />
+                          )}
                         </button>
                       </div>
                     </div>
 
-                    <div className="flex items-center justify-between pt-1">
-                      <label className="flex items-center gap-2 cursor-pointer select-none">
+                    <div className="flex items-center justify-between pt-0.5">
+                      <label className="inline-flex items-center gap-2.5 min-h-[36px] cursor-pointer select-none">
                         <input
                           type="checkbox"
                           checked={rememberMe}
                           onChange={(e) => setRememberMe(e.target.checked)}
-                          className="w-4 h-4 rounded text-[#163F48] focus:ring-[#163F48] border-[#D5CFC2] accent-[#163F48]"
+                          className="w-[17px] h-[17px] rounded border-slate-300 dark:border-slate-600 text-[#0A7355] focus:ring-[#0A7355] accent-[#0A7355] cursor-pointer"
                         />
-                        <span className="text-[13px] text-slate-600 font-battambang">ចងចាំខ្ញុំ</span>
+                        <span className="text-[13.5px] text-slate-600 dark:text-slate-300 leading-[1.6]">
+                          {isKm ? 'ចងចាំខ្ញុំ' : 'Remember me'}
+                        </span>
                       </label>
 
                       <a
                         href="https://t.me/sovansaro"
                         target="_blank"
                         rel="noopener noreferrer"
-                        className="text-[13px] text-[#163F48] hover:text-[#9A7B1C] hover:underline font-battambang"
+                        className="text-[13.5px] font-medium text-[#0A7355] dark:text-[#34D399] hover:underline leading-[1.6]"
                       >
-                        ភ្លេចលេខសម្ងាត់?
+                        {isKm ? 'ភ្លេចពាក្យសម្ងាត់?' : 'Forgot?'}
                       </a>
                     </div>
                   </>
                 ) : (
                   <>
-                    <div>
-                      <label className="block text-[13.5px] font-medium text-[#12323A] mb-1.5 font-battambang">
-                        ឈ្មោះខ្មែរ
-                      </label>
-                      <input
-                        type="text"
-                        required
-                        value={khmerName}
-                        onChange={(e) => setKhmerName(e.target.value)}
-                        placeholder="បញ្ចូលឈ្មោះខ្មែរ"
-                        className="w-full rounded-2xl border border-[#EAE6DC] bg-white px-4 py-3.5 text-[15px] text-[#12323A] placeholder:text-slate-400 focus:border-[#163F48] focus:outline-none focus:ring-2 focus:ring-[#163F48]/15 transition-all font-battambang"
-                      />
+                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
+                      <div>
+                        <label
+                          htmlFor="register-khmer-name"
+                          className="block text-[13.5px] font-medium text-[#0F1F1B] dark:text-slate-200 mb-1.5 leading-[1.6]"
+                        >
+                          {isKm ? 'ឈ្មោះខ្មែរ' : 'Khmer Name'}
+                        </label>
+                        <div className="relative">
+                          <User
+                            aria-hidden="true"
+                            className="w-[17px] h-[17px] text-slate-400 dark:text-slate-500 absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none"
+                          />
+                          <input
+                            id="register-khmer-name"
+                            type="text"
+                            required
+                            autoComplete="name"
+                            value={khmerName}
+                            onChange={(e) => setKhmerName(e.target.value)}
+                            placeholder={isKm ? 'ឈ្មោះខ្មែរ' : 'Khmer name'}
+                            className={`${inputBaseClass} pl-10 pr-3.5 font-battambang`}
+                          />
+                        </div>
+                      </div>
+
+                      <div>
+                        <label
+                          htmlFor="register-latin-name"
+                          className="block text-[13.5px] font-medium text-[#0F1F1B] dark:text-slate-200 mb-1.5 leading-[1.6]"
+                        >
+                          {isKm ? 'ឈ្មោះឡាតាំង' : 'Latin Name'}
+                        </label>
+                        <input
+                          id="register-latin-name"
+                          type="text"
+                          required
+                          autoComplete="nickname"
+                          value={latinName}
+                          onChange={(e) => setLatinName(e.target.value)}
+                          placeholder={isKm ? 'ឈ្មោះឡាតាំង' : 'Latin name'}
+                          className={`${inputBaseClass} px-4 font-rajdhani font-medium`}
+                        />
+                      </div>
                     </div>
 
                     <div>
-                      <label className="block text-[13.5px] font-medium text-[#12323A] mb-1.5 font-battambang">
-                        ឈ្មោះឡាតាំង (Latin Name)
-                      </label>
-                      <input
-                        type="text"
-                        required
-                        value={latinName}
-                        onChange={(e) => setLatinName(e.target.value)}
-                        placeholder="បញ្ចូលឈ្មោះឡាតាំង"
-                        className="w-full rounded-2xl border border-[#EAE6DC] bg-white px-4 py-3.5 text-[15px] text-[#12323A] placeholder:text-slate-400 focus:border-[#163F48] focus:outline-none focus:ring-2 focus:ring-[#163F48]/15 transition-all font-rajdhani"
-                      />
-                    </div>
-
-                    <div>
-                      <label className="block text-[13.5px] font-medium text-[#12323A] mb-1.5 font-battambang">
-                        អ៊ីម៉ែល
-                      </label>
-                      <input
-                        type="email"
-                        required
-                        value={email}
-                        onChange={(e) => setEmail(e.target.value)}
-                        placeholder="បញ្ចូលអ៊ីម៉ែល"
-                        className="w-full rounded-2xl border border-[#EAE6DC] bg-white px-4 py-3.5 text-[15px] text-[#12323A] placeholder:text-slate-400 focus:border-[#163F48] focus:outline-none focus:ring-2 focus:ring-[#163F48]/15 transition-all font-rajdhani"
-                      />
-                    </div>
-
-                    <div>
-                      <label className="block text-[13.5px] font-medium text-[#12323A] mb-1.5 font-battambang">
-                        ពាក្យសម្ងាត់
+                      <label
+                        htmlFor="register-email"
+                        className="block text-[13.5px] font-medium text-[#0F1F1B] dark:text-slate-200 mb-1.5 leading-[1.6]"
+                      >
+                        {isKm ? 'អ៊ីម៉ែល' : 'Email'}
                       </label>
                       <div className="relative">
+                        <Mail
+                          aria-hidden="true"
+                          className="w-[18px] h-[18px] text-slate-400 dark:text-slate-500 absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none"
+                        />
                         <input
+                          id="register-email"
+                          type="email"
+                          required
+                          autoComplete="email"
+                          value={email}
+                          onChange={(e) => setEmail(e.target.value)}
+                          placeholder={isKm ? 'អ៊ីម៉ែល' : 'Email address'}
+                          className={`${inputBaseClass} pl-11 pr-4 font-rajdhani font-medium`}
+                        />
+                      </div>
+                    </div>
+
+                    <div>
+                      <label
+                        htmlFor="register-password"
+                        className="block text-[13.5px] font-medium text-[#0F1F1B] dark:text-slate-200 mb-1.5 leading-[1.6]"
+                      >
+                        {isKm ? 'ពាក្យសម្ងាត់' : 'Password'}
+                      </label>
+                      <div className="relative">
+                        <Lock
+                          aria-hidden="true"
+                          className="w-[18px] h-[18px] text-slate-400 dark:text-slate-500 absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none"
+                        />
+                        <input
+                          id="register-password"
                           type={showPassword ? 'text' : 'password'}
                           required
+                          autoComplete="new-password"
                           value={password}
                           onChange={(e) => setPassword(e.target.value)}
-                          placeholder="បញ្ចូលពាក្យសម្ងាត់"
-                          className="w-full rounded-2xl border border-[#EAE6DC] bg-white pl-4 pr-11 py-3.5 text-[15px] text-[#12323A] placeholder:text-slate-400 focus:border-[#163F48] focus:outline-none focus:ring-2 focus:ring-[#163F48]/15 transition-all font-rajdhani"
+                          placeholder={isKm ? 'ពាក្យសម្ងាត់' : 'Password'}
+                          className={`${inputBaseClass} pl-11 pr-12 font-rajdhani`}
                         />
                         <button
                           type="button"
-                          onClick={() => setShowPassword(!showPassword)}
-                          aria-label={showPassword ? 'លាក់ពាក្យសម្ងាត់' : 'បង្ហាញពាក្យសម្ងាត់'}
-                          className="absolute right-3.5 top-1/2 -translate-y-1/2 text-slate-400 hover:text-[#163F48] p-1"
+                          onClick={() => setShowPassword((prev) => !prev)}
+                          aria-label={
+                            showPassword
+                              ? isKm
+                                ? 'លាក់ពាក្យសម្ងាត់'
+                                : 'Hide password'
+                              : isKm
+                                ? 'បង្ហាញពាក្យសម្ងាត់'
+                                : 'Show password'
+                          }
+                          className="absolute right-1 top-1/2 -translate-y-1/2 w-11 h-11 text-slate-400 hover:text-[#0A7355] dark:hover:text-[#34D399] transition-colors flex items-center justify-center cursor-pointer"
                         >
-                          {showPassword ? <EyeOff className="w-5 h-5" /> : <Eye className="w-5 h-5" />}
+                          {showPassword ? (
+                            <EyeOff className="w-[19px] h-[19px]" />
+                          ) : (
+                            <Eye className="w-[19px] h-[19px]" />
+                          )}
                         </button>
                       </div>
+                      <p
+                        className={`mt-1.5 text-[12px] flex items-center gap-1.5 leading-[1.55] transition-colors ${
+                          password.length >= 6
+                            ? 'text-[#0A7355] dark:text-[#34D399]'
+                            : 'text-slate-400 dark:text-slate-500'
+                        }`}
+                      >
+                        <CheckCircle2 className="w-3.5 h-3.5 shrink-0" />
+                        <span>{isKm ? 'យ៉ាងតិច ៦ តួអក្សរ' : 'At least 6 characters'}</span>
+                      </p>
                     </div>
                   </>
                 )}
@@ -624,37 +1154,78 @@ export default function AuthComponent({ onLogin }: { onLogin: (role: 'admin' | '
                 <button
                   type="submit"
                   disabled={isLoading}
-                  className="w-full mt-2 py-4 px-6 rounded-2xl bg-[#163F48] hover:bg-[#12323A] active:scale-[0.98] text-white font-battambang text-[15.5px] font-medium shadow-sm transition-all disabled:opacity-60 disabled:cursor-not-allowed flex items-center justify-center gap-2"
+                  className="w-full h-[52px] mt-1 px-6 rounded-2xl bg-gradient-to-r from-[#065F46] via-[#0A7355] to-[#0E8765] hover:brightness-105 active:scale-[0.985] text-white text-[15.5px] font-semibold shadow-[0_8px_22px_rgba(6,95,70,0.24)] transition-all disabled:opacity-60 disabled:cursor-not-allowed flex items-center justify-center gap-2 cursor-pointer whitespace-nowrap"
                 >
                   {isLoading ? (
-                    <span>កំពុងដំណើរការ...</span>
+                    <>
+                      <Loader2 className="w-5 h-5 animate-spin" />
+                      <span>{isKm ? 'កំពុងដំណើរការ...' : 'Loading...'}</span>
+                    </>
                   ) : (
                     <>
-                      <span>{isLogin ? 'ចូលប្រើប្រាស់' : 'ចុះឈ្មោះបង្កើតគណនី'}</span>
-                      <ArrowRight className="w-4 h-4 stroke-[2.5]" />
+                      <span>
+                        {isLogin
+                          ? isKm
+                            ? 'ចូលគណនី'
+                            : 'Sign In'
+                          : isKm
+                            ? 'ចុះឈ្មោះ'
+                            : 'Register'}
+                      </span>
+                      <ArrowRight className="w-4 h-4 stroke-[2.3]" />
                     </>
                   )}
                 </button>
               </form>
 
-              <div className="mt-5 text-center">
-                <a 
-                  href="https://t.me/sovansaro" 
-                  target="_blank" 
-                  rel="noopener noreferrer"
-                  className="text-[13px] text-slate-500 hover:text-[#163F48] transition-colors inline-flex items-center justify-center gap-1.5 font-battambang"
+              {/* Quick Switch Prompt */}
+              <div className="mt-5 text-center text-[13.5px] text-slate-500 dark:text-slate-400 leading-[1.65]">
+                <span>
+                  {isLogin
+                    ? isKm
+                      ? 'មិនទាន់មានគណនី? '
+                      : 'No account? '
+                    : isKm
+                      ? 'មានគណនីហើយ? '
+                      : 'Have an account? '}
+                </span>
+                <button
+                  type="button"
+                  onClick={() => switchMode(!isLogin)}
+                  className="font-semibold text-[#0A7355] dark:text-[#34D399] hover:underline cursor-pointer"
                 >
-                  <span>ជំនួយបច្ចេកទេស ៖</span>
-                  <span className="text-[#163F48] font-medium hover:underline">ទាក់ទងអ្នកគ្រប់គ្រងតាម Telegram</span>
-                </a>
+                  {isLogin
+                    ? isKm
+                      ? 'ចុះឈ្មោះ'
+                      : 'Register'
+                    : isKm
+                      ? 'ចូលគណនី'
+                      : 'Sign In'}
+                </button>
               </div>
             </div>
 
-            <div className="pt-4 border-t border-[#F0ECE2] text-center text-xs text-slate-400 font-battambang leading-relaxed">
-              ប្រព័ន្ធគ្រប់គ្រងផ្ទៃក្នុង វត្តស្នាយដួច · សម្រាប់តែអ្នកទទួលសិទ្ធិប្រើប្រាស់
+            {/* Quiet Footer Support Bar */}
+            <div className="pt-4 mt-4 border-t border-emerald-950/[0.07] dark:border-white/[0.07] flex flex-col items-center gap-1 text-center">
+              <a
+                href="https://t.me/sovansaro"
+                target="_blank"
+                rel="noopener noreferrer"
+                className="inline-flex items-center gap-1.5 text-[13px] text-slate-500 dark:text-slate-400 hover:text-[#0A7355] dark:hover:text-[#34D399] transition-colors leading-[1.6]"
+              >
+                <Send className="w-3.5 h-3.5 shrink-0" />
+                <span>
+                  {isKm ? 'ជំនួយ៖ ' : 'Support: '}
+                  <span className="font-medium text-[#0A7355] dark:text-[#34D399]">
+                    Telegram
+                  </span>
+                </span>
+              </a>
+              <p className="text-[11.5px] text-slate-400 dark:text-slate-500 leading-[1.6]">
+                {isKm ? 'ប្រព័ន្ធគ្រប់គ្រង វត្តស្នាយដួច' : 'Wat Snay Duoc'}
+              </p>
             </div>
           </div>
-
         </div>
       </div>
     </main>

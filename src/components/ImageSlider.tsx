@@ -1,4 +1,5 @@
 import React, { useState, useEffect, useCallback, useMemo } from 'react';
+import { useLanguage } from '../contexts/LanguageContext';
 
 interface SlideImage {
   id: string;
@@ -22,6 +23,8 @@ const SLIDE_IMAGES: SlideImage[] = Object.entries(slideModules)
   }));
 
 export default function ImageSlider() {
+  const { language } = useLanguage();
+  const isKm = language === 'km';
   const [currentIndex, setCurrentIndex] = useState(0);
   const [isPaused, setIsPaused] = useState(false);
   const [touchStartX, setTouchStartX] = useState<number | null>(null);
@@ -74,7 +77,6 @@ export default function ImageSlider() {
     setIsPaused(false);
   };
 
-  // Mount previous, current, and next slides so smooth crossfades never flash blank while keeping memory low
   const activeIndices = useMemo(() => {
     if (total === 0) return new Set<number>();
     if (total <= 3) return new Set(SLIDE_IMAGES.map((_, idx) => idx));
@@ -85,7 +87,6 @@ export default function ImageSlider() {
     ]);
   }, [currentIndex, total]);
 
-  // Compact sliding window of dots when there are many slides
   const visibleDotIndices = useMemo(() => {
     if (total <= 9) {
       return SLIDE_IMAGES.map((_, idx) => idx);
@@ -112,17 +113,14 @@ export default function ImageSlider() {
 
   if (total === 0) {
     return (
-      <div className="relative w-full overflow-hidden rounded-[20px] border border-black/[0.06] dark:border-white/[0.08] shadow-[0_6px_22px_rgba(14,44,52,0.12)] bg-[#163F48] dark:bg-[#0F2A31] select-none aspect-[16/10] sm:aspect-[16/9] max-h-[240px] sm:max-h-[300px] md:max-h-[340px] flex flex-col items-center justify-center text-center px-6">
+      <div className="relative w-full overflow-hidden rounded-[22px] ring-[3px] ring-white dark:ring-[#182B25] shadow-[0_10px_28px_rgba(6,95,70,0.16)] bg-gradient-to-br from-[#065F46] to-[#0D8A66] select-none aspect-[16/10] sm:aspect-[16/9] max-h-[240px] sm:max-h-[300px] md:max-h-[340px] flex flex-col items-center justify-center text-center px-6">
         <img
           src="/logo.png"
           alt="វត្តស្នាយដួច"
           className="w-14 h-14 sm:w-16 sm:h-16 object-contain opacity-95 mb-2.5"
         />
-        <p className="font-title text-lg sm:text-xl text-white leading-snug">
+        <p className="font-title text-lg sm:text-xl text-white">
           វត្តវារីបាការាម · វត្តស្នាយដួច
-        </p>
-        <p className="text-xs text-teal-100/70 font-battambang mt-1">
-          រង់ចាំបញ្ចូលរូបភាពស្លាយថ្មី
         </p>
       </div>
     );
@@ -130,7 +128,7 @@ export default function ImageSlider() {
 
   return (
     <div
-      className="relative w-full overflow-hidden rounded-[20px] border border-black/[0.06] dark:border-white/[0.08] shadow-[0_6px_22px_rgba(14,44,52,0.12)] bg-[#12323A] select-none aspect-[16/10] sm:aspect-[16/9] max-h-[240px] sm:max-h-[300px] md:max-h-[340px]"
+      className="relative w-full overflow-hidden rounded-[22px] ring-[3px] ring-white dark:ring-[#182B25] shadow-[0_10px_28px_rgba(6,95,70,0.16)] bg-emerald-950 select-none aspect-[16/10] sm:aspect-[16/9] max-h-[235px] sm:max-h-[300px] md:max-h-[340px]"
       onMouseEnter={() => setIsPaused(true)}
       onMouseLeave={() => setIsPaused(false)}
       onTouchStart={handleTouchStart}
@@ -164,14 +162,53 @@ export default function ImageSlider() {
               decoding="async"
               className={`w-full h-full object-cover object-center transform-gpu will-change-transform transition-transform duration-[7500ms] ease-out ${driftClass}`}
             />
-            <div className="absolute inset-0 bg-gradient-to-t from-black/35 via-transparent to-black/5 pointer-events-none" />
+            <div className="absolute inset-0 bg-gradient-to-t from-black/60 via-black/15 to-transparent pointer-events-none" />
           </div>
         );
       })}
 
-      {/* Minimal tiny centered dots */}
+      {/* Welcome Caption Overlay (Bottom-Left) */}
+      <div className="absolute bottom-6 left-4 right-24 z-20 pointer-events-none">
+        <p className="text-[12.5px] sm:text-sm font-medium text-white/95 drop-shadow-sm leading-[1.6]">
+          {isKm ? 'សូមស្វាគមន៍មកកាន់កម្មវិធី' : 'Welcome to'}
+        </p>
+        <p className="text-[14px] sm:text-base font-title text-white drop-shadow-sm leading-[1.55]">
+          {isKm ? 'គ្រប់គ្រងទិន្នន័យ វត្តស្នាយដួច' : 'Wat Snay Duoc Management'}
+        </p>
+        <span className="inline-block w-8 h-[3px] rounded-full bg-[#F5B724] mt-1" />
+      </div>
+
+      {/* Subtle Emerald Wave + Delicate Lotus Accent (Bottom-Right) */}
+      <svg
+        viewBox="0 0 120 56"
+        fill="none"
+        xmlns="http://www.w3.org/2000/svg"
+        aria-hidden="true"
+        className="absolute bottom-0 right-0 w-28 sm:w-36 h-auto z-20 pointer-events-none select-none"
+      >
+        <path
+          d="M120 56H0C22 46 44 30 74 26C95 23 110 14 120 0V56Z"
+          fill="url(#slider-wave-grad)"
+          fillOpacity="0.92"
+        />
+        {/* Delicate lotus silhouette */}
+        <g transform="translate(74, 16) scale(0.9)">
+          <path d="M18 28C10 26 4 21 3 16C9 15 14 18 18 24C22 18 27 15 33 16C32 21 26 26 18 28Z" fill="#6EE7B7" fillOpacity="0.85" />
+          <path d="M18 26C12 22 9 14 11 8C15 11 17 16 18 22C19 16 21 11 25 8C27 14 24 22 18 26Z" fill="#F9A8D4" />
+          <path d="M18 25C15 19 15 11 18 5C21 11 21 19 18 25Z" fill="#FCE7F3" />
+          <circle cx="18" cy="24" r="2.2" fill="#FBBF24" />
+        </g>
+        <defs>
+          <linearGradient id="slider-wave-grad" x1="15" y1="56" x2="115" y2="8" gradientUnits="userSpaceOnUse">
+            <stop stopColor="#065F46" />
+            <stop offset="1" stopColor="#10B981" />
+          </linearGradient>
+        </defs>
+      </svg>
+
+      {/* Minimal Centered Pagination Dots */}
       {total > 1 && (
-        <div className="absolute bottom-2.5 left-0 right-0 flex items-center justify-center gap-1 z-20 pointer-events-none">
+        <div className="absolute bottom-2.5 left-0 right-0 flex items-center justify-center gap-1.5 z-20 pointer-events-none">
           {visibleDotIndices.map((idx, pos) => {
             const isActive = currentIndex === idx;
             const isEdge =
@@ -186,10 +223,10 @@ export default function ImageSlider() {
                 aria-label={`Go to slide ${idx + 1}`}
                 className={`rounded-full transition-all duration-500 ease-out cursor-pointer pointer-events-auto ${
                   isActive
-                    ? 'w-3.5 h-1 bg-[#E2BD42]'
+                    ? 'w-5 h-1.5 bg-[#F5B724] shadow-xs'
                     : isEdge
                       ? 'w-[3px] h-[3px] bg-white/45'
-                      : 'w-1 h-1 bg-white/70 hover:bg-white'
+                      : 'w-1.5 h-1.5 bg-white/75 hover:bg-white'
                 }`}
               />
             );

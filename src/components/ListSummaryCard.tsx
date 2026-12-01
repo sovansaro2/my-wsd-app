@@ -1,5 +1,6 @@
 import React from 'react';
-import { FolderOpen, BookOpen, ChevronRight } from 'lucide-react';
+import { BookOpen, Layers, BookmarkCheck, FileCheck2, ChevronRight } from 'lucide-react';
+import { IOSFolder } from './ui/IOSFolder';
 
 interface SeilPeriod {
   id: string;
@@ -75,7 +76,6 @@ export const ListSummaryCard: React.FC<ListSummaryCardProps> = ({
   const totalAll = otherTotal + financeTotal;
   const totalOpen = otherActiveCount + financeActiveCount;
   const totalClosed = otherClosedCount + financeClosedCount;
-  const openPercent = totalAll > 0 ? Math.round((totalOpen / totalAll) * 100) : 0;
 
   const breakdownItems: Array<{
     key: 'categories' | 'records';
@@ -90,7 +90,7 @@ export const ListSummaryCard: React.FC<ListSummaryCardProps> = ({
       key: 'records',
       title: isKm ? 'បញ្ជីចំណូល-ចំណាយ' : 'Finance Lists',
       subtitle: isKm ? 'កំណត់ត្រាតាមវេនសីលនីមួយៗ' : 'Records by Seil periods',
-      icon: <BookOpen className="w-[21px] h-[21px] text-[#163F48] dark:text-[#E2BD42] stroke-[1.75] shrink-0" />,
+      icon: <BookOpen className="w-7 h-7 sm:w-8 sm:h-8 text-[#0A7355] dark:text-[#34D399] stroke-[1.7] shrink-0" />,
       total: financeTotal,
       open: financeActiveCount,
       closed: financeClosedCount,
@@ -99,7 +99,7 @@ export const ListSummaryCard: React.FC<ListSummaryCardProps> = ({
       key: 'categories',
       title: isKm ? 'បញ្ជីផ្សេងៗ' : 'Other Lists',
       subtitle: isKm ? 'គម្រោងកសាង និងកម្មវិធីបុណ្យ' : 'Construction & event lists',
-      icon: <FolderOpen className="w-[21px] h-[21px] text-[#163F48] dark:text-[#E2BD42] stroke-[1.75] shrink-0" />,
+      icon: <IOSFolder className="w-8 h-7 sm:w-9 sm:h-7.5 shrink-0" variant="amber" />,
       total: otherTotal,
       open: otherActiveCount,
       closed: otherClosedCount,
@@ -107,126 +107,159 @@ export const ListSummaryCard: React.FC<ListSummaryCardProps> = ({
   ];
 
   return (
-    <section aria-label={isKm ? 'ទិដ្ឋភាពទូទៅនៃបញ្ជី' : 'Lists Overview'} className="space-y-3 font-battambang">
-      <div className="flex items-center justify-between px-1">
-        <h3 className="font-title text-[14.5px] sm:text-base text-[#12323A] dark:text-white">
-          {isKm ? 'ទិដ្ឋភាពទូទៅនៃបញ្ជី' : 'Lists Overview'}
-        </h3>
-        <span className="text-xs text-[#6B7477] dark:text-slate-400">
-          {isKm ? 'សរុប ' : 'Total '}
-          <strong className="font-rajdhani font-bold tabular-nums text-[#12323A] dark:text-[#E2BD42]">
-            {formatNum(totalAll)}
-          </strong>
-          {isKm ? ' បញ្ជី' : ' lists'}
-        </span>
-      </div>
-
-      {/* Primary Sanctuary Deep Teal Summary Card */}
-      <div className="bg-gradient-to-br from-[#184650] via-[#143942] to-[#0F2C34] dark:from-[#12323A] dark:via-[#0F2A31] dark:to-[#0A1D22] rounded-[20px] p-5 sm:p-6 text-white shadow-[0_8px_24px_rgba(14,44,52,0.16)] border border-white/[0.08]">
-        <div className="grid grid-cols-3 divide-x divide-white/15 text-center">
-          <div className="px-2">
-            <div className="text-xl sm:text-2xl font-bold text-white font-rajdhani tabular-nums leading-tight">
-              {formatNum(totalAll)}
-            </div>
-            <div className="text-[11px] sm:text-xs text-teal-100/75 mt-1">
-              {isKm ? 'សរុបទាំងអស់' : 'Total Lists'}
-            </div>
+    <div className="space-y-5 font-battambang">
+      {/* Section 3: Emerald Gradient Summary Banner */}
+      <section aria-label={isKm ? 'ព័ត៌មានសរុបនៃបញ្ជី' : 'Lists Overview'} className="space-y-2.5">
+        <div className="flex items-center justify-between px-0.5">
+          <div className="flex items-center gap-2">
+            <span className="w-1 h-4.5 rounded-full bg-[#0A7355] dark:bg-[#34D399]" aria-hidden="true" />
+            <h3 className="font-title text-[14.5px] sm:text-[15.5px] text-[#0F1F1B] dark:text-white">
+              {isKm ? 'ព័ត៌មានសរុបនៃបញ្ជី' : 'Lists Overview'}
+            </h3>
           </div>
-
-          <div className="px-2">
-            <div className="text-xl sm:text-2xl font-bold text-[#E2BD42] font-rajdhani tabular-nums leading-tight">
-              {formatNum(totalOpen)}
-            </div>
-            <div className="text-[11px] sm:text-xs text-[#E2BD42]/90 mt-1">
-              {isKm ? 'កំពុងបើក' : 'Active'}
-            </div>
-          </div>
-
-          <div className="px-2">
-            <div className="text-xl sm:text-2xl font-bold text-teal-100/85 font-rajdhani tabular-nums leading-tight">
-              {formatNum(totalClosed)}
-            </div>
-            <div className="text-[11px] sm:text-xs text-teal-100/70 mt-1">
-              {isKm ? 'បានបិទ' : 'Closed'}
-            </div>
-          </div>
-        </div>
-
-        <div className="mt-4 pt-3.5 border-t border-white/12">
-          <div className="flex items-center justify-between text-[11px] sm:text-xs text-teal-100/75 mb-2">
-            <span>{isKm ? 'អត្រាបញ្ជីកំពុងដំណើរការ' : 'Active lists ratio'}</span>
-            <span className="font-rajdhani font-semibold tabular-nums text-[#E2BD42]">
-              {isKm ? `${toKhmerNum(openPercent)}%` : `${openPercent}%`}
+          <button
+            type="button"
+            onClick={() => onNavigateTab?.('records')}
+            className="inline-flex items-center gap-0.5 text-xs font-medium text-[#0A7355] dark:text-[#34D399] hover:opacity-80 transition-opacity cursor-pointer leading-[1.6]"
+          >
+            <span>
+              {isKm ? 'សរុប ' : 'Total '}
+              <strong className="font-rajdhani font-bold tabular-nums">{formatNum(totalAll)}</strong>
+              {isKm ? ' បញ្ជី' : ' lists'}
             </span>
-          </div>
-          <div className="w-full h-1.5 rounded-full bg-white/15 overflow-hidden">
-            <div
-              className="h-full rounded-full bg-[#E2BD42] transition-all duration-500"
-              style={{ width: `${openPercent}%` }}
-            />
+            <ChevronRight className="w-3.5 h-3.5 shrink-0" />
+          </button>
+        </div>
+
+        <div className="bg-gradient-to-r from-[#066349] via-[#0A7D5C] to-[#109870] dark:from-[#064A37] dark:via-[#085E46] dark:to-[#0B7356] rounded-[20px] py-4 px-3 sm:py-5 sm:px-5 text-white shadow-[0_8px_24px_rgba(6,95,70,0.2)] relative overflow-hidden">
+          {/* Subtle temple spire watermark on bottom-right */}
+          <svg
+            viewBox="0 0 120 80"
+            fill="none"
+            aria-hidden="true"
+            className="absolute bottom-0 right-1 w-28 h-auto opacity-12 pointer-events-none select-none"
+          >
+            <path d="M60 6L66 24H78L70 36H84L75 50H94V80H26V50H45L36 36H50L42 24H54L60 6Z" fill="white" />
+          </svg>
+
+          <div className="relative z-10 grid grid-cols-3 divide-x divide-white/20">
+            <div className="flex items-center justify-center gap-2 sm:gap-3 px-1.5">
+              <Layers className="w-5 h-5 sm:w-6 sm:h-6 text-emerald-100/90 stroke-[1.7] shrink-0" />
+              <div className="min-w-0 text-left">
+                <div className="text-lg sm:text-2xl font-bold text-white font-rajdhani tabular-nums leading-tight">
+                  {formatNum(totalAll)}
+                </div>
+                <div className="text-[10.5px] sm:text-xs text-emerald-50/85 leading-[1.55] truncate">
+                  {isKm ? 'សរុបទាំងអស់' : 'Total'}
+                </div>
+              </div>
+            </div>
+
+            <div className="flex items-center justify-center gap-2 sm:gap-3 px-1.5">
+              <BookmarkCheck className="w-5 h-5 sm:w-6 sm:h-6 text-[#FDE047] stroke-[1.7] shrink-0" />
+              <div className="min-w-0 text-left">
+                <div className="text-lg sm:text-2xl font-bold text-white font-rajdhani tabular-nums leading-tight">
+                  {formatNum(totalOpen)}
+                </div>
+                <div className="text-[10.5px] sm:text-xs text-emerald-50/85 leading-[1.55] truncate">
+                  {isKm ? 'កំពុងបើក' : 'Active'}
+                </div>
+              </div>
+            </div>
+
+            <div className="flex items-center justify-center gap-2 sm:gap-3 px-1.5">
+              <FileCheck2 className="w-5 h-5 sm:w-6 sm:h-6 text-emerald-100/90 stroke-[1.7] shrink-0" />
+              <div className="min-w-0 text-left">
+                <div className="text-lg sm:text-2xl font-bold text-white font-rajdhani tabular-nums leading-tight">
+                  {formatNum(totalClosed)}
+                </div>
+                <div className="text-[10.5px] sm:text-xs text-emerald-50/85 leading-[1.55] truncate">
+                  {isKm ? 'បានបិទ' : 'Closed'}
+                </div>
+              </div>
+            </div>
           </div>
         </div>
-      </div>
+      </section>
 
-      {/* Native iOS / Fintech Grouped Ledger Rows */}
-      <div className="app-card rounded-[20px] overflow-hidden divide-y divide-[#EFECE4] dark:divide-white/[0.06]">
-        {breakdownItems.map((item) => {
-          const rowContent = (
-            <div className="flex items-center justify-between gap-3 w-full">
-              <div className="flex items-center gap-3.5 min-w-0 flex-1">
-                {item.icon}
-                <div className="min-w-0 flex-1">
-                  <h4 className="font-semibold text-[14.5px] sm:text-[15px] text-[#12323A] dark:text-white leading-snug truncate">
-                    {item.title}
-                  </h4>
-                  <p className="text-xs text-[#6B7477] dark:text-slate-400 mt-0.5 truncate">
-                    {item.subtitle}
-                  </p>
+      {/* Section 4: Separate Crisp White Floating List Cards */}
+      <section aria-label={isKm ? 'បញ្ជីទិន្នន័យសំខាន់ៗ' : 'Main Lists'} className="space-y-2.5">
+        <div className="flex items-center justify-between px-0.5">
+          <div className="flex items-center gap-2">
+            <span className="w-1 h-4.5 rounded-full bg-[#0A7355] dark:bg-[#34D399]" aria-hidden="true" />
+            <h3 className="font-title text-[14.5px] sm:text-[15.5px] text-[#0F1F1B] dark:text-white">
+              {isKm ? 'បញ្ជីទិន្នន័យសំខាន់ៗ' : 'Main Records'}
+            </h3>
+          </div>
+          <button
+            type="button"
+            onClick={() => onNavigateTab?.('categories')}
+            className="inline-flex items-center gap-0.5 text-xs font-medium text-[#0A7355] dark:text-[#34D399] hover:opacity-80 transition-opacity cursor-pointer leading-[1.6]"
+          >
+            <span>{isKm ? 'មើលទាំងអស់' : 'View all'}</span>
+            <ChevronRight className="w-3.5 h-3.5 shrink-0" />
+          </button>
+        </div>
+
+        <div className="space-y-2.5">
+          {breakdownItems.map((item) => {
+            const rowContent = (
+              <div className="flex items-center justify-between gap-3 w-full">
+                <div className="flex items-center gap-3.5 min-w-0 flex-1">
+                  {item.icon}
+                  <div className="min-w-0 flex-1">
+                    <h4 className="font-semibold text-[14px] sm:text-[15px] text-[#0F1F1B] dark:text-white truncate">
+                      {item.title}
+                    </h4>
+                    <p className="text-[11.5px] sm:text-xs text-slate-500 dark:text-slate-400 truncate">
+                      {item.subtitle}
+                    </p>
+                  </div>
+                </div>
+
+                <div className="flex items-center gap-2 shrink-0">
+                  <div className="text-right">
+                    <div className="text-[16px] sm:text-[17px] font-bold text-[#0A7355] dark:text-[#34D399] font-rajdhani tabular-nums leading-tight">
+                      {formatNum(item.total)}
+                    </div>
+                    <div className="text-[11px] text-slate-500 dark:text-slate-400 leading-[1.6] whitespace-nowrap">
+                      <span className="text-[#0A7355] dark:text-[#34D399] font-medium">
+                        {isKm ? `បើក ${formatNum(item.open)}` : `${formatNum(item.open)} open`}
+                      </span>
+                      <span className="mx-1 text-slate-300 dark:text-slate-600" aria-hidden="true">·</span>
+                      <span>
+                        {isKm ? `បិទ ${formatNum(item.closed)}` : `${formatNum(item.closed)} closed`}
+                      </span>
+                    </div>
+                  </div>
+                  {onNavigateTab && (
+                    <ChevronRight className="w-4 h-4 text-slate-400 dark:text-slate-500 group-hover:text-[#0A7355] dark:group-hover:text-[#34D399] group-hover:translate-x-0.5 transition-all shrink-0" />
+                  )}
                 </div>
               </div>
-
-              <div className="flex items-center gap-3 shrink-0">
-                <div className="text-right">
-                  <div className="text-[15px] sm:text-base font-bold text-[#12323A] dark:text-white font-rajdhani tabular-nums leading-tight">
-                    {formatNum(item.total)}
-                  </div>
-                  <div className="text-[11px] text-[#6B7477] dark:text-slate-400 mt-0.5 whitespace-nowrap">
-                    <span className="text-[#163F48] dark:text-[#E2BD42] font-medium">
-                      {isKm ? `បើក ${formatNum(item.open)}` : `${formatNum(item.open)} open`}
-                    </span>
-                    <span className="mx-1" aria-hidden="true">·</span>
-                    <span>
-                      {isKm ? `បិទ ${formatNum(item.closed)}` : `${formatNum(item.closed)} closed`}
-                    </span>
-                  </div>
-                </div>
-                {onNavigateTab && (
-                  <ChevronRight className="w-4 h-4 text-[#9AA3A6] dark:text-slate-500 group-hover:translate-x-0.5 transition-transform shrink-0" />
-                )}
-              </div>
-            </div>
-          );
-
-          if (onNavigateTab) {
-            return (
-              <button
-                key={item.key}
-                type="button"
-                onClick={() => onNavigateTab(item.key)}
-                className="group w-full min-h-[68px] text-left px-4 sm:px-5 py-3.5 hover:bg-[#FAF8F4] dark:hover:bg-white/[0.03] active:bg-[#F2EFE8] dark:active:bg-white/[0.05] transition-colors cursor-pointer focus-visible:outline-none"
-              >
-                {rowContent}
-              </button>
             );
-          }
 
-          return (
-            <div key={item.key} className="min-h-[68px] px-4 sm:px-5 py-3.5 flex items-center">
-              {rowContent}
-            </div>
-          );
-        })}
-      </div>
-    </section>
+            if (onNavigateTab) {
+              return (
+                <button
+                  key={item.key}
+                  type="button"
+                  onClick={() => onNavigateTab(item.key)}
+                  className="group w-full app-card rounded-[18px] min-h-[70px] text-left px-4 sm:px-5 py-3.5 hover:border-[#0A7355]/25 dark:hover:border-[#34D399]/30 active:scale-[0.985] transition-all cursor-pointer focus-visible:outline-none"
+                >
+                  {rowContent}
+                </button>
+              );
+            }
+
+            return (
+              <div key={item.key} className="app-card rounded-[18px] min-h-[70px] px-4 sm:px-5 py-3.5 flex items-center">
+                {rowContent}
+              </div>
+            );
+          })}
+        </div>
+      </section>
+    </div>
   );
 };

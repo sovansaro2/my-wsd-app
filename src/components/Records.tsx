@@ -71,10 +71,10 @@ const PeriodCard = React.memo(function PeriodCard({
     <div 
       onClick={() => onClick(period)}
       style={{ contentVisibility: 'auto', containIntrinsicSize: '0 140px' }}
-      className="relative flex flex-col items-center justify-between p-2.5 sm:p-4 app-card rounded-[16px] sm:rounded-[20px] hover:border-[#163F48]/35 dark:hover:border-[#E2BD42]/45 hover:shadow-md transition-all duration-150 active:scale-[0.95] cursor-pointer group text-center overflow-hidden"
+      className="relative flex flex-col items-center justify-between p-2.5 sm:p-4 app-card rounded-[16px] sm:rounded-[20px] hover:border-[#0A7355]/30 dark:hover:border-[#34D399]/40 hover:shadow-md transition-all duration-150 active:scale-[0.95] cursor-pointer group text-center overflow-hidden"
     >
       {!isAdmin && (
-        <div className="absolute inset-0 z-20 bg-[#0B171B]/50 dark:bg-black/60 flex flex-col items-center justify-center pointer-events-none transition-all">
+        <div className="absolute inset-0 z-20 bg-slate-950/45 dark:bg-black/60 flex flex-col items-center justify-center pointer-events-none transition-all">
           <div className="w-8 h-8 sm:w-10 sm:h-10 rounded-full bg-black/35 flex items-center justify-center border border-white/35">
             <Lock className="w-4 h-4 sm:w-5 sm:h-5 text-white drop-shadow-md" />
           </div>
@@ -87,7 +87,7 @@ const PeriodCard = React.memo(function PeriodCard({
             e.stopPropagation();
             onEdit(period, e);
           }}
-          className="absolute top-1.5 right-1.5 sm:top-2.5 sm:right-2.5 p-1 sm:p-1.5 text-[#7A8F94] hover:text-[#163F48] dark:text-slate-400 dark:hover:text-[#E2BD42] rounded-lg transition-colors z-10 cursor-pointer"
+          className="absolute top-1.5 right-1.5 sm:top-2.5 sm:right-2.5 p-1 sm:p-1.5 text-slate-400 hover:text-[#0A7355] dark:text-slate-500 dark:hover:text-[#34D399] rounded-lg transition-colors z-10 cursor-pointer"
           title="កែប្រែ ឬលុប"
         >
           <Pencil className="w-3 h-3 sm:w-3.5 sm:h-3.5" />
@@ -647,32 +647,30 @@ export default function Records({ userRole, onAddRecord }: RecordsProps = {}) {
     return (
       <>
       <div className="flex flex-col transition-colors duration-200 pb-6 md:pb-4 font-battambang relative">
-        <div className="app-card rounded-[20px] px-4 sm:px-6 py-3.5 sm:py-4 mb-4 sm:mb-5">
-          <div className="w-full flex items-center justify-between gap-3">
-            <div className="min-w-0">
-              <h1 className="text-base sm:text-xl font-title text-[#12323A] dark:text-white leading-tight truncate">{t('records_title')}</h1>
-              <p className="text-[11px] sm:text-xs text-[#5C7378] dark:text-slate-400 mt-0.5">{t('records_total_periods', { count: periods.length })}</p>
-            </div>
-            {userRole === 'admin' && (
-              <div className="flex items-center gap-2 shrink-0">
-                <button
-                  onClick={() => setShowExcelImport(true)}
-                  className="inline-flex items-center justify-center gap-1.5 min-h-[38px] px-3 py-2 text-xs sm:text-sm font-medium text-[#163F48] dark:text-[#E2BD42] bg-transparent border border-[#E5E0D5] dark:border-white/[0.12] hover:border-[#163F48] dark:hover:border-[#E2BD42] rounded-xl transition-all active:scale-95 cursor-pointer whitespace-nowrap"
-                  title={language === 'en' ? 'Import from Excel (.xlsb / .xlsx / .xls / .csv)' : 'នាំចូលទិន្នន័យពី Excel (.xlsb / .xlsx / .xls)'}
-                >
-                  <FileSpreadsheet className="w-4 h-4" />
-                  <span className="hidden sm:inline">{language === 'en' ? 'Import Excel' : 'នាំចូល Excel'}</span>
-                </button>
-                <button 
-                  onClick={openAddSeilModal}
-                  className="flex items-center justify-center gap-1.5 min-h-[38px] px-3.5 py-2 bg-[#163F48] hover:bg-[#12323A] text-white text-xs sm:text-sm font-medium rounded-xl transition-all active:scale-95 shadow-sm cursor-pointer whitespace-nowrap shrink-0"
-                >
-                  <Plus className="w-4 h-4" />
-                  <span>{t('records_btn_add_new')}</span>
-                </button>
-              </div>
-            )}
+        <div className="flex items-center justify-between gap-3 px-0.5 mb-3.5 sm:mb-5">
+          <div className="min-w-0">
+            <h1 className="hidden md:block text-xl font-title text-[#0F1F1B] dark:text-white leading-tight truncate">{t('records_title')}</h1>
+            <p className="text-xs sm:text-[13px] text-slate-500 dark:text-slate-400 md:mt-0.5">{t('records_total_periods', { count: periods.length })}</p>
           </div>
+          {userRole === 'admin' && (
+            <div className="flex items-center gap-2 shrink-0">
+              <button
+                onClick={() => setShowExcelImport(true)}
+                className="inline-flex items-center justify-center gap-1.5 min-h-[38px] px-3 py-2 text-xs sm:text-sm font-medium text-[#0A7355] dark:text-[#34D399] bg-white dark:bg-[#111F1B] border border-emerald-950/[0.1] dark:border-emerald-400/20 hover:border-[#0A7355]/50 dark:hover:border-[#34D399]/50 rounded-xl transition-all active:scale-95 shadow-xs cursor-pointer whitespace-nowrap"
+                title={language === 'en' ? 'Import from Excel (.xlsb / .xlsx / .xls / .csv)' : 'នាំចូលទិន្នន័យពី Excel (.xlsb / .xlsx / .xls)'}
+              >
+                <FileSpreadsheet className="w-4 h-4" />
+                <span className="hidden sm:inline">{language === 'en' ? 'Import Excel' : 'នាំចូល Excel'}</span>
+              </button>
+              <button 
+                onClick={openAddSeilModal}
+                className="flex items-center justify-center gap-1.5 min-h-[38px] px-3.5 py-2 bg-[#0A7355] hover:bg-[#065F46] text-white text-xs sm:text-sm font-medium rounded-xl transition-all active:scale-95 shadow-xs cursor-pointer whitespace-nowrap shrink-0"
+              >
+                <Plus className="w-4 h-4" />
+                <span>{t('records_btn_add_new')}</span>
+              </button>
+            </div>
+          )}
         </div>
 
         <div className="flex-1 w-full">
