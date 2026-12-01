@@ -264,7 +264,7 @@ export default function Reports({ userRole, onBack }: { userRole: 'admin' | 'use
               animate={{ opacity: 1 }}
               exit={{ opacity: 0 }}
               onClick={closePreview}
-              className="fixed inset-0 bg-black/70"
+              className="fixed inset-0 bg-[#031F18]/65 dark:bg-black/75 backdrop-blur-md"
             />
             <motion.div
               initial={{ opacity: 0, scale: 0.96 }}
@@ -339,7 +339,7 @@ export default function Reports({ userRole, onBack }: { userRole: 'admin' | 'use
               animate={{ opacity: 1 }}
               exit={{ opacity: 0 }}
               onClick={() => setShowAccessDenied(false)}
-              className="fixed inset-0 bg-black/55"
+              className="fixed inset-0 bg-[#031F18]/55 dark:bg-black/65 backdrop-blur-md"
             />
             <motion.div
               initial={{ opacity: 0, scale: 0.95, y: 10 }}
@@ -373,7 +373,7 @@ export default function Reports({ userRole, onBack }: { userRole: 'admin' | 'use
               animate={{ opacity: 1 }}
               exit={{ opacity: 0 }}
               onClick={() => setReportToDelete(null)}
-              className="fixed inset-0 bg-black/55"
+              className="fixed inset-0 bg-[#031F18]/55 dark:bg-black/65 backdrop-blur-md"
             />
             <motion.div
               initial={{ opacity: 0, scale: 0.95, y: 10 }}

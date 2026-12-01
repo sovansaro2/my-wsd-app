@@ -9,6 +9,7 @@ import {
 import ImageSlider from './ImageSlider';
 import { ListSummaryCard } from './ListSummaryCard';
 import { LoadingScreen } from './ui/LoadingScreen';
+import { EmeraldHeaderBackdrop } from './ui/EmeraldHeaderBackdrop';
 import { useLanguage } from '../contexts/LanguageContext';
 
 interface SeilPeriod {
@@ -81,8 +82,6 @@ export default function Dashboard({
       title: isKm ? 'ប្រតិទិន' : 'Calendar',
       subtitle: isKm ? 'ថ្ងៃសីល បុណ្យ' : 'Holy days',
       icon: CalendarDays,
-      iconColor: 'text-[#0A7355] dark:text-[#34D399]',
-      cardTint: 'bg-[#F2FBF7] dark:bg-[#11241E] border-emerald-500/12 dark:border-emerald-400/15',
       onClick: () => onOpenCalendar?.(),
     },
     {
@@ -90,8 +89,6 @@ export default function Dashboard({
       title: isKm ? 'អំពីវត្ត' : 'Monastery',
       subtitle: isKm ? 'ប្រវត្តិវត្ត' : 'History',
       icon: Landmark,
-      iconColor: 'text-[#D98A16] dark:text-[#FBBF24]',
-      cardTint: 'bg-[#FEFBF2] dark:bg-[#1E1C14] border-amber-500/12 dark:border-amber-400/15',
       onClick: () => onNavigateTab?.('history'),
     },
     {
@@ -99,8 +96,6 @@ export default function Dashboard({
       title: isKm ? 'បរិច្ចាគ' : 'Donations',
       subtitle: isKm ? 'សប្បុរសជន' : 'Benefactors',
       icon: Heart,
-      iconColor: 'text-[#1D74D8] dark:text-[#60A5FA]',
-      cardTint: 'bg-[#F3F8FE] dark:bg-[#121D29] border-blue-500/12 dark:border-blue-400/15',
       onClick: () => onNavigateTab?.('donations'),
     },
     {
@@ -108,8 +103,6 @@ export default function Dashboard({
       title: isKm ? 'របាយការណ៍' : 'Reports',
       subtitle: isKm ? 'សង្ខេបបញ្ជី' : 'Summary',
       icon: BarChart3,
-      iconColor: 'text-[#7C3AED] dark:text-[#A78BFA]',
-      cardTint: 'bg-[#F8F5FE] dark:bg-[#1C1628] border-violet-500/12 dark:border-violet-400/15',
       onClick: () => onNavigateTab?.('reports'),
     },
   ];
@@ -118,21 +111,7 @@ export default function Dashboard({
     <div className="flex flex-col pb-6 md:pb-4 font-battambang transition-colors duration-200">
       {/* Curved Emerald Header Backdrop (Mobile) + Single Shared Hero Slider */}
       <div className="relative -mx-3.5 -mt-4 px-3.5 pt-2.5 pb-1 md:mx-0 md:mt-0 md:px-0 md:pt-0 md:pb-0 md:mb-5">
-        <div
-          aria-hidden="true"
-          className="md:hidden absolute inset-x-0 -top-72 h-[calc(66%+18rem)] bg-gradient-to-b from-[#065F46] via-[#065F46] via-75% to-[#11926C] dark:from-[#063E2F] dark:via-[#063E2F] dark:via-75% dark:to-[#0A624B] rounded-b-[32px] overflow-hidden pointer-events-none"
-        >
-          {/* Subtle decorative leaf arc */}
-          <svg
-            viewBox="0 0 220 120"
-            fill="none"
-            className="absolute -top-4 right-0 w-44 h-auto opacity-15 select-none"
-          >
-            <path d="M180 10C150 35 125 65 110 105" stroke="white" strokeWidth="1.5" strokeLinecap="round" />
-            <path d="M165 25C142 18 122 28 118 48C138 50 156 42 165 25Z" fill="white" fillOpacity="0.45" />
-            <path d="M142 54C165 48 184 58 186 76C166 78 150 70 142 54Z" fill="white" fillOpacity="0.35" />
-          </svg>
-        </div>
+        <EmeraldHeaderBackdrop heightClassName="h-[calc(66%+18rem)]" />
         <div className="relative z-10">
           <ImageSlider />
         </div>
@@ -145,7 +124,7 @@ export default function Dashboard({
           </div>
         )}
 
-        {/* Section 2: 4-Column Crisp Pastel Feature Cards (Real App Navigation) */}
+        {/* Section 2: 4-Column Unified Emerald Quick Access Cards */}
         <section aria-label={isKm ? 'មុខងារសំខាន់ៗ' : 'Quick Access'}>
           <div className="grid grid-cols-4 gap-2 sm:gap-3.5">
             {quickCards.map((item) => {
@@ -155,9 +134,9 @@ export default function Dashboard({
                   key={item.id}
                   type="button"
                   onClick={item.onClick}
-                  className={`group ${item.cardTint} border rounded-[18px] sm:rounded-[20px] px-1.5 py-3 sm:px-3 sm:py-4 flex flex-col items-center justify-center text-center shadow-[0_2px_10px_rgba(6,95,70,0.04)] hover:shadow-md active:scale-[0.95] transition-all duration-150 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0A7355]/30`}
+                  className="group bg-white dark:bg-[#111F1B] border border-emerald-950/[0.06] dark:border-emerald-400/12 rounded-[18px] sm:rounded-[20px] px-1.5 py-3 sm:px-3 sm:py-4 flex flex-col items-center justify-center text-center shadow-[0_2px_10px_rgba(6,95,70,0.04)] hover:border-[#0A7355]/25 dark:hover:border-[#34D399]/30 hover:shadow-md active:scale-[0.95] transition-all duration-150 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0A7355]/30"
                 >
-                  <Icon className={`w-[22px] h-[22px] sm:w-6 sm:h-6 ${item.iconColor} stroke-[1.85] group-hover:scale-105 transition-transform shrink-0 mb-1.5`} />
+                  <Icon className="w-[22px] h-[22px] sm:w-6 sm:h-6 text-[#0A7355] dark:text-[#34D399] stroke-[1.85] group-hover:scale-105 transition-transform shrink-0 mb-1.5" />
                   <span className="text-[12px] sm:text-[13.5px] font-semibold text-[#0F1F1B] dark:text-white leading-[1.6] whitespace-nowrap">
                     {item.title}
                   </span>

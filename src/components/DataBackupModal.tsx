@@ -103,7 +103,7 @@ export default function DataBackupModal({ isOpen, onClose }: DataBackupModalProp
   };
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-6 bg-slate-900/55 font-battambang">
+    <div className="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-6 bg-[#031F18]/55 dark:bg-black/65 backdrop-blur-md font-battambang">
       <div 
         className="w-full max-w-lg bg-white dark:bg-[#10252C] rounded-2xl border border-[#EAE6DC] dark:border-teal-900/40 shadow-2xl overflow-hidden flex flex-col"
         onClick={e => e.stopPropagation()}

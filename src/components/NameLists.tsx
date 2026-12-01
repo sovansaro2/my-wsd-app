@@ -5,6 +5,7 @@ import { Plus, Pencil, Star, Edit2, Trash2, Loader2, X, Check, Bell, Award, Down
 import { IOSFolder } from './ui/IOSFolder';
 import { motion, AnimatePresence } from 'motion/react';
 import { LoadingScreen } from './ui/LoadingScreen';
+import { EmeraldHeaderBackdrop } from './ui/EmeraldHeaderBackdrop';
 import { useLanguage } from '../contexts/LanguageContext';
 import { toPng } from 'html-to-image';
 import { saveCertificate } from '../lib/certificateUtils';
@@ -722,31 +723,34 @@ export default function NameLists({ userRole, onManageNameLists }: { userRole?: 
     return (
       <>
       <div className="flex flex-col transition-colors duration-200 pb-6 md:pb-4 font-battambang">
-        <div className="flex items-center justify-between gap-3 px-0.5 mb-3.5 sm:mb-5">
-          <div className="min-w-0">
-            <h2 className="hidden md:block text-xl font-title text-[#0F1F1B] dark:text-white leading-tight truncate">{t('lists_main_title')}</h2>
-            <p className="text-xs sm:text-[13px] text-slate-500 dark:text-slate-400 md:mt-0.5">សរុប {categories.length} បញ្ជី</p>
-          </div>
-          {userRole === 'admin' && (
-            <div className="flex items-center gap-2 shrink-0">
-              <button
-                onClick={() => setShowExcelImport(true)}
-                className="inline-flex items-center justify-center gap-1.5 min-h-[38px] px-3 py-2 text-xs sm:text-sm font-medium text-[#0A7355] dark:text-[#34D399] bg-white dark:bg-[#111F1B] border border-emerald-950/[0.1] dark:border-emerald-400/20 hover:border-[#0A7355]/50 dark:hover:border-[#34D399]/50 rounded-xl transition-all active:scale-95 shadow-xs focus:outline-none cursor-pointer whitespace-nowrap"
-                title={language === 'en' ? 'Import from Excel (.xlsb / .xlsx / .xls / .csv)' : 'នាំចូលទិន្នន័យពី Excel (.xlsb / .xlsx / .xls)'}
-              >
-                <FileSpreadsheet className="w-4 h-4" />
-                <span className="hidden sm:inline">{language === 'en' ? 'Import Excel' : 'នាំចូល Excel'}</span>
-              </button>
-              <button 
-                onClick={openAddCatModal}
-                className="inline-flex items-center justify-center gap-1.5 min-h-[38px] px-3.5 py-2 bg-[#0A7355] hover:bg-[#065F46] text-white text-xs sm:text-sm font-medium rounded-xl transition-all active:scale-95 shadow-xs focus:outline-none cursor-pointer whitespace-nowrap shrink-0"
-                title={t('lists_add_new_folder')}
-              >
-                <Plus className="w-4 h-4" />
-                <span>{language === 'en' ? 'New Folder' : 'បន្ថែមថ្មី'}</span>
-              </button>
+        <div className="relative -mx-3.5 -mt-4 px-3.5 pt-2 pb-4 mb-4 md:mx-0 md:mt-0 md:px-0.5 md:pt-0 md:pb-0 md:mb-5">
+          <EmeraldHeaderBackdrop heightClassName="h-[calc(100%+18rem)]" roundedClassName="rounded-b-[26px]" />
+          <div className="relative z-10 flex items-center justify-between gap-3">
+            <div className="min-w-0">
+              <h2 className="hidden md:block text-xl font-title text-[#0F1F1B] dark:text-white leading-tight truncate">{t('lists_main_title')}</h2>
+              <p className="text-xs sm:text-[13px] font-medium md:font-normal text-emerald-50/95 md:text-slate-500 md:dark:text-slate-400 md:mt-0.5">សរុប {categories.length} បញ្ជី</p>
             </div>
-          )}
+            {userRole === 'admin' && (
+              <div className="flex items-center gap-2 shrink-0">
+                <button
+                  onClick={() => setShowExcelImport(true)}
+                  className="inline-flex items-center justify-center gap-1.5 min-h-[38px] px-3 py-2 text-xs sm:text-sm font-medium text-white bg-white/15 backdrop-blur-md border border-white/25 hover:bg-white/25 md:text-[#0A7355] md:dark:text-[#34D399] md:bg-white md:dark:bg-[#111F1B] md:backdrop-blur-none md:border-emerald-950/[0.1] md:dark:border-emerald-400/20 md:hover:border-[#0A7355]/50 md:dark:hover:border-[#34D399]/50 rounded-xl transition-all active:scale-95 shadow-xs focus:outline-none cursor-pointer whitespace-nowrap"
+                  title={language === 'en' ? 'Import from Excel (.xlsb / .xlsx / .xls / .csv)' : 'នាំចូលទិន្នន័យពី Excel (.xlsb / .xlsx / .xls)'}
+                >
+                  <FileSpreadsheet className="w-4 h-4" />
+                  <span className="hidden sm:inline">{language === 'en' ? 'Import Excel' : 'នាំចូល Excel'}</span>
+                </button>
+                <button 
+                  onClick={openAddCatModal}
+                  className="inline-flex items-center justify-center gap-1.5 min-h-[38px] px-3.5 py-2 bg-white/20 backdrop-blur-md hover:bg-white/30 border border-white/25 md:bg-[#0A7355] md:hover:bg-[#065F46] md:border-transparent md:backdrop-blur-none text-white text-xs sm:text-sm font-medium rounded-xl transition-all active:scale-95 shadow-xs focus:outline-none cursor-pointer whitespace-nowrap shrink-0"
+                  title={t('lists_add_new_folder')}
+                >
+                  <Plus className="w-4 h-4" />
+                  <span>{language === 'en' ? 'New Folder' : 'បន្ថែមថ្មី'}</span>
+                </button>
+              </div>
+            )}
+          </div>
         </div>
         <div className="w-full">
           {roofCat && (
@@ -843,7 +847,7 @@ export default function NameLists({ userRole, onManageNameLists }: { userRole?: 
                 setIsCatModalOpen(false);
                 setConfirmingCatDeleteId(null);
               }}
-              className="fixed inset-0 bg-black/45 z-50"
+              className="fixed inset-0 bg-[#031F18]/55 dark:bg-black/65 backdrop-blur-md z-50"
             />
             <div className="fixed inset-0 flex items-center justify-center p-4 z-50 pointer-events-none">
               <motion.div
@@ -940,7 +944,7 @@ export default function NameLists({ userRole, onManageNameLists }: { userRole?: 
             animate={{ opacity: 1 }}
             exit={{ opacity: 0 }}
             onClick={() => setShowLockedModal(false)}
-            className="fixed inset-0 bg-black/55 z-[100]"
+            className="fixed inset-0 bg-[#031F18]/55 dark:bg-black/65 backdrop-blur-md z-[100]"
           />
           <motion.div
             initial={{ opacity: 0, scale: 0.95, y: 16 }}
@@ -1381,7 +1385,7 @@ export default function NameLists({ userRole, onManageNameLists }: { userRole?: 
           animate={{ opacity: 1 }}
           exit={{ opacity: 0 }}
           onClick={() => setIsRecordModalOpen(false)}
-          className="fixed inset-0 bg-black/50 z-[100] flex items-end sm:items-center justify-center p-0 sm:p-4"
+          className="fixed inset-0 bg-[#031F18]/55 dark:bg-black/65 backdrop-blur-md z-[100] flex items-end sm:items-center justify-center p-0 sm:p-4"
         >
           <motion.div
             initial={{ y: "100%", opacity: 0, scale: 0.95 }}
@@ -1632,7 +1636,7 @@ export default function NameLists({ userRole, onManageNameLists }: { userRole?: 
             initial={{ opacity: 0 }}
             animate={{ opacity: 1 }}
             exit={{ opacity: 0 }}
-            className="fixed inset-0 z-[60] flex items-center justify-center bg-black/55 p-3 sm:p-4"
+            className="fixed inset-0 z-[60] flex items-center justify-center bg-[#031F18]/65 dark:bg-black/75 backdrop-blur-md p-3 sm:p-4"
           >
             <motion.div
               initial={{ opacity: 0, scale: 0.95, y: 10 }}

@@ -20,6 +20,7 @@ import {
 import { checkAndNotifyUpcomingLocally } from '../lib/pushNotifications';
 import { MonasteryEvent, EventType } from '../types/calendar';
 import { useLanguage } from '../contexts/LanguageContext';
+import { EmeraldHeaderBackdrop } from './ui/EmeraldHeaderBackdrop';
 
 interface BuddhistCalendarProps {
   onBack?: () => void;
@@ -384,14 +385,16 @@ export default function BuddhistCalendar({ onBack, onYearChange, userRole }: Bud
     <div className="flex flex-col pb-8 md:pb-4 font-battambang transition-colors duration-200">
       <div className="w-full space-y-6">
         {/* Section 1: ប្រតិទិនកម្មវិធី */}
-        <section className="space-y-3.5">
-          <div className="flex items-center justify-between gap-3 px-1">
+        <section className="relative -mx-3.5 -mt-4 px-3.5 pt-2 pb-1 md:mx-0 md:mt-0 md:px-0 md:pt-0 md:pb-0 space-y-3">
+          <EmeraldHeaderBackdrop heightClassName="h-[calc(38%+18rem)]" />
+
+          <div className="relative z-10 flex items-center justify-between gap-3 px-1">
             {onBack ? (
               <button
                 type="button"
                 onClick={onBack}
                 aria-label={isKm ? 'ត្រឡប់ទៅទំព័រដើម' : 'Back to Home'}
-                className="inline-flex items-center gap-1.5 py-1 text-sm font-semibold text-[#12323A] dark:text-[#E2BD42] hover:opacity-75 active:scale-95 transition-all cursor-pointer shrink-0"
+                className="inline-flex items-center gap-1.5 py-1 text-sm font-semibold text-white md:text-[#0A7355] md:dark:text-[#34D399] hover:opacity-80 active:scale-95 transition-all cursor-pointer shrink-0"
               >
                 <ArrowLeft className="w-5 h-5 shrink-0" />
                 <span>{isKm ? 'ទំព័រដើម' : 'Home'}</span>
@@ -405,19 +408,19 @@ export default function BuddhistCalendar({ onBack, onYearChange, userRole }: Bud
                 <button
                   type="button"
                   onClick={handleGoToday}
-                  className="text-xs font-semibold text-[#9A7B1C] dark:text-[#E2BD42] hover:opacity-80 cursor-pointer"
+                  className="text-xs font-semibold text-[#FDE047] md:text-[#0A7355] md:dark:text-[#34D399] hover:opacity-80 cursor-pointer"
                 >
                   {isKm ? 'ថ្ងៃនេះ' : 'Today'}
                 </button>
               )}
-              <h2 className="hidden md:block font-title text-[24px] text-[#12323A] dark:text-white leading-tight">
+              <h2 className="hidden md:block font-title text-[24px] text-[#0F1F1B] dark:text-white leading-tight">
                 {isKm ? `ប្រតិទិនខ្មែរ ឆ្នាំ${toKhmerNumber(currentYear)}` : `Khmer Calendar ${currentYear}`}
               </h2>
             </div>
           </div>
 
           {/* Crisp Minimalist Calendar Card */}
-          <div className="bg-white dark:bg-[#10252C] rounded-[28px] border border-[#EAE6DC] dark:border-teal-900/40 shadow-[0_2px_12px_rgba(18,50,58,0.035)] p-5 sm:p-6">
+          <div className="relative z-10 app-card rounded-[26px] p-5 sm:p-6">
             {/* Month Header */}
             <div className="flex items-center justify-between mb-5">
               <h3 className="font-title text-xl sm:text-2xl text-[#12323A] dark:text-white leading-tight">
@@ -726,11 +729,11 @@ export default function BuddhistCalendar({ onBack, onYearChange, userRole }: Bud
         {isModalOpen && (
           <div
             onClick={() => setIsModalOpen(false)}
-            className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/55"
+            className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-[#031F18]/55 dark:bg-black/65 backdrop-blur-md"
           >
             <div
               onClick={(e) => e.stopPropagation()}
-              className="bg-white dark:bg-[#10252C] border border-[#EAE6DC] dark:border-teal-900/50 rounded-[24px] w-full max-w-lg max-h-[88dvh] flex flex-col overflow-hidden shadow-2xl"
+              className="bg-white/98 dark:bg-[#111F1B]/98 backdrop-blur-xl border border-emerald-950/[0.08] dark:border-emerald-400/15 rounded-[24px] w-full max-w-lg max-h-[88dvh] flex flex-col overflow-hidden shadow-2xl"
             >
               <div className="px-5 py-4 border-b border-[#F0ECE2] dark:border-teal-900/40 flex items-center justify-between">
                 <h3 className="font-title text-lg text-[#12323A] dark:text-white">
@@ -902,11 +905,11 @@ export default function BuddhistCalendar({ onBack, onYearChange, userRole }: Bud
         {confirmDeleteEvent && (
           <div
             onClick={() => setConfirmDeleteEvent(null)}
-            className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/55"
+            className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-[#031F18]/55 dark:bg-black/65 backdrop-blur-md"
           >
             <div
               onClick={(e) => e.stopPropagation()}
-              className="bg-white dark:bg-[#10252C] border border-[#EAE6DC] dark:border-teal-900/50 rounded-[24px] w-full max-w-md p-6 text-center shadow-2xl space-y-4"
+              className="bg-white/98 dark:bg-[#111F1B]/98 backdrop-blur-xl border border-emerald-950/[0.08] dark:border-emerald-400/15 rounded-[24px] w-full max-w-md p-6 text-center shadow-2xl space-y-4"
             >
               <h3 className="font-title text-lg text-[#12323A] dark:text-white">
                 {isKm ? 'បញ្ជាក់ការលុបកម្មវិធី' : 'Confirm Delete Event'}

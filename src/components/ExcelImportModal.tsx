@@ -582,7 +582,7 @@ export default function ExcelImportModal({
   return (
     <div
       onClick={() => !isImporting && !isParsing && !isResetting && handleResetAndClose()}
-      className="fixed inset-0 z-[80] flex items-center justify-center p-2 sm:p-5 bg-slate-900/60 font-battambang"
+      className="fixed inset-0 z-[80] flex items-center justify-center p-2 sm:p-5 bg-[#031F18]/60 dark:bg-black/70 backdrop-blur-md font-battambang"
       role="dialog"
       aria-modal="true"
       aria-label={isEn ? 'Smart Excel Import' : 'នាំចូលទិន្នន័យ Excel ឆ្លាតវៃ'}

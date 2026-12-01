@@ -127,8 +127,8 @@ export default function OfficialReportPrintModal({
   };
 
   return (
-    <div className="fixed inset-0 z-50 flex flex-col bg-black/65 overflow-y-auto">
-      <div className="sticky top-0 z-20 bg-white dark:bg-[#10252C] border-b border-[#EAE6DC] dark:border-teal-900/40 px-4 py-3 shadow-md flex flex-wrap items-center justify-between gap-3 no-print">
+    <div className="fixed inset-0 z-50 flex flex-col bg-[#031F18]/65 dark:bg-black/75 backdrop-blur-md overflow-y-auto">
+      <div className="sticky top-0 z-20 bg-white/90 dark:bg-[#111F1B]/90 backdrop-blur-xl border-b border-emerald-950/[0.08] dark:border-emerald-400/15 px-4 py-3 shadow-md flex flex-wrap items-center justify-between gap-3 no-print">
         <div className="flex items-center gap-2">
           <span className="font-semibold text-gray-900 dark:text-white text-sm sm:text-base font-battambang">
             {language === 'en' ? 'Financial Report Print Preview (A4)' : 'មើលគំរូទម្រង់បោះពុម្ពរបាយការណ៍ហិរញ្ញវត្ថុ (A4)'}

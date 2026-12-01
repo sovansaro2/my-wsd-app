@@ -27,6 +27,7 @@ import PinPad from './PinPad';
 import FinancialOverviewCard from './FinancialOverviewCard';
 import DataBackupModal from './DataBackupModal';
 import CustomDatePicker from './ui/CustomDatePicker';
+import { EmeraldHeaderBackdrop } from './ui/EmeraldHeaderBackdrop';
 import { api } from '../lib/apiClient';
 import { useLanguage } from '../contexts/LanguageContext';
 import { useTheme } from '../contexts/ThemeContext';
@@ -357,7 +358,7 @@ export default function AccountProfile({
   if (isEditingView) {
     return (
       <div className="flex flex-col h-full bg-transparent font-battambang pb-10 overflow-y-auto">
-        <div className="flex items-center space-x-3 p-4 bg-white dark:bg-[#10252C] border-b border-[#EAE6DC] dark:border-teal-900/40 sticky top-0 z-10 -mx-3.5 sm:mx-0 px-4">
+        <div className="flex items-center space-x-3 p-4 bg-white/86 dark:bg-[#111F1B]/86 backdrop-blur-xl backdrop-saturate-150 border-b border-emerald-950/[0.07] dark:border-emerald-400/10 sticky top-0 z-10 -mx-3.5 sm:mx-0 px-4">
           <button
             onClick={() => {
               setIsEditingView(false);
@@ -586,7 +587,7 @@ export default function AccountProfile({
   if (isSecurityView) {
     return (
       <div className="flex flex-col h-full bg-transparent font-battambang pb-12 overflow-y-auto min-h-full">
-        <div className="flex items-center space-x-3 p-4 bg-white dark:bg-[#10252C] border-b border-[#EAE6DC] dark:border-teal-900/40 sticky top-0 z-10 -mx-3.5 sm:mx-0 px-4">
+        <div className="flex items-center space-x-3 p-4 bg-white/86 dark:bg-[#111F1B]/86 backdrop-blur-xl backdrop-saturate-150 border-b border-emerald-950/[0.07] dark:border-emerald-400/10 sticky top-0 z-10 -mx-3.5 sm:mx-0 px-4">
           <button
             onClick={() => {
               setIsSecurityView(false);
@@ -688,14 +689,14 @@ export default function AccountProfile({
                 setCurrentPin('');
                 setPinSetupError('');
               }}
-              className="fixed inset-0 bg-black/55 z-[100]"
+              className="fixed inset-0 bg-[#031F18]/55 dark:bg-black/65 backdrop-blur-md z-[100]"
             />
             <motion.div
               initial={{ opacity: 0, y: '100%' }}
               animate={{ opacity: 1, y: 0 }}
               exit={{ opacity: 0, y: '100%' }}
               transition={{ type: 'spring', damping: 25, stiffness: 200 }}
-              className="fixed bottom-0 left-0 right-0 z-[101] bg-white dark:bg-[#10252C] rounded-t-[2rem] shadow-2xl pt-8 pb-10 px-4 font-battambang"
+              className="fixed bottom-0 left-0 right-0 z-[101] bg-white/98 dark:bg-[#111F1B]/98 backdrop-blur-xl border-t border-emerald-950/[0.08] dark:border-emerald-400/15 rounded-t-[2rem] shadow-2xl pt-8 pb-10 px-4 font-battambang"
             >
               <PinPad
                 title={
@@ -734,7 +735,7 @@ export default function AccountProfile({
               animate={{ opacity: 1 }}
               exit={{ opacity: 0 }}
               onClick={() => setShowPasswordModal(false)}
-              className="fixed inset-0 bg-black/50 z-[100] flex flex-col justify-end sm:justify-center sm:p-4"
+              className="fixed inset-0 bg-[#031F18]/55 dark:bg-black/65 backdrop-blur-md z-[100] flex flex-col justify-end sm:justify-center sm:p-4"
             >
               <motion.div
                 initial={{ y: '100%' }}
@@ -742,7 +743,7 @@ export default function AccountProfile({
                 exit={{ y: '100%' }}
                 transition={{ type: 'spring', damping: 25, stiffness: 200 }}
                 onClick={(e) => e.stopPropagation()}
-                className="bg-white dark:bg-[#10252C] transition-colors duration-200 rounded-t-3xl sm:rounded-3xl w-full max-w-md mx-auto max-h-[90vh] flex flex-col shadow-2xl font-battambang"
+                className="bg-white/98 dark:bg-[#111F1B]/98 backdrop-blur-xl border-t sm:border border-emerald-950/[0.08] dark:border-emerald-400/15 transition-colors duration-200 rounded-t-3xl sm:rounded-3xl w-full max-w-md mx-auto max-h-[90vh] flex flex-col shadow-2xl font-battambang"
               >
                 <div className="flex items-center justify-between p-4 sm:p-6 border-b border-[#EAE6DC] dark:border-teal-900/40 flex-shrink-0">
                   <div className="flex items-center gap-2.5">
@@ -1062,65 +1063,73 @@ export default function AccountProfile({
     <div className={`w-full ${isAdmin ? 'max-w-5xl' : 'max-w-3xl'} mx-auto pb-16 font-battambang transition-colors duration-200`}>
       <div className={isAdmin ? 'grid grid-cols-1 lg:grid-cols-12 gap-5 items-start' : 'w-full'}>
         <div className={isAdmin ? 'lg:col-span-7 xl:col-span-7 space-y-4' : 'w-full space-y-4'}>
-          {/* Group 1: Profile Identity Card */}
-          <div className="app-card rounded-[20px] overflow-hidden">
-            <div className="p-5 sm:p-6 flex items-center gap-4 sm:gap-5">
-              <div className="relative w-[70px] h-[70px] sm:w-20 sm:h-20 rounded-full overflow-hidden border border-emerald-950/[0.08] dark:border-white/[0.1] flex-shrink-0 bg-[#F2F6F5] dark:bg-[#0A1311]">
-                {avatarUrl ? (
-                  <img src={avatarUrl} alt="Profile" className="w-full h-full object-cover" />
-                ) : (
-                  <img
-                    src="/logo.png"
-                    alt="Avatar"
-                    className="w-full h-full object-contain p-1.5"
-                    onError={(e) => {
-                      (e.target as HTMLElement).style.display = 'none';
-                    }}
-                  />
-                )}
+          {/* Group 1: Mobile Curved Emerald Profile Hero + Floating Balance Card */}
+          <div className="relative -mx-3.5 -mt-4 px-3.5 pt-2 pb-1 md:mx-0 md:mt-0 md:px-0 md:pt-0 md:pb-0">
+            <EmeraldHeaderBackdrop
+              heightClassName={isAdmin ? 'h-[calc(52%+18rem)]' : 'h-[calc(100%+18rem)]'}
+              roundedClassName="rounded-b-[28px]"
+            />
 
-                <label className="absolute bottom-0 inset-x-0 h-5 bg-[#065F46]/75 hover:bg-[#065F46]/90 flex items-center justify-center cursor-pointer transition-colors">
-                  <Camera className="w-3 h-3 text-white" />
-                  <input
-                    type="file"
-                    className="hidden"
-                    accept="image/*"
-                    onChange={handleImageUpload}
-                    disabled={isUploading}
-                  />
-                </label>
-              </div>
+            {/* Profile Identity: Directly on Emerald Backdrop on Mobile, Card on Desktop */}
+            <div className="relative z-10 md:bg-white md:dark:bg-[#111F1B] md:border md:border-emerald-950/[0.06] md:dark:border-emerald-400/10 md:shadow-[0_2px_12px_rgba(6,95,70,0.04)] md:rounded-[20px] md:overflow-hidden">
+              <div className={`px-2 pt-1 ${isAdmin ? 'pb-4' : 'pb-5'} md:p-6 flex items-center gap-4 sm:gap-5`}>
+                <div className="relative w-[68px] h-[68px] sm:w-20 sm:h-20 rounded-full overflow-hidden ring-2 ring-white/45 md:ring-0 md:border md:border-emerald-950/[0.08] md:dark:border-white/[0.1] flex-shrink-0 bg-white/15 md:bg-[#F2F6F5] md:dark:bg-[#0A1311] shadow-sm">
+                  {avatarUrl ? (
+                    <img src={avatarUrl} alt="Profile" className="w-full h-full object-cover" />
+                  ) : (
+                    <img
+                      src="/logo.png"
+                      alt="Avatar"
+                      className="w-full h-full object-contain p-1.5"
+                      onError={(e) => {
+                        (e.target as HTMLElement).style.display = 'none';
+                      }}
+                    />
+                  )}
 
-              <div className="flex-1 min-w-0">
-                <h2 className="text-lg sm:text-xl font-normal text-[#0F1F1B] dark:text-white font-title leading-snug truncate">
-                  {displayName}
-                </h2>
-                <p className="text-xs sm:text-[13px] font-medium text-slate-500 dark:text-slate-400 mt-0.5 font-rajdhani tabular-nums">
-                  ID: {userCode || 'WSD-0810'}
-                </p>
-              </div>
-            </div>
+                  <label className="absolute bottom-0 inset-x-0 h-5 bg-black/45 md:bg-[#065F46]/75 hover:bg-[#065F46]/90 flex items-center justify-center cursor-pointer transition-colors">
+                    <Camera className="w-3 h-3 text-white" />
+                    <input
+                      type="file"
+                      className="hidden"
+                      accept="image/*"
+                      onChange={handleImageUpload}
+                      disabled={isUploading}
+                    />
+                  </label>
+                </div>
 
-            {message && (
-              <div className="px-5 pb-4">
-                <div
-                  className={`rounded-xl p-3 text-sm font-medium border ${
-                    message.type === 'success'
-                      ? 'bg-emerald-50 text-emerald-700 border-emerald-200 dark:bg-emerald-950/30 dark:border-emerald-900/60 dark:text-emerald-400'
-                      : 'bg-red-50 text-[#C23B3B] border-red-200 dark:bg-red-950/30 dark:border-red-900/60 dark:text-red-400'
-                  } ${language === 'en' ? 'font-rajdhani text-[15px]' : 'font-battambang'}`}
-                >
-                  {getMessageText(message)}
+                <div className="flex-1 min-w-0">
+                  <h2 className="text-[19px] sm:text-xl font-normal text-white md:text-[#0F1F1B] md:dark:text-white font-title leading-snug truncate">
+                    {displayName}
+                  </h2>
+                  <p className="text-xs sm:text-[13px] font-medium text-emerald-100/85 md:text-slate-500 md:dark:text-slate-400 mt-0.5 font-rajdhani tabular-nums">
+                    ID: {userCode || 'WSD-0810'}
+                  </p>
                 </div>
               </div>
-            )}
+
+              {message && (
+                <div className="px-1 pb-3 md:px-5 md:pb-4">
+                  <div
+                    className={`rounded-xl p-3 text-sm font-medium border ${
+                      message.type === 'success'
+                        ? 'bg-emerald-50 text-emerald-700 border-emerald-200 dark:bg-emerald-950/30 dark:border-emerald-900/60 dark:text-emerald-400'
+                        : 'bg-red-50 text-[#C23B3B] border-red-200 dark:bg-red-950/30 dark:border-red-900/60 dark:text-red-400'
+                    } ${language === 'en' ? 'font-rajdhani text-[15px]' : 'font-battambang'}`}
+                  >
+                    {getMessageText(message)}
+                  </div>
+                </div>
+              )}
+            </div>
 
             {isAdmin && (
-              <div className="block lg:hidden w-full border-t border-slate-100 dark:border-white/[0.06]">
+              <div className="relative z-10 block lg:hidden w-full mt-1 md:mt-4">
                 <FinancialOverviewCard
                   userRole={userRole}
-                  variant="embedded"
-                  className="rounded-none border-0 bg-transparent px-4 py-3 sm:px-6 sm:py-4"
+                  variant="normal"
+                  className="app-card rounded-[20px] px-4 py-4 sm:px-6 sm:py-5"
                   onNavigateToSecurity={() => setIsSecurityView(true)}
                 />
               </div>
@@ -1268,7 +1277,7 @@ export default function AccountProfile({
             exit={{ opacity: 0 }}
             transition={{ duration: 0.18 }}
             onClick={() => setIsAboutModalOpen(false)}
-            className="fixed inset-0 bg-black/50 backdrop-blur-[2px] z-[100] flex items-end sm:items-center justify-center sm:p-4 font-battambang"
+            className="fixed inset-0 bg-[#031F18]/55 dark:bg-black/65 backdrop-blur-md z-[100] flex items-end sm:items-center justify-center sm:p-4 font-battambang"
           >
             <motion.div
               initial={{ y: 60, opacity: 0 }}
@@ -1276,7 +1285,7 @@ export default function AccountProfile({
               exit={{ y: 60, opacity: 0 }}
               transition={{ type: 'spring', damping: 28, stiffness: 320 }}
               onClick={(e) => e.stopPropagation()}
-              className="bg-white dark:bg-[#10252C] transition-colors duration-200 rounded-t-[28px] sm:rounded-[24px] w-full sm:max-w-md max-h-[88dvh] flex flex-col border-t sm:border border-black/[0.06] dark:border-white/[0.08] overflow-hidden shadow-2xl pb-[env(safe-area-inset-bottom)]"
+              className="bg-white/98 dark:bg-[#111F1B]/98 backdrop-blur-xl transition-colors duration-200 rounded-t-[28px] sm:rounded-[24px] w-full sm:max-w-md max-h-[88dvh] flex flex-col border-t sm:border border-emerald-950/[0.08] dark:border-emerald-400/15 overflow-hidden shadow-2xl pb-[env(safe-area-inset-bottom)]"
             >
               <div className="sm:hidden flex justify-center pt-2.5 pb-1 shrink-0">
                 <span className="w-10 h-1 rounded-full bg-slate-300 dark:bg-slate-600" />

@@ -196,7 +196,7 @@ export default function Certificates({ onBack, userRole = 'user' }: Certificates
         {previewCert && previewCert.blob && (
           <div 
             onClick={() => setPreviewCert(null)}
-            className="fixed inset-0 z-[200] flex items-center justify-center p-3 sm:p-6 bg-black/65 dark:bg-black/80"
+            className="fixed inset-0 z-[200] flex items-center justify-center p-3 sm:p-6 bg-[#031F18]/65 dark:bg-black/80 backdrop-blur-md"
           >
             <motion.div
               initial={{ opacity: 0, scale: 0.92, y: 10 }}
@@ -250,7 +250,7 @@ export default function Certificates({ onBack, userRole = 'user' }: Certificates
 
       <AnimatePresence>
         {certToDelete && (
-          <div className="fixed inset-0 z-[200] flex items-center justify-center p-4 bg-black/50">
+          <div className="fixed inset-0 z-[200] flex items-center justify-center p-4 bg-[#031F18]/55 dark:bg-black/65 backdrop-blur-md">
             <motion.div
               initial={{ opacity: 0, scale: 0.95 }}
               animate={{ opacity: 1, scale: 1 }}

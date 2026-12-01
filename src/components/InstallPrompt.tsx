@@ -97,7 +97,7 @@ export default function InstallPrompt() {
             animate={{ opacity: 1 }}
             exit={{ opacity: 0 }}
             onClick={handleClose}
-            className="fixed inset-0 bg-black/55"
+            className="fixed inset-0 bg-[#031F18]/55 dark:bg-black/65 backdrop-blur-md"
           />
           <motion.div
             initial={{ opacity: 0, scale: 0.95, y: 15 }}
@@ -167,7 +167,7 @@ export default function InstallPrompt() {
             animate={{ opacity: 1 }}
             exit={{ opacity: 0 }}
             onClick={handleClose}
-            className="fixed inset-0 bg-black/55"
+            className="fixed inset-0 bg-[#031F18]/55 dark:bg-black/65 backdrop-blur-md"
           />
           <motion.div
             initial={{ opacity: 0, scale: 0.95, y: 15 }}
@@ -241,7 +241,7 @@ export default function InstallPrompt() {
             animate={{ opacity: 1 }}
             exit={{ opacity: 0 }}
             onClick={handleClose}
-            className="fixed inset-0 bg-black/55"
+            className="fixed inset-0 bg-[#031F18]/55 dark:bg-black/65 backdrop-blur-md"
           />
           <motion.div
             initial={{ opacity: 0, scale: 0.95, y: 15 }}

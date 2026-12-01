@@ -136,7 +136,7 @@ export const OfflineOutboxModal: React.FC<OfflineOutboxModalProps> = ({
   return (
     <div
       onClick={onClose}
-      className="fixed inset-0 z-50 flex items-center justify-center px-4 pt-[max(1rem,env(safe-area-inset-top))] pb-[max(1rem,env(safe-area-inset-bottom))] bg-black/50"
+      className="fixed inset-0 z-50 flex items-center justify-center px-4 pt-[max(1rem,env(safe-area-inset-top))] pb-[max(1rem,env(safe-area-inset-bottom))] bg-[#031F18]/55 dark:bg-black/65 backdrop-blur-md"
     >
       <div 
         className="w-full max-w-lg bg-white dark:bg-[#10252C] rounded-2xl shadow-2xl border border-[#EAE6DC] dark:border-teal-900/40 flex flex-col max-h-[calc(100dvh-env(safe-area-inset-top)-env(safe-area-inset-bottom)-2rem)] overflow-hidden"

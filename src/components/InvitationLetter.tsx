@@ -1453,7 +1453,7 @@ ${formData.showNote ? `\n${formData.noteText}` : ''}
       </div>
 
       {viewingLetter && (
-        <div className="fixed inset-0 z-50 bg-black/75 flex items-center justify-center p-3 sm:p-5 overflow-y-auto">
+        <div className="fixed inset-0 z-50 bg-[#031F18]/70 dark:bg-black/80 backdrop-blur-md flex items-center justify-center p-3 sm:p-5 overflow-y-auto">
           <div className="bg-white dark:bg-[#10252C] border border-[#EAE6DC] dark:border-teal-900/40 rounded-2xl max-w-2xl w-full max-h-[92vh] flex flex-col overflow-hidden shadow-2xl">
             <div className="px-4 sm:px-6 py-3 border-b border-[#EAE6DC] dark:border-teal-900/40 flex items-center justify-between gap-3 bg-white dark:bg-[#10252C] shrink-0">
               <div className="min-w-0">
@@ -1528,7 +1528,7 @@ ${formData.showNote ? `\n${formData.noteText}` : ''}
 
       {confirmAction && (
         <div
-          className="fixed inset-0 z-60 bg-black/55 flex items-center justify-center p-4 font-battambang"
+          className="fixed inset-0 z-60 bg-[#031F18]/55 dark:bg-black/65 backdrop-blur-md flex items-center justify-center p-4 font-battambang"
           onClick={() => setConfirmAction(null)}
         >
           <div

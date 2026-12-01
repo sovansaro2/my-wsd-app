@@ -24,6 +24,7 @@ import { api } from '../lib/apiClient';
 import { useLanguage } from '../contexts/LanguageContext';
 import { playSuccessSound, playFailSound } from '../lib/sound';
 import { LoadingScreen } from './ui/LoadingScreen';
+import { EmeraldHeaderBackdrop } from './ui/EmeraldHeaderBackdrop';
 
 interface DonorRecord {
   id: string;
@@ -503,15 +504,18 @@ export default function DonationsPage({
 
   return (
     <div className="w-full max-w-6xl mx-auto flex flex-col pb-10 md:pb-6 font-battambang transition-colors duration-200">
-      <div className="w-full pt-1 space-y-5">
-        {error && (
-          <div className="bg-red-50 dark:bg-red-950/30 text-[#982B2B] dark:text-red-300 px-4 py-3 rounded-2xl text-sm border border-red-200 dark:border-red-900/50">
-            {error}
-          </div>
-        )}
+      <div className="w-full space-y-5">
+        {/* 1. Curved Emerald Mobile Backdrop + Floating Summary Card */}
+        <div className="relative -mx-3.5 -mt-4 px-3.5 pt-2.5 pb-1 md:mx-0 md:mt-0 md:px-0 md:pt-1 md:pb-0">
+          <EmeraldHeaderBackdrop heightClassName="h-[calc(62%+18rem)]" />
 
-        {/* 1. Clean Emerald-Accented Summary Card */}
-        <section className="app-card rounded-[20px] p-4 sm:p-6">
+          {error && (
+            <div className="relative z-10 mb-3 bg-red-50 dark:bg-red-950/30 text-[#982B2B] dark:text-red-300 px-4 py-3 rounded-2xl text-sm border border-red-200 dark:border-red-900/50">
+              {error}
+            </div>
+          )}
+
+          <section className="relative z-10 app-card rounded-[20px] p-4 sm:p-6">
           <div className="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-4">
             <div className="space-y-1 max-w-2xl">
               <p className="text-[11.5px] font-semibold text-[#0A7355] dark:text-[#34D399]">
@@ -554,7 +558,8 @@ export default function DonationsPage({
               </div>
             </div>
           </div>
-        </section>
+          </section>
+        </div>
 
         {/* 2. Unified Directory Container */}
         <section className="app-card rounded-[20px] overflow-hidden">
@@ -1154,10 +1159,10 @@ export default function DonationsPage({
         {editingRecord && (
           <div
             onClick={() => !isSaving && setEditingRecord(null)}
-            className="fixed inset-0 z-50 flex items-end sm:items-center justify-center sm:p-4 bg-black/55 backdrop-blur-[2px]"
+            className="fixed inset-0 z-50 flex items-end sm:items-center justify-center sm:p-4 bg-[#031F18]/55 dark:bg-black/65 backdrop-blur-md"
           >
             <div
-              className="bg-white dark:bg-[#10252C] border-t sm:border border-black/[0.06] dark:border-white/[0.08] rounded-t-[28px] sm:rounded-[24px] w-full sm:max-w-lg shadow-2xl overflow-hidden pb-[env(safe-area-inset-bottom)]"
+              className="bg-white/98 dark:bg-[#111F1B]/98 backdrop-blur-xl border-t sm:border border-emerald-950/[0.08] dark:border-emerald-400/15 rounded-t-[28px] sm:rounded-[24px] w-full sm:max-w-lg shadow-2xl overflow-hidden pb-[env(safe-area-inset-bottom)]"
               onClick={(e) => e.stopPropagation()}
             >
               <div className="sm:hidden flex justify-center pt-2.5 pb-1">
@@ -1292,10 +1297,10 @@ export default function DonationsPage({
         {deletingRecord && (
           <div
             onClick={() => !isDeleting && setDeletingRecord(null)}
-            className="fixed inset-0 z-50 flex items-end sm:items-center justify-center sm:p-4 bg-black/55 backdrop-blur-[2px]"
+            className="fixed inset-0 z-50 flex items-end sm:items-center justify-center sm:p-4 bg-[#031F18]/55 dark:bg-black/65 backdrop-blur-md"
           >
             <div
-              className="bg-white dark:bg-[#10252C] border-t sm:border border-black/[0.06] dark:border-white/[0.08] rounded-t-[28px] sm:rounded-[24px] w-full sm:max-w-md shadow-2xl overflow-hidden p-6 pb-[max(1.5rem,env(safe-area-inset-bottom))] text-center"
+              className="bg-white/98 dark:bg-[#111F1B]/98 backdrop-blur-xl border-t sm:border border-emerald-950/[0.08] dark:border-emerald-400/15 rounded-t-[28px] sm:rounded-[24px] w-full sm:max-w-md shadow-2xl overflow-hidden p-6 pb-[max(1.5rem,env(safe-area-inset-bottom))] text-center"
               onClick={(e) => e.stopPropagation()}
             >
               <div className="sm:hidden flex justify-center -mt-3 mb-4">
