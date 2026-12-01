@@ -151,7 +151,7 @@ export default defineConfig({
         name: 'វត្តស្នាយដួច',
         short_name: 'វត្តស្នាយដួច',
         description: 'កម្មវិធីគ្រប់គ្រងទិន្នន័យវត្តស្នាយដួច',
-        theme_color: '#CDECE6',
+        theme_color: '#2B8E81',
         background_color: '#EDF6F5',
         display: 'standalone',
         start_url: '/',

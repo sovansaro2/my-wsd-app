@@ -947,8 +947,8 @@ export default function App() {
       <header
         className={`md:hidden fixed top-0 left-0 right-0 pt-[env(safe-area-inset-top)] z-50 transition-all duration-200 gpu-layer ${
           isHeaderScrolled || !['home', 'records', 'categories', 'donations', 'benefactors', 'account', 'history', 'calendar'].includes(activeTab)
-            ? 'bg-[#CDECE6]/88 dark:bg-[#0D2E2C]/88 backdrop-blur-xl border-b border-[#0E7466]/12 dark:border-teal-300/12 shadow-[0_4px_18px_rgba(14,116,102,0.09)] dark:shadow-[0_4px_18px_rgba(0,0,0,0.42)]'
-            : 'bg-[#CDECE6] dark:bg-[#0D2E2C] shadow-none'
+            ? 'bg-[#2B8E81]/90 dark:bg-[#144B46]/90 backdrop-blur-xl border-b border-white/15 dark:border-teal-300/12 shadow-[0_4px_18px_rgba(32,126,114,0.18)] dark:shadow-[0_4px_18px_rgba(0,0,0,0.42)]'
+            : 'bg-[#2B8E81] dark:bg-[#144B46] shadow-none'
         }`}
       >
         <div className="h-[4rem] pl-[max(1rem,env(safe-area-inset-left))] pr-[max(0.5rem,env(safe-area-inset-right))] flex items-center justify-between gap-2.5 relative overflow-hidden">
@@ -957,7 +957,7 @@ export default function App() {
             viewBox="0 0 220 64"
             fill="none"
             aria-hidden="true"
-            className="absolute right-4 top-0 h-full w-auto text-[#0E7466] dark:text-teal-200 opacity-[0.13] dark:opacity-[0.15] pointer-events-none select-none"
+            className="absolute right-4 top-0 h-full w-auto text-white opacity-[0.17] pointer-events-none select-none"
           >
             <path d="M12 50C54 38 92 58 136 46C170 36 196 48 220 42" stroke="currentColor" strokeWidth="1.2" strokeLinecap="round" strokeOpacity="0.65" />
             <path d="M196 8C166 22 144 38 128 60" stroke="currentColor" strokeWidth="1.4" strokeLinecap="round" />
@@ -971,12 +971,12 @@ export default function App() {
                 type="button"
                 onClick={() => handleGoBack()}
                 aria-label={language === 'en' ? 'Back' : 'ត្រឡប់ក្រោយ'}
-                className="-ml-2 w-11 h-11 rounded-full text-[#0B4F46] dark:text-white active:scale-90 active:bg-[#0E7466]/10 dark:active:bg-white/15 transition-all flex items-center justify-center shrink-0 cursor-pointer"
+                className="-ml-2 w-11 h-11 rounded-full text-white active:scale-90 active:bg-white/15 transition-all flex items-center justify-center shrink-0 cursor-pointer"
               >
                 <ChevronLeft className="w-6 h-6 stroke-[2.2]" />
               </button>
             ) : (
-              <div className="w-9 h-9 rounded-full bg-white p-0.5 shadow-sm ring-1 ring-[#0E7466]/10 flex items-center justify-center shrink-0">
+              <div className="w-9 h-9 rounded-full bg-white p-0.5 shadow-sm flex items-center justify-center shrink-0">
                 <img
                   src="/logo.png"
                   alt={t('app_title')}
@@ -986,16 +986,16 @@ export default function App() {
             )}
             <div className="min-w-0 flex-1 flex flex-col justify-center">
               <div className="flex items-center gap-1.5 min-w-0">
-                <h1 className={`text-[#0B4F46] dark:text-white select-none truncate ${
+                <h1 className={`text-white select-none truncate ${
                   language === 'en'
                     ? 'font-rajdhani font-bold text-[17px] tracking-wide'
                     : 'font-title text-[15.5px] tracking-normal'
                 }`}>
                   {mobileHeaderTitle}
                 </h1>
-                <NetworkStatusBadge className="text-[#B47B12] dark:text-[#FDE047]" onClick={() => setShowOutboxModal(true)} />
+                <NetworkStatusBadge className="text-[#FDE047]" onClick={() => setShowOutboxModal(true)} />
               </div>
-              <p className="text-[11px] text-[#2F6D64] dark:text-teal-100/75 font-battambang truncate -mt-0.5">
+              <p className="text-[11px] text-teal-50/90 font-battambang truncate -mt-0.5">
                 {language === 'en' ? 'Wat Veary Bakaram · Wat Snay Duoc' : 'វត្តវារីបាការាម · វត្តស្នាយដួច'}
               </p>
             </div>
@@ -1004,11 +1004,11 @@ export default function App() {
             <button 
               onClick={handleOpenNotifications}
               aria-label="ការជូនដំណឹង"
-              className="relative w-11 h-11 text-[#0B4F46] dark:text-white active:scale-90 active:bg-[#0E7466]/10 dark:active:bg-white/15 rounded-full transition-all flex items-center justify-center cursor-pointer"
+              className="relative w-11 h-11 text-white active:scale-90 active:bg-white/15 rounded-full transition-all flex items-center justify-center cursor-pointer"
             >
               <Bell className="w-[21px] h-[21px] stroke-[1.85]" />
               {unreadCount > 0 && (
-                <span className="absolute top-2 right-2 min-w-4 h-4 bg-[#EF4444] rounded-full flex items-center justify-center text-[9px] text-white font-rajdhani font-bold border-[1.5px] border-[#CDECE6] dark:border-[#0D2E2C] px-1">
+                <span className="absolute top-2 right-2 min-w-4 h-4 bg-[#EF4444] rounded-full flex items-center justify-center text-[9px] text-white font-rajdhani font-bold border-[1.5px] border-[#2B8E81] dark:border-[#144B46] px-1">
                   {unreadCount > 9 ? '9+' : unreadCount}
                 </span>
               )}

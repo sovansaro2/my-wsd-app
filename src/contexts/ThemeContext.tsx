@@ -24,11 +24,11 @@ export function ThemeProvider({ children }: { children: React.ReactNode }) {
     if (theme === 'dark') {
       document.documentElement.classList.add('dark');
       // Match iOS status bar & mobile header in dark mode
-      document.querySelector('meta[name="theme-color"]')?.setAttribute('content', '#0D2E2C');
+      document.querySelector('meta[name="theme-color"]')?.setAttribute('content', '#144B46');
     } else {
       document.documentElement.classList.remove('dark');
       // Match iOS status bar & mobile header in light mode
-      document.querySelector('meta[name="theme-color"]')?.setAttribute('content', '#CDECE6');
+      document.querySelector('meta[name="theme-color"]')?.setAttribute('content', '#2B8E81');
     }
   }, [theme]);
 

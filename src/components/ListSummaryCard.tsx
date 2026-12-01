@@ -131,17 +131,17 @@ export const ListSummaryCard: React.FC<ListSummaryCardProps> = ({
           </button>
         </div>
 
-        <div className="bg-gradient-to-br from-[#D7F0EB]/78 via-[#E7F6F3]/82 to-[#CBEAE5]/74 dark:from-[#0F3230]/72 dark:via-[#123D3A]/68 dark:to-[#154643]/72 backdrop-blur-xl backdrop-saturate-150 rounded-[20px] py-4 px-3 sm:py-5 sm:px-5 border border-[#0E7466]/18 dark:border-teal-300/18 shadow-[0_8px_26px_-6px_rgba(14,116,102,0.12),inset_0_1px_0_rgba(255,255,255,0.88)] dark:shadow-[0_10px_30px_-6px_rgba(0,0,0,0.45),inset_0_1px_0_rgba(255,255,255,0.09)] relative overflow-hidden">
+        <div className="bg-gradient-to-br from-[#2C9184]/82 via-[#3BA496]/80 to-[#56B8AA]/78 dark:from-[#154F4A]/80 dark:via-[#1A5D57]/78 dark:to-[#226F68]/78 backdrop-blur-xl backdrop-saturate-150 rounded-[20px] py-4 px-3 sm:py-5 sm:px-5 text-white border border-white/35 dark:border-teal-200/20 shadow-[0_8px_26px_-6px_rgba(32,126,114,0.22),inset_0_1px_0_rgba(255,255,255,0.42)] dark:shadow-[0_10px_30px_-6px_rgba(0,0,0,0.45),inset_0_1px_0_rgba(255,255,255,0.12)] relative overflow-hidden">
           {/* Top luminous glass rim */}
           <div
             aria-hidden="true"
-            className="pointer-events-none absolute inset-x-8 top-0 h-px bg-gradient-to-r from-transparent via-white/90 dark:via-teal-200/35 to-transparent"
+            className="pointer-events-none absolute inset-x-8 top-0 h-px bg-gradient-to-r from-transparent via-white/75 dark:via-teal-200/40 to-transparent"
           />
 
           {/* Soft blurred water-mist ambient glow */}
           <div
             aria-hidden="true"
-            className="pointer-events-none absolute -top-10 -left-8 w-36 h-36 rounded-full bg-teal-300/25 dark:bg-teal-400/15 blur-2xl"
+            className="pointer-events-none absolute -top-10 -left-8 w-36 h-36 rounded-full bg-teal-200/30 dark:bg-teal-400/18 blur-2xl"
           />
 
           {/* Subtle temple spire watermark on bottom-right */}
@@ -149,43 +149,43 @@ export const ListSummaryCard: React.FC<ListSummaryCardProps> = ({
             viewBox="0 0 120 80"
             fill="none"
             aria-hidden="true"
-            className="absolute bottom-0 right-1 w-28 h-auto text-[#0E7466] dark:text-teal-200 opacity-[0.08] dark:opacity-[0.09] pointer-events-none select-none"
+            className="absolute bottom-0 right-1 w-28 h-auto text-white opacity-[0.13] pointer-events-none select-none"
           >
             <path d="M60 6L66 24H78L70 36H84L75 50H94V80H26V50H45L36 36H50L42 24H54L60 6Z" fill="currentColor" />
           </svg>
 
-          <div className="relative z-10 grid grid-cols-3 divide-x divide-[#0E7466]/14 dark:divide-teal-200/14">
+          <div className="relative z-10 grid grid-cols-3 divide-x divide-white/22">
             <div className="flex items-center justify-center gap-2 sm:gap-3 px-1.5">
-              <Layers className="w-5 h-5 sm:w-6 sm:h-6 text-[#0E7466] dark:text-[#2DD4BF] stroke-[1.75] shrink-0" />
+              <Layers className="w-5 h-5 sm:w-6 sm:h-6 text-teal-50/95 stroke-[1.75] shrink-0" />
               <div className="min-w-0 text-left">
-                <div className="text-lg sm:text-2xl font-bold text-[#0C5249] dark:text-white font-rajdhani tabular-nums leading-tight">
+                <div className="text-lg sm:text-2xl font-bold text-white font-rajdhani tabular-nums leading-tight">
                   {formatNum(totalAll)}
                 </div>
-                <div className="text-[10.5px] sm:text-xs text-[#3C6660] dark:text-teal-100/75 leading-[1.55] truncate">
+                <div className="text-[10.5px] sm:text-xs text-teal-50/90 leading-[1.55] truncate">
                   {isKm ? 'សរុបទាំងអស់' : 'Total'}
                 </div>
               </div>
             </div>
 
             <div className="flex items-center justify-center gap-2 sm:gap-3 px-1.5">
-              <BookmarkCheck className="w-5 h-5 sm:w-6 sm:h-6 text-[#B87D14] dark:text-[#FCD34D] stroke-[1.75] shrink-0" />
+              <BookmarkCheck className="w-5 h-5 sm:w-6 sm:h-6 text-[#FDE047] stroke-[1.75] shrink-0" />
               <div className="min-w-0 text-left">
-                <div className="text-lg sm:text-2xl font-bold text-[#0C5249] dark:text-white font-rajdhani tabular-nums leading-tight">
+                <div className="text-lg sm:text-2xl font-bold text-white font-rajdhani tabular-nums leading-tight">
                   {formatNum(totalOpen)}
                 </div>
-                <div className="text-[10.5px] sm:text-xs text-[#3C6660] dark:text-teal-100/75 leading-[1.55] truncate">
+                <div className="text-[10.5px] sm:text-xs text-teal-50/90 leading-[1.55] truncate">
                   {isKm ? 'កំពុងបើក' : 'Active'}
                 </div>
               </div>
             </div>
 
             <div className="flex items-center justify-center gap-2 sm:gap-3 px-1.5">
-              <FileCheck2 className="w-5 h-5 sm:w-6 sm:h-6 text-[#0E7466] dark:text-[#2DD4BF] stroke-[1.75] shrink-0" />
+              <FileCheck2 className="w-5 h-5 sm:w-6 sm:h-6 text-teal-50/95 stroke-[1.75] shrink-0" />
               <div className="min-w-0 text-left">
-                <div className="text-lg sm:text-2xl font-bold text-[#0C5249] dark:text-white font-rajdhani tabular-nums leading-tight">
+                <div className="text-lg sm:text-2xl font-bold text-white font-rajdhani tabular-nums leading-tight">
                   {formatNum(totalClosed)}
                 </div>
-                <div className="text-[10.5px] sm:text-xs text-[#3C6660] dark:text-teal-100/75 leading-[1.55] truncate">
+                <div className="text-[10.5px] sm:text-xs text-teal-50/90 leading-[1.55] truncate">
                   {isKm ? 'បានបិទ' : 'Closed'}
                 </div>
               </div>
