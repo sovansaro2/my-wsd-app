@@ -1291,6 +1291,8 @@ export default function App() {
                 >
                   <DonationsPage
                     userRole={userRole}
+                    currentUser={currentUser}
+                    isActive={activeTab === 'donations'}
                     onNavigateTab={(tab) => navigateToTab(tab)}
                   />
                 </div>

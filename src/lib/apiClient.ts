@@ -260,6 +260,18 @@ export const api = {
   updateEvent: (id: string, data: any) => apiFetch(`/api/events/${id}`, { method: 'PUT', body: JSON.stringify(data) }),
   deleteEvent: (id: string) => apiFetch(`/api/events/${id}`, { method: 'DELETE' }),
 
+  getDonationConfig: () => apiFetch('/api/donations/config', { skipOfflineQueue: true }),
+  updateDonationConfig: (data: any) =>
+    apiFetch('/api/donations/config', { method: 'PUT', body: JSON.stringify(data), skipOfflineQueue: true }),
+  getDonations: (scope?: 'mine' | 'all') =>
+    apiFetch(scope ? `/api/donations?scope=${scope}` : '/api/donations', { skipOfflineQueue: true }),
+  createDonation: (data: any) =>
+    apiFetch('/api/donations', { method: 'POST', body: JSON.stringify(data), skipOfflineQueue: true, timeoutMs: 12000 }),
+  updateDonationStatus: (id: string, data: { status: 'approved' | 'rejected'; admin_note?: string }) =>
+    apiFetch(`/api/donations/${id}/status`, { method: 'PUT', body: JSON.stringify(data), skipOfflineQueue: true }),
+  deleteDonation: (id: string) =>
+    apiFetch(`/api/donations/${id}`, { method: 'DELETE', skipOfflineQueue: true }),
+
   getPushConfig: () => apiFetch('/api/push/config', { skipOfflineQueue: true }),
   subscribePush: (payload: any) =>
     apiFetch('/api/push/subscribe', { method: 'POST', body: JSON.stringify(payload), skipOfflineQueue: true }),
