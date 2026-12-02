@@ -5,6 +5,7 @@ import {
   Landmark,
   Users,
   BarChart3,
+  Network,
 } from 'lucide-react';
 import { BiDonateHeart } from 'react-icons/bi';
 import ImageSlider from './ImageSlider';
@@ -36,7 +37,7 @@ export default function Dashboard({
   onOpenCalendar,
   isActive = true,
 }: {
-  onNavigateTab?: (tab: 'records' | 'categories' | 'donations' | 'benefactors' | 'account' | 'history' | 'reports') => void;
+  onNavigateTab?: (tab: 'records' | 'categories' | 'donations' | 'benefactors' | 'structure' | 'account' | 'history' | 'reports') => void;
   onOpenCalendar?: () => void;
   userRole?: 'admin' | 'user' | null;
   isActive?: boolean;
@@ -131,6 +132,12 @@ export default function Dashboard({
       title: isKm ? 'របាយការណ៍' : 'Reports',
       icon: BarChart3,
       onClick: () => onNavigateTab?.('reports'),
+    },
+    {
+      id: 'structure',
+      title: isKm ? 'រចនាសម្ព័ន្ធ' : 'Structure',
+      icon: Network,
+      onClick: () => onNavigateTab?.('structure'),
     },
   ];
 

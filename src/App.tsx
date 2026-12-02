@@ -90,6 +90,7 @@ const preloadNameLists = () => import('./components/NameLists');
 const preloadAdminPanel = () => import('./components/AdminPanel');
 const preloadDonationsPage = () => import('./components/DonationsPage');
 const preloadBenefactorsPage = () => import('./components/BenefactorsPage');
+const preloadMonasteryStructure = () => import('./components/MonasteryStructure');
 const preloadMonasteryHistory = () => import('./components/MonasteryHistory');
 
 const BuddhistCalendar = lazyWithRetry(preloadBuddhistCalendar, 'BuddhistCalendar');
@@ -101,18 +102,19 @@ const NameLists = lazyWithRetry(preloadNameLists, 'NameLists');
 const AdminPanel = lazyWithRetry(preloadAdminPanel, 'AdminPanel');
 const DonationsPage = lazyWithRetry(preloadDonationsPage, 'DonationsPage');
 const BenefactorsPage = lazyWithRetry(preloadBenefactorsPage, 'BenefactorsPage');
+const MonasteryStructure = lazyWithRetry(preloadMonasteryStructure, 'MonasteryStructure');
 const MonasteryHistory = lazyWithRetry(preloadMonasteryHistory, 'MonasteryHistory');
 import { api } from './lib/apiClient';
 import { useLanguage } from './contexts/LanguageContext';
 import { useTheme } from './contexts/ThemeContext';
 
-type Tab = 'home' | 'records' | 'reports' | 'categories' | 'donations' | 'benefactors' | 'calendar' | 'history' | 'account' | 'manage_financials' | 'manage_name_lists' | 'certificates' | 'users' | 'admin_panel';
+type Tab = 'home' | 'records' | 'reports' | 'categories' | 'donations' | 'benefactors' | 'structure' | 'calendar' | 'history' | 'account' | 'manage_financials' | 'manage_name_lists' | 'certificates' | 'users' | 'admin_panel';
 type Role = 'admin' | 'user' | null;
 
 const ROOT_TABS: Tab[] = ['home', 'records', 'categories', 'donations', 'account'];
 
 const getDefaultParentTab = (tab: Tab): Tab => {
-  if (tab === 'calendar' || tab === 'history' || tab === 'benefactors') return 'home';
+  if (tab === 'calendar' || tab === 'history' || tab === 'benefactors' || tab === 'structure') return 'home';
   if (tab === 'reports' || tab === 'certificates' || tab === 'admin_panel' || tab === 'users') return 'account';
   return 'home';
 };
@@ -131,6 +133,7 @@ export default function App() {
         'categories', 
         'donations',
         'benefactors',
+        'structure',
         'calendar',
         'history',
         'account', 
@@ -220,6 +223,7 @@ export default function App() {
       preloadNameLists().catch(() => {});
       preloadDonationsPage().catch(() => {});
       preloadBenefactorsPage().catch(() => {});
+      preloadMonasteryStructure().catch(() => {});
       preloadAccountProfile().catch(() => {});
       preloadBuddhistCalendar().catch(() => {});
       preloadMonasteryHistory().catch(() => {});
@@ -685,6 +689,7 @@ export default function App() {
     { id: 'records', label: t('nav_finance') },
     { id: 'categories', label: t('nav_list') },
     { id: 'benefactors', label: language === 'en' ? 'Benefactors' : 'សប្បុរសជន' },
+    { id: 'structure', label: language === 'en' ? 'Structure' : 'រចនាសម្ព័ន្ធ' },
     { id: 'donations', label: language === 'en' ? 'Donations' : 'បរិច្ចាគ' },
     { id: 'history', label: language === 'en' ? 'About Wat' : 'ប្រវត្តិវត្ត' },
   ];
@@ -699,6 +704,7 @@ export default function App() {
         case 'records': return 'Finance';
         case 'categories': return 'Name Lists';
         case 'benefactors': return 'Benefactors';
+        case 'structure': return 'Structure';
         case 'donations': return 'Donations';
         case 'calendar': return `Khmer Calendar ${calendarYear}`;
         case 'history': return 'About Wat Snay Duoc';
@@ -715,6 +721,7 @@ export default function App() {
       case 'records': return 'ហិរញ្ញវត្ថុ';
       case 'categories': return 'បញ្ជីផ្សេងៗ';
       case 'benefactors': return 'សប្បុរសជន';
+      case 'structure': return 'រចនាសម្ព័ន្ធវត្ត';
       case 'donations': return 'ចូលរួមបរិច្ចាគ';
       case 'calendar': return `ប្រតិទិនខ្មែរ ឆ្នាំ${toKhmerNumber(calendarYear)}`;
       case 'history': return 'ប្រវត្តិវត្តស្នាយដួច';
@@ -946,7 +953,7 @@ export default function App() {
       {/* Mobile Signature Nature & Water Top Header (Native Stack Bar) */}
       <header
         className={`md:hidden fixed top-0 left-0 right-0 pt-[env(safe-area-inset-top)] z-50 transition-all duration-200 gpu-layer ${
-          isHeaderScrolled || !['home', 'records', 'categories', 'donations', 'benefactors', 'account', 'history', 'calendar'].includes(activeTab)
+          isHeaderScrolled || !['home', 'records', 'categories', 'donations', 'benefactors', 'structure', 'account', 'history', 'calendar'].includes(activeTab)
             ? 'bg-[#2B8E81]/90 dark:bg-[#144B46]/90 backdrop-blur-xl border-b border-white/15 dark:border-teal-300/12 shadow-[0_4px_18px_rgba(32,126,114,0.18)] dark:shadow-[0_4px_18px_rgba(0,0,0,0.42)]'
             : 'bg-[#2B8E81] dark:bg-[#144B46] shadow-none'
         }`}
@@ -1332,6 +1339,16 @@ export default function App() {
                 </div>
               )}
 
+              {visitedTabs.includes('structure') && (
+                <div className={activeTab === 'structure' ? 'animate-stack-push' : 'hidden'} aria-hidden={activeTab !== 'structure'}>
+                  <MonasteryStructure
+                    userRole={userRole}
+                    isActive={activeTab === 'structure'}
+                    onBack={() => handleGoBack()}
+                  />
+                </div>
+              )}
+
               {visitedTabs.includes('history') && (
                 <div className={activeTab === 'history' ? 'animate-stack-push' : 'hidden'} aria-hidden={activeTab !== 'history'}>
                   <MonasteryHistory
@@ -1489,7 +1506,7 @@ export default function App() {
                 label: t('nav_home'),
                 ariaLabel: t('nav_home'),
                 icon: Home,
-                active: activeTab === 'home' || activeTab === 'history' || activeTab === 'calendar' || activeTab === 'benefactors',
+                active: activeTab === 'home' || activeTab === 'history' || activeTab === 'calendar' || activeTab === 'benefactors' || activeTab === 'structure',
               },
               {
                 id: 'records' as const,
