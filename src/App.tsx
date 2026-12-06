@@ -1003,7 +1003,7 @@ export default function App() {
                 <NetworkStatusBadge className="text-[#FDE047]" onClick={() => setShowOutboxModal(true)} />
               </div>
               <p className="text-[11px] text-teal-50/90 font-battambang truncate -mt-0.5">
-                {language === 'en' ? 'Wat Veary Bakaram · Wat Snay Duoc' : 'វត្តវារីបាការាម · វត្តស្នាយដួច'}
+                {language === 'en' ? 'Wat Veary Bakaram · Wat Snay Duoc' : 'វត្តវារីបាការាម ហៅវត្តស្នាយដួច'}
               </p>
             </div>
           </div>
@@ -1423,7 +1423,7 @@ export default function App() {
                 <img src="/logo.png" alt={t('app_title')} className="w-8 h-8 object-contain shrink-0" />
                 <div>
                   <p className="font-title text-base text-[#0F1F1B] dark:text-white leading-tight">
-                    {language === 'en' ? 'Wat Snay Duoc' : 'វត្តវារីបាការាម · វត្តស្នាយដួច'}
+                    {language === 'en' ? 'Wat Snay Duoc' : 'វត្តវារីបាការាម ហៅវត្តស្នាយដួច'}
                   </p>
                   <p className="text-xs text-slate-500 dark:text-slate-400 font-battambang mt-0.5">
                     {language === 'en'

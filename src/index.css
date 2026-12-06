@@ -266,6 +266,64 @@
     transform: scale(0.96);
     opacity: 0.88;
   }
+  .gold-slider-aura {
+    position: relative;
+    border-radius: 24px;
+  }
+  .gold-slider-aura::before {
+    content: '';
+    position: absolute;
+    inset: 0;
+    border-radius: 24px;
+    background: linear-gradient(125deg, rgba(254, 240, 138, 0.34), rgba(251, 211, 109, 0.22), rgba(254, 249, 195, 0.36));
+    filter: blur(5px);
+    opacity: 0.45;
+    animation: goldAuraPulse 4.5s ease-in-out infinite;
+    pointer-events: none;
+    z-index: 0;
+  }
+  .dark .gold-slider-aura::before {
+    opacity: 0.35;
+    filter: blur(6px);
+  }
+  .gold-slider-frame {
+    position: relative;
+    z-index: 1;
+    border-radius: 24px;
+    padding: 2px;
+    overflow: hidden;
+    background: linear-gradient(135deg, #EAD08C 0%, #FDF3CE 30%, #DFBE6F 55%, #FFFBEB 80%, #EAD08C 100%);
+    box-shadow: 0 0 8px rgba(245, 200, 90, 0.2), 0 8px 22px rgba(14, 116, 102, 0.1);
+  }
+  .dark .gold-slider-frame {
+    box-shadow: 0 0 10px rgba(251, 211, 109, 0.18), 0 10px 26px rgba(0, 0, 0, 0.44);
+  }
+  .gold-slider-beam {
+    position: absolute;
+    left: 50%;
+    top: 50%;
+    width: 220%;
+    aspect-ratio: 1 / 1;
+    background: conic-gradient(
+      from 0deg,
+      transparent 0deg,
+      transparent 60deg,
+      rgba(253, 224, 128, 0.35) 90deg,
+      rgba(255, 253, 240, 0.85) 110deg,
+      rgba(254, 240, 138, 0.5) 128deg,
+      rgba(245, 200, 90, 0.25) 150deg,
+      transparent 175deg,
+      transparent 240deg,
+      rgba(253, 224, 128, 0.35) 270deg,
+      rgba(255, 253, 240, 0.85) 290deg,
+      rgba(254, 240, 138, 0.5) 308deg,
+      rgba(245, 200, 90, 0.25) 330deg,
+      transparent 360deg
+    );
+    animation: goldFrameSpin 6s linear infinite;
+    pointer-events: none;
+    will-change: transform;
+  }
 }
 
 @keyframes tabEnterSmooth {
@@ -349,6 +407,24 @@
   }
   100% {
     transform: translate3d(135%, 0, 0);
+  }
+}
+
+@keyframes goldFrameSpin {
+  from {
+    transform: translate(-50%, -50%) rotate(0deg);
+  }
+  to {
+    transform: translate(-50%, -50%) rotate(360deg);
+  }
+}
+
+@keyframes goldAuraPulse {
+  0%, 100% {
+    opacity: 0.35;
+  }
+  50% {
+    opacity: 0.58;
   }
 }
 

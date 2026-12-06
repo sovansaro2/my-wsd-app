@@ -163,27 +163,35 @@ export default function ImageSlider({ active = true }: { active?: boolean }) {
 
   if (total === 0) {
     return (
-      <div className="relative w-full overflow-hidden rounded-[22px] ring-[3px] ring-white/95 dark:ring-[#182B25] shadow-[0_10px_28px_rgba(14,116,102,0.12)] bg-gradient-to-br from-[#CBEAE4] to-[#DFF3EF] dark:from-[#0E2F2D] dark:to-[#13423F] select-none aspect-[16/10] sm:aspect-[16/9] max-h-[240px] sm:max-h-[300px] md:max-h-[340px] flex flex-col items-center justify-center text-center px-6">
-        <img
-          src="/logo.png"
-          alt="វត្តស្នាយដួច"
-          className="w-14 h-14 sm:w-16 sm:h-16 object-contain opacity-95 mb-2.5"
-        />
-        <p className="font-title text-lg sm:text-xl text-[#0B4F46] dark:text-white">
-          វត្តវារីបាការាម · វត្តស្នាយដួច
-        </p>
+      <div className="gold-slider-aura w-full">
+        <div className="gold-slider-frame w-full">
+          <div className="gold-slider-beam" aria-hidden="true" />
+          <div className="relative z-10 w-full overflow-hidden rounded-[22px] ring-1 ring-[#FEF9C3]/65 dark:ring-[#FDE047]/40 bg-gradient-to-br from-[#CBEAE4] to-[#DFF3EF] dark:from-[#0E2F2D] dark:to-[#13423F] select-none aspect-[16/10] sm:aspect-[16/9] max-h-[240px] sm:max-h-[300px] md:max-h-[340px] flex flex-col items-center justify-center text-center px-6">
+            <img
+              src="/logo.png"
+              alt="វត្តស្នាយដួច"
+              className="w-14 h-14 sm:w-16 sm:h-16 object-contain opacity-95 mb-2.5"
+            />
+            <p className="font-title text-lg sm:text-xl text-[#0B4F46] dark:text-white">
+              វត្តវារីបាការាម ហៅវត្តស្នាយដួច
+            </p>
+          </div>
+        </div>
       </div>
     );
   }
 
   return (
-    <div
-      className="relative w-full overflow-hidden rounded-[22px] ring-[3px] ring-white/95 dark:ring-[#182B25] shadow-[0_10px_28px_rgba(14,116,102,0.12)] bg-gradient-to-br from-[#CBEAE4] to-[#DFF3EF] dark:from-[#0E2F2D] dark:to-[#13423F] select-none aspect-[16/10] sm:aspect-[16/9] max-h-[235px] sm:max-h-[300px] md:max-h-[340px]"
-      onMouseEnter={() => setIsPaused(true)}
-      onMouseLeave={() => setIsPaused(false)}
-      onTouchStart={handleTouchStart}
-      onTouchEnd={handleTouchEnd}
-    >
+    <div className="gold-slider-aura w-full">
+      <div className="gold-slider-frame w-full">
+        <div className="gold-slider-beam" aria-hidden="true" />
+        <div
+          className="relative z-10 w-full overflow-hidden rounded-[22px] ring-1 ring-[#FEF9C3]/65 dark:ring-[#FDE047]/40 bg-gradient-to-br from-[#CBEAE4] to-[#DFF3EF] dark:from-[#0E2F2D] dark:to-[#13423F] select-none aspect-[16/10] sm:aspect-[16/9] max-h-[235px] sm:max-h-[300px] md:max-h-[340px]"
+          onMouseEnter={() => setIsPaused(true)}
+          onMouseLeave={() => setIsPaused(false)}
+          onTouchStart={handleTouchStart}
+          onTouchEnd={handleTouchEnd}
+        >
       {SLIDE_IMAGES.map((image, idx) => {
         if (!activeIndices.has(idx) || failedSet.has(idx)) return null;
         const isActive = currentIndex === idx;
@@ -289,6 +297,8 @@ export default function ImageSlider({ active = true }: { active?: boolean }) {
           })}
         </div>
       )}
+        </div>
+      </div>
     </div>
   );
 }
