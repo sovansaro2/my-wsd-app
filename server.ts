@@ -17,6 +17,7 @@ import backupRoutes from "./server/routers/backup";
 import eventsRoutes from "./server/routers/events";
 import pushRoutes from "./server/routers/push";
 import donationsRoutes from "./server/routers/donations";
+import structureRoutes from "./server/routers/structure";
 
 import "./server/types.d";
 
@@ -113,6 +114,7 @@ async function startServer() {
   app.use("/api/events", eventsRoutes);
   app.use("/api/push", pushRoutes);
   app.use("/api/donations", donationsRoutes);
+  app.use("/api/structure", structureRoutes);
 
   if (process.env.NODE_ENV !== "production") {
     const vite = await createViteServer({

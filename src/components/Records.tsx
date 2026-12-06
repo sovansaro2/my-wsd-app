@@ -1680,7 +1680,7 @@ export default function Records({ userRole, onAddRecord }: RecordsProps = {}) {
                         <p className="text-[15px] font-medium text-gray-800 font-battambang">{getKhmerDate()}</p>
                       </div>
                       <div className="text-center flex flex-col items-center">
-                        <p className="text-[15px] text-gray-800 font-battambang  mb-1">ព្រះចៅអធិការស្ដីទី</p>
+                        <p className="text-[15px] text-gray-800 font-battambang  mb-1">គណៈគ្រប់គ្រងសង្ឃ</p>
                         <div className="h-[60px] w-[140px] flex items-center justify-center opacity-95 mix-blend-multiply border-b border-gray-200 border-dotted pb-1">
                           <div 
                             className="w-full h-full"

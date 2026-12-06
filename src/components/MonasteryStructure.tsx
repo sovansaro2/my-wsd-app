@@ -13,6 +13,7 @@ import {
   X,
 } from 'lucide-react';
 import { useLanguage } from '../contexts/LanguageContext';
+import { api } from '../lib/apiClient';
 import { EmeraldHeaderBackdrop } from './ui/EmeraldHeaderBackdrop';
 import { FONT_EMBED_CSS } from '../lib/fontEmbed';
 
@@ -42,7 +43,7 @@ const MONK_MEMBERS: MonkMember[] = [
     no: 1,
     name: 'សុវណ្ណសរោ រីម រ៉ាវី',
     idCode: '013631',
-    role: 'ព្រះចៅអធិការស្តីទី',
+    role: 'គណៈគ្រប់គ្រងសង្ឃ',
     tier: 'abbot',
   },
   {
@@ -62,16 +63,8 @@ const MONK_MEMBERS: MonkMember[] = [
     tier: 'bhikkhu',
   },
   {
-    key: 'monk-4',
-    no: 4,
-    name: 'យិន ម៉េងឈិន',
-    idCode: '086351',
-    role: 'សាមណេរ',
-    tier: 'samanera',
-  },
-  {
     key: 'monk-5',
-    no: 5,
+    no: 4,
     name: 'ឈិន ឈិត',
     idCode: '085611',
     role: 'សាមណេរ',
@@ -187,8 +180,8 @@ const compressPortrait4x6 = (file: File): Promise<string> =>
       const img = new Image();
       img.onerror = () => reject(new Error('Invalid image'));
       img.onload = () => {
-        const targetW = 240;
-        const targetH = 300;
+        const targetW = 320;
+        const targetH = 400;
         const targetRatio = targetW / targetH;
         const srcRatio = img.width / img.height;
 
@@ -305,6 +298,7 @@ function PortraitCard4x6({
             <img
               src={photoUrl}
               alt={name}
+              crossOrigin={photoUrl.startsWith('http') ? 'anonymous' : undefined}
               className={`w-full h-full object-cover object-top ${deceased ? 'grayscale' : ''}`}
             />
           ) : (
@@ -375,9 +369,98 @@ export default function MonasteryStructure({
     }
   });
   const [editingMember, setEditingMember] = useState<{ key: string; name: string } | null>(null);
+  const [savingPortrait, setSavingPortrait] = useState(false);
 
   const posterRef = useRef<HTMLDivElement>(null);
   const fileInputRef = useRef<HTMLInputElement>(null);
+  const migratedLegacyRef = useRef(false);
+
+  const saveLocalCache = (next: Record<string, string>) => {
+    setPortraits(next);
+    try {
+      localStorage.setItem(PHOTOS_STORAGE_KEY, JSON.stringify(next));
+    } catch {}
+  };
+
+  const getMemberMeta = (key: string) => {
+    const monk = MONK_MEMBERS.find((m) => m.key === key);
+    if (monk) return { name: monk.name, role: monk.role };
+    const lay = LAY_MEMBERS.find((m) => m.key === key);
+    if (lay) return { name: lay.name, role: lay.role };
+    return { name: '', role: '' };
+  };
+
+  // Load portraits from Database on mount / when tab activates
+  useEffect(() => {
+    if (!isActive) return;
+    let cancelled = false;
+
+    const loadPortraitsFromDb = async () => {
+      try {
+        const res = await api.getStructurePortraits();
+        if (cancelled) return;
+
+        const serverPortraits: Record<string, string> =
+          res?.portraits && typeof res.portraits === 'object' ? res.portraits : {};
+
+        // Read any legacy localStorage base64 portraits so previously uploaded local photos aren't lost
+        let localSnapshot: Record<string, string> = {};
+        try {
+          const raw = localStorage.getItem(PHOTOS_STORAGE_KEY);
+          if (raw) localSnapshot = JSON.parse(raw) || {};
+        } catch {}
+
+        const legacyEntries = Object.entries(localSnapshot).filter(
+          ([key, val]) =>
+            typeof val === 'string' &&
+            val.startsWith('data:image/') &&
+            !serverPortraits[key]
+        );
+
+        // If admin has legacy local-only portraits not yet stored in DB, migrate them automatically
+        if (
+          isAdmin &&
+          !migratedLegacyRef.current &&
+          legacyEntries.length > 0 &&
+          localStorage.getItem('access_token')
+        ) {
+          migratedLegacyRef.current = true;
+          const syncedMap = { ...serverPortraits };
+          for (const [key, dataUrl] of legacyEntries) {
+            try {
+              const meta = getMemberMeta(key);
+              const saved = await api.uploadStructurePortrait(key, {
+                member_name: meta.name,
+                role_title: meta.role,
+                image_data: dataUrl,
+              });
+              if (saved?.photo_url) {
+                syncedMap[key] = saved.photo_url;
+              }
+            } catch {
+              syncedMap[key] = dataUrl;
+            }
+          }
+          if (!cancelled) saveLocalCache(syncedMap);
+          return;
+        }
+
+        // Otherwise, server database is the authoritative source of truth
+        if (Object.keys(serverPortraits).length > 0) {
+          saveLocalCache(serverPortraits);
+        } else if (legacyEntries.length === 0) {
+          saveLocalCache({});
+        }
+      } catch {
+        // Keep cached portraits if offline
+      }
+    };
+
+    loadPortraitsFromDb();
+    return () => {
+      cancelled = true;
+    };
+  }, [isActive, isAdmin]);
 
   // Close open modals whenever user navigates away from this keep-alive tab
   useEffect(() => {
@@ -391,14 +474,14 @@ export default function MonasteryStructure({
   useEffect(() => {
     if (!previewImageUrl && !editingMember) return;
     const onKeyDown = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') {
+      if (e.key === 'Escape' && !savingPortrait) {
         setPreviewImageUrl(null);
         setEditingMember(null);
       }
     };
     window.addEventListener('keydown', onKeyDown);
     return () => window.removeEventListener('keydown', onKeyDown);
-  }, [previewImageUrl, editingMember]);
+  }, [previewImageUrl, editingMember, savingPortrait]);
 
   const abbot = MONK_MEMBERS.find((m) => m.tier === 'abbot')!;
   const bhikkhus = MONK_MEMBERS.filter((m) => m.tier === 'bhikkhu');
@@ -409,13 +492,6 @@ export default function MonasteryStructure({
   const committeeLeads = LAY_MEMBERS.filter((m) => m.group === 'committee_lead');
   const committeeMembers = LAY_MEMBERS.filter((m) => m.group === 'committee_member');
 
-  const savePortraits = (next: Record<string, string>) => {
-    setPortraits(next);
-    try {
-      localStorage.setItem(PHOTOS_STORAGE_KEY, JSON.stringify(next));
-    } catch {}
-  };
-
   const handleOpenPhotoModal = (key: string, name: string) => {
     setEditingMember({ key, name });
   };
@@ -424,26 +500,52 @@ export default function MonasteryStructure({
     const file = e.target.files?.[0];
     e.target.value = '';
     if (!file || !editingMember) return;
+
+    const targetKey = editingMember.key;
+    const meta = getMemberMeta(targetKey);
+
     try {
+      setSavingPortrait(true);
       const compressed = await compressPortrait4x6(file);
-      savePortraits({ ...portraits, [editingMember.key]: compressed });
+      const saved = await api.uploadStructurePortrait(targetKey, {
+        member_name: meta.name || editingMember.name,
+        role_title: meta.role,
+        image_data: compressed,
+      });
+
+      const finalUrl = saved?.photo_url || compressed;
+      saveLocalCache({ ...portraits, [targetKey]: finalUrl });
       setEditingMember(null);
-      setToast(isKm ? 'បានរក្សាទុករូបថតរួចរាល់' : 'Portrait saved');
-      setTimeout(() => setToast(''), 2500);
-    } catch {
-      setToast(isKm ? 'មិនអាចអានរូបភាពបានទេ' : 'Failed to load image');
-      setTimeout(() => setToast(''), 2500);
+      setToast(isKm ? 'បានរក្សាទុករូបថតទៅក្នុង Database រួចរាល់' : 'Portrait saved to database');
+      setTimeout(() => setToast(''), 2600);
+    } catch (err: any) {
+      setToast(
+        err?.message || (isKm ? 'មិនអាចរក្សាទុករូបភាពបានទេ' : 'Failed to save portrait')
+      );
+      setTimeout(() => setToast(''), 2800);
+    } finally {
+      setSavingPortrait(false);
     }
   };
 
-  const handleRemovePhoto = () => {
-    if (!editingMember) return;
-    const next = { ...portraits };
-    delete next[editingMember.key];
-    savePortraits(next);
-    setEditingMember(null);
-    setToast(isKm ? 'បានលុបរូបថតចេញវិញ' : 'Portrait removed');
-    setTimeout(() => setToast(''), 2500);
+  const handleRemovePhoto = async () => {
+    if (!editingMember || savingPortrait) return;
+    const targetKey = editingMember.key;
+    try {
+      setSavingPortrait(true);
+      await api.deleteStructurePortrait(targetKey);
+      const next = { ...portraits };
+      delete next[targetKey];
+      saveLocalCache(next);
+      setEditingMember(null);
+      setToast(isKm ? 'បានលុបរូបថតចេញពី Database រួចរាល់' : 'Portrait removed');
+      setTimeout(() => setToast(''), 2500);
+    } catch (err: any) {
+      setToast(err?.message || (isKm ? 'មិនអាចលុបរូបថតបានទេ' : 'Failed to remove portrait'));
+      setTimeout(() => setToast(''), 2600);
+    } finally {
+      setSavingPortrait(false);
+    }
   };
 
   const generatePosterPng = async (): Promise<string | null> => {
@@ -575,28 +677,49 @@ export default function MonasteryStructure({
                       ))}
                     </div>
 
-                    {/* Clean Thin Tree Connector -> Samaneras */}
-                    <div className="w-px h-6 bg-slate-300 dark:bg-teal-200/25 mt-2.5" aria-hidden="true" />
-                    <div
-                      className="w-[54%] max-w-[260px] h-4 border-t border-l border-r border-slate-300 dark:border-teal-200/25"
-                      aria-hidden="true"
-                    />
-
-                    {/* 2 Samaneras */}
-                    <div className="w-full max-w-[440px] grid grid-cols-2 gap-4 sm:gap-10 justify-items-center">
-                      {samaneras.map((monk) => (
-                        <PortraitCard4x6
-                          key={monk.key}
-                          memberKey={monk.key}
-                          photoUrl={portraits[monk.key]}
-                          name={monk.name}
-                          role={monk.role}
-                          isMonk
-                          canEdit={isAdmin}
-                          onEditClick={handleOpenPhotoModal}
-                        />
-                      ))}
-                    </div>
+                    {/* Clean Thin Tree Connector -> Samanera(s) */}
+                    {samaneras.length > 0 && (
+                      <>
+                        <div className="w-px h-7 bg-slate-300 dark:bg-teal-200/25 mt-2.5" aria-hidden="true" />
+                        {samaneras.length > 1 ? (
+                          <>
+                            <div
+                              className="w-[54%] max-w-[260px] h-4 border-t border-l border-r border-slate-300 dark:border-teal-200/25"
+                              aria-hidden="true"
+                            />
+                            <div className="w-full max-w-[440px] grid grid-cols-2 gap-4 sm:gap-10 justify-items-center">
+                              {samaneras.map((monk) => (
+                                <PortraitCard4x6
+                                  key={monk.key}
+                                  memberKey={monk.key}
+                                  photoUrl={portraits[monk.key]}
+                                  name={monk.name}
+                                  role={monk.role}
+                                  isMonk
+                                  canEdit={isAdmin}
+                                  onEditClick={handleOpenPhotoModal}
+                                />
+                              ))}
+                            </div>
+                          </>
+                        ) : (
+                          <div className="flex justify-center">
+                            {samaneras.map((monk) => (
+                              <PortraitCard4x6
+                                key={monk.key}
+                                memberKey={monk.key}
+                                photoUrl={portraits[monk.key]}
+                                name={monk.name}
+                                role={monk.role}
+                                isMonk
+                                canEdit={isAdmin}
+                                onEditClick={handleOpenPhotoModal}
+                              />
+                            ))}
+                          </div>
+                        )}
+                      </>
+                    )}
                   </section>
 
                   {/* Minimal Section Separator */}
@@ -695,7 +818,7 @@ export default function MonasteryStructure({
                 <section className="app-card rounded-[20px] overflow-hidden">
                   <div className="px-4 py-3.5 sm:px-6 sm:py-4 border-b border-slate-100 dark:border-white/[0.07]">
                     <h3 className="font-title text-[15.5px] sm:text-base text-[#0F1F1B] dark:text-white">
-                      ១. តារាងស្ថិតិព្រះសង្ឃ (០៥ អង្គ)
+                      ១. តារាងស្ថិតិព្រះសង្ឃ (០៤ អង្គ)
                     </h3>
                   </div>
                   <div className="overflow-x-auto">
@@ -869,18 +992,32 @@ export default function MonasteryStructure({
               <div className="space-y-2.5">
                 <button
                   type="button"
+                  disabled={savingPortrait}
                   onClick={() => fileInputRef.current?.click()}
-                  className="w-full h-10 rounded-xl bg-[#2B8E81] hover:bg-[#23776C] text-white text-sm font-semibold flex items-center justify-center gap-2 cursor-pointer"
+                  className="w-full h-10 rounded-xl bg-[#2B8E81] hover:bg-[#23776C] text-white text-sm font-semibold flex items-center justify-center gap-2 cursor-pointer disabled:opacity-60"
                 >
-                  <Camera className="w-4 h-4" />
-                  <span>{isKm ? 'ជ្រើសរើសរូបថត (4x6)' : 'Choose Photo (4x6)'}</span>
+                  {savingPortrait ? (
+                    <Loader2 className="w-4 h-4 animate-spin" />
+                  ) : (
+                    <Camera className="w-4 h-4" />
+                  )}
+                  <span>
+                    {savingPortrait
+                      ? isKm
+                        ? 'កំពុងផ្ទុកទៅ Database...'
+                        : 'Saving...'
+                      : isKm
+                        ? 'ជ្រើសរើសរូបថត (4x6)'
+                        : 'Choose Photo (4x6)'}
+                  </span>
                 </button>
 
                 {portraits[editingMember.key] && (
                   <button
                     type="button"
+                    disabled={savingPortrait}
                     onClick={handleRemovePhoto}
-                    className="w-full h-10 rounded-xl border border-rose-200 dark:border-rose-500/30 text-rose-600 dark:text-rose-400 text-sm font-medium flex items-center justify-center gap-2 hover:bg-rose-50 dark:hover:bg-rose-950/30 cursor-pointer"
+                    className="w-full h-10 rounded-xl border border-rose-200 dark:border-rose-500/30 text-rose-600 dark:text-rose-400 text-sm font-medium flex items-center justify-center gap-2 hover:bg-rose-50 dark:hover:bg-rose-950/30 cursor-pointer disabled:opacity-60"
                   >
                     <Trash2 className="w-4 h-4" />
                     <span>{isKm ? 'លុបរូបថតចេញ' : 'Remove Photo'}</span>

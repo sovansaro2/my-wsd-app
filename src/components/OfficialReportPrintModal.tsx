@@ -79,7 +79,7 @@ export default function OfficialReportPrintModal({
 
   const [lunarDateText, setLunarDateText] = useState(`ថ្ងៃសុក្រ ៨រោច ខែស្រាពណ៍ ឆ្នាំមមី អដ្ឋស័ក ព.ស. ${buddhistYearStr}`);
   const [solarDateText, setSolarDateText] = useState(`ត្រូវនឹងថ្ងៃទី ${dayStr} ខែ ${monthStr} ឆ្នាំ ${yearStr}`);
-  const [signerTitle, setSignerTitle] = useState('ព្រះចៅអធិការស្ដីទី');
+  const [signerTitle, setSignerTitle] = useState('គណៈគ្រប់គ្រងសង្ឃ');
   const [signerName, setSignerName] = useState('ភិក្ខុ សុវណ្ណសរោ រីម រ៉ាវី');
 
   if (!isOpen || !data) return null;

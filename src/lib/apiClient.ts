@@ -272,6 +272,24 @@ export const api = {
   deleteDonation: (id: string) =>
     apiFetch(`/api/donations/${id}`, { method: 'DELETE', skipOfflineQueue: true }),
 
+  getStructurePortraits: () =>
+    apiFetch('/api/structure/portraits', { skipOfflineQueue: true }),
+  uploadStructurePortrait: (
+    memberKey: string,
+    data: { member_name?: string; role_title?: string; image_data: string }
+  ) =>
+    apiFetch(`/api/structure/portraits/${encodeURIComponent(memberKey)}`, {
+      method: 'PUT',
+      body: JSON.stringify(data),
+      skipOfflineQueue: true,
+      timeoutMs: 15000,
+    }),
+  deleteStructurePortrait: (memberKey: string) =>
+    apiFetch(`/api/structure/portraits/${encodeURIComponent(memberKey)}`, {
+      method: 'DELETE',
+      skipOfflineQueue: true,
+    }),
+
   getPushConfig: () => apiFetch('/api/push/config', { skipOfflineQueue: true }),
   subscribePush: (payload: any) =>
     apiFetch('/api/push/subscribe', { method: 'POST', body: JSON.stringify(payload), skipOfflineQueue: true }),
