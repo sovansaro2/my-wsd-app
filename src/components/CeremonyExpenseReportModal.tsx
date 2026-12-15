@@ -1,3 +1,4 @@
+import { offlineScope } from '../lib/offlineScope';
 import { useState, useRef } from 'react';
 import { Download, X, Edit3, Check, FileSpreadsheet, Share2, Loader2, Printer, FileText } from 'lucide-react';
 import { toPng } from 'html-to-image';
@@ -42,6 +43,7 @@ export default function CeremonyExpenseReportModal({
   categoryName,
   records,
 }: CeremonyExpenseReportModalProps) {
+  const exportScope = offlineScope();
   const reportRef = useRef<HTMLDivElement>(null);
 
   const [downloadingType, setDownloadingType] = useState<'image' | 'pdf' | 'excel' | 'share' | null>(null);
@@ -108,6 +110,7 @@ export default function CeremonyExpenseReportModal({
       });
 
       const blob = await (await fetch(dataUrl)).blob();
+      if (exportScope !== offlineScope()) return;
       await saveReport({
         title: `របាយការណ៍បច្ច័យ_${categoryName}`,
         type: 'image/png',
@@ -159,6 +162,7 @@ export default function CeremonyExpenseReportModal({
       pdf.addImage(dataUrl, 'PNG', 0, 0, pdfWidth, pdfHeight);
       const pdfBlob = pdf.output('blob');
 
+      if (exportScope !== offlineScope()) return;
       await saveReport({
         title: `របាយការណ៍បច្ច័យ_${categoryName} - PDF`,
         type: 'application/pdf',
@@ -223,6 +227,7 @@ export default function CeremonyExpenseReportModal({
       const buffer = await workbook.xlsx.writeBuffer();
       const blob = new Blob([buffer], { type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' });
 
+      if (exportScope !== offlineScope()) return;
       await saveReport({
         title: `របាយការណ៍បច្ច័យ_${categoryName} - Excel`,
         type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',

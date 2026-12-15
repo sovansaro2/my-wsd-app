@@ -1,13 +1,12 @@
+import { accountId, offlineScope } from './offlineScope';
+import { submitMutation } from './mutationQueue';
 import { 
   getCache, 
   setCache, 
   removeCache,
   isBrowserOnline, 
-  queueOfflineMutation,
   getOutboxItems,
   getPendingOutboxCount,
-  removeOutboxItem,
-  clearCompletedOutboxItems,
   prewarmOfflineDatabase,
   purgeStalePaymentCaches,
   purgeAuthCaches,
@@ -247,6 +246,7 @@ function raceWithSignal<T>(promise: Promise<T>, signal: AbortSignal): Promise<T>
 
 async function apiFetch(path: string, options: ApiFetchOptions = {}, retries = 1): Promise<any> {
   assertFrontendApiAllowed();
+  const scope = offlineScope();
   const requestEpoch = sessionCoordinator.getEpoch();
   const effectiveRetries = options.retries ?? retries;
   const externalSignal = options.signal ?? null;
@@ -305,14 +305,9 @@ async function apiFetch(path: string, options: ApiFetchOptions = {}, retries = 1
     }
   }
 
-  // 2. If browser is offline and this is a queueable mutation, store in Outbox and optimistically update local cache
-  if (!isGetOrHead && isMutationQueueable && !options.skipOfflineQueue && !isBrowserOnline()) {
-    console.info(`[apiClient Offline] Queueing mutation "${method} ${path}" into Outbox.`);
-    let parsedBody: any;
-    try {
-      parsedBody = typeof options.body === 'string' ? JSON.parse(options.body) : options.body;
-    } catch {}
-    return await queueOfflineMutation(path, method, parsedBody);
+  if (!isGetOrHead && isMutationQueueable && !options.skipOfflineQueue) {
+    const body = typeof options.body === 'string' ? JSON.parse(options.body) : options.body;
+    return submitMutation(path, method, body, (url,init) => apiFetch(url,{...init,skipOfflineQueue:true}));
   }
 
   const controller = new AbortController();
@@ -369,7 +364,7 @@ async function apiFetch(path: string, options: ApiFetchOptions = {}, retries = 1
       );
       const errorMsg = errorData.detail || `Request failed with status ${res.status}`;
 
-      if (requestEpoch !== sessionCoordinator.getEpoch()) {
+      if (requestEpoch !== sessionCoordinator.getEpoch() || (!isAuthPath && scope !== offlineScope())) {
         throw createTypedError('Session changed', {code:'SESSION_CHANGED', isHttpResponseError:true});
       }
       if (res.status === 401) {
@@ -404,6 +399,7 @@ async function apiFetch(path: string, options: ApiFetchOptions = {}, retries = 1
             });
           }
           if (refreshResult.ok) {
+            if (isMutationQueueable && scope !== offlineScope()) throw new Error("Session changed");
             return apiFetch(path, { ...options, retries: 0 }, 0);
           }
           if (refreshResult.staleEpoch) {
@@ -521,7 +517,13 @@ async function apiFetch(path: string, options: ApiFetchOptions = {}, retries = 1
       throw httpErr;
     }
 
+    if (isMutationQueueable && !isGetOrHead && (res.status === 202 || res.redirected)) {
+      throw createTypedError('Unconfirmed mutation', {status:409, isHttpResponseError:true});
+    }
     const text = await raceWithSignal(res.text(), controller.signal);
+    if (!isAuthPath && (scope !== offlineScope() || requestEpoch !== sessionCoordinator.getEpoch())) {
+      throw createTypedError('Session changed', {code:'SESSION_CHANGED', isHttpResponseError:true});
+    }
     let result = text ? JSON.parse(text) : null;
 
     if (isDonationConfigGet) {
@@ -560,6 +562,9 @@ async function apiFetch(path: string, options: ApiFetchOptions = {}, retries = 1
       );
     }
 
+    if (!isAuthPath && (scope !== offlineScope() || requestEpoch !== sessionCoordinator.getEpoch())) {
+      throw createTypedError('Session changed', {code:'SESSION_CHANGED', isHttpResponseError:true});
+    }
     // Never mask explicit server HTTP responses (e.g., 401/403/503 DB outage) as live data from stale cache.
     // Only fall back to non-sensitive offline cache on actual browser offline / transport network failures.
     if (isGetOrHead && !isPaymentPath && !isNoStorePath && !err?.isHttpResponseError) {
@@ -568,16 +573,6 @@ async function apiFetch(path: string, options: ApiFetchOptions = {}, retries = 1
         console.warn(`[apiClient] Network error for "${path}". Instant fallback to cached data.`);
         return cached;
       }
-    }
-
-    // If a mutation request fails due to sudden network loss, save to offline outbox queue
-    if (!isGetOrHead && isMutationQueueable && !options.skipOfflineQueue && (!isBrowserOnline() || err.name === 'AbortError' || err.message?.includes('fetch') || err.message?.includes('network'))) {
-      console.warn(`[apiClient] Network dropped during mutation for "${path}". Saving to offline outbox queue.`);
-      let parsedBody: any;
-      try {
-        parsedBody = typeof options.body === 'string' ? JSON.parse(options.body) : options.body;
-      } catch {}
-      return await queueOfflineMutation(path, method, parsedBody);
     }
 
     const isRetryableTransientError =
@@ -702,7 +697,7 @@ export const api = {
         1
       );
       // Do not resurrect cached profile if user logged out or switched accounts while /me was in-flight
-      if (sessionCoordinator.getEpoch() !== startEpoch || !localStorage.getItem('access_token')) {
+      if (sessionCoordinator.getEpoch() !== startEpoch || !localStorage.getItem('access_token') || (profile?.id && profile.id !== accountId())) {
         if (throwOnError) {
           throw createTypedError('Session changed in flight', {
             status: 401,
@@ -940,8 +935,6 @@ export const api = {
   // Outbox & Offline Sync Helpers
   getOutboxItems,
   getPendingOutboxCount,
-  removeOutboxItem,
-  clearCompletedOutboxItems,
   prewarmOfflineDatabase,
   rawFetch: (path: string, options: RequestInit = {}) => apiFetch(path, { ...options, skipOfflineQueue: true })
 };

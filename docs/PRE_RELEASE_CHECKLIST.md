@@ -9,6 +9,12 @@ All boxes below are open. This checklist supersedes the release status in earlie
 - [ ] **Owner** — Rotate the disclosed DEV password and PIN privately using the existing approved controls. Confirm completion without sharing either value. Keep the original server pepper. No reset is authorized by this document.
 - [ ] **Developer** — Reconfirm the intended DEV project, disabled payments and client bundle isolation on the actual candidate. Record the build identifier and device. Never point these checks at Production.
 
+## Offline device checks after Phase 04A
+
+- [ ] Use disposable synthetic records on the intended installed PWA and Capacitor runtime. Verify Web Locks, Web Crypto, storage quota behavior, process termination, restart and a second reconnect. Retain the original device data.
+- [ ] Check two authorized DEV accounts on the same device. Confirm hidden tabs, saved files and pending entries follow the active account. Leave unowned entries quarantined until ownership can be established separately.
+- [ ] Before any authorized live write, verify the client and server both support keyed creates and the expected UUID primary key. Compare ambiguous outcomes to server records privately before any manual action.
+
 ## Remaining live observations
 
 - [ ] **Balance display** — With the owner entering the PIN privately, confirm one successful verification and one authorized balance response. Observe the temporary reveal, manual hide and automatic hide within 30 seconds. Record only status and timing. The earlier audit proves PIN verification, while the earlier browser observation proves the dialog opened.

@@ -1,3 +1,4 @@
+import { financialReplayId, reconcileFinancialInsert } from '../../shared/financialReplay';
 import { Router, type Request, type RequestHandler } from 'express';
 import { supabaseAdmin, getDirectAdminClient } from '../database';
 import { getBalancePinPepper } from '../config';
@@ -515,6 +516,12 @@ export function createFinancialRouter(overrides: Partial<FinancialRouterDeps> = 
     try {
       const { seil_name } = req.body || {};
       const recordBody = buildWritableFinancialPayload(req.body || {}, true);
+      const mutationId = req.body?.client_mutation_id;
+      if (mutationId !== undefined) {
+        if (!financialReplayId(mutationId)) return res.status(400).json({ detail: 'Invalid mutation ID' });
+        recordBody.id = mutationId;
+      }
+
 
       let { data, error } = await deps
         .getAdminClient()
@@ -543,6 +550,13 @@ export function createFinancialRouter(overrides: Partial<FinancialRouterDeps> = 
         error = retry.error;
       }
 
+      if (error?.code === '23505' && recordBody.id) {
+        const existing = await reconcileFinancialInsert(deps.getAdminClient(), recordBody, FINANCIAL_RECORD_COLUMNS);
+        if (!existing) return res.status(409).json({ detail: 'Financial conflict' });
+        res.setHeader(ACCESS_SCOPE_HEADER, ACCESS_SCOPE_PRIVILEGED);
+        res.setHeader('Cache-Control', 'private, no-store');
+        return res.json(sanitizeAdminFinancialRecord(existing));
+      }
       if (error) {
         const mapped = resolveDatabaseErrorResponse(error);
         return res.status(mapped.status).json({ detail: mapped.detail, code: mapped.code });

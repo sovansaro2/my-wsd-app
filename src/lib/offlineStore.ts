@@ -1,9 +1,8 @@
+import { accountId, offlineScope, requireOwner, scopedStorage } from './offlineScope';
 import localforage from 'localforage';
 import {
   assertFrontendApiAllowed,
-  getActiveProjectScope,
   getFrontendApiBaseUrl,
-  isOutboxItemCompatibleWithScope,
   purgeStalePaymentStorageKeys,
 } from './envIsolation';
 import { isPaymentApiPath, isPaymentStorageKey } from '../../shared/paymentSafety';
@@ -52,13 +51,18 @@ export interface OutboxItem {
   retryCount: number;
   lastError?: string;
   tempId?: string;
-  projectScope?: string;
+  ownerScope?: string;
+  nextAttempt?: number;
+  review?: boolean;
+  confirmedId?: string;
 }
 
 /**
  * Save data to IndexedDB cache
  */
 export async function setCache<T = any>(key: string, data: T): Promise<void> {
+  const scope = offlineScope();
+  if (!accountId() && localStorage.getItem("access_token")) return;
   // Never persist payment/donation configs, authentication responses, or private financial records in offline caches
   if (
     isPaymentApiPath(key) ||
@@ -67,7 +71,7 @@ export async function setCache<T = any>(key: string, data: T): Promise<void> {
     payloadContainsPrivateFinancialData(key, data)
   ) {
     try {
-      await cacheStore.removeItem(key);
+      await cacheStore.removeItem(scope + key);
     } catch {}
     return;
   }
@@ -86,7 +90,7 @@ export async function setCache<T = any>(key: string, data: T): Promise<void> {
       data: dataToStore,
       timestamp: Date.now()
     };
-    await cacheStore.setItem(key, envelope);
+    await cacheStore.setItem(scope + key, envelope);
   } catch (error) {
     console.warn(`[OfflineStore] Failed to cache key "${key}":`, error);
   }
@@ -96,19 +100,25 @@ export async function setCache<T = any>(key: string, data: T): Promise<void> {
  * Retrieve cached data from IndexedDB with intelligent cross-query fallback
  */
 export async function getCache<T = any>(key: string): Promise<T | null> {
+  const scope = offlineScope();
+  const result = await readCache<T>(key, scope);
+  return scope === offlineScope() ? result : null;
+}
+
+async function readCache<T>(key: string, scope:string): Promise<T | null> {
   // Never serve stale cached payment/donation configs or authentication/profile authorization responses
   if (isPaymentApiPath(key) || isPaymentStorageKey(key) || isAuthApiPath(key)) {
     try {
-      await cacheStore.removeItem(key);
+      await cacheStore.removeItem(scope + key);
     } catch {}
     return null;
   }
   try {
-    const envelope = await cacheStore.getItem<CacheEnvelope<T>>(key);
+    const envelope = await cacheStore.getItem<CacheEnvelope<T>>(scope + key);
     if (envelope && envelope.data !== null && envelope.data !== undefined) {
       if (payloadContainsPrivateFinancialData(key, envelope.data)) {
         try {
-          await cacheStore.removeItem(key);
+          await cacheStore.removeItem(scope + key);
         } catch {}
         if (Array.isArray(envelope.data)) {
           return filterPublicFinancialRecords(envelope.data) as unknown as T;
@@ -126,12 +136,12 @@ export async function getCache<T = any>(key: string): Promise<T | null> {
       // If specific seil requested but not cached, look in master financial-records list
       if (seilId) {
         const masterEnvelope = 
-          await cacheStore.getItem<CacheEnvelope<any[]>>('/api/financial-records?seil_id=') ||
-          await cacheStore.getItem<CacheEnvelope<any[]>>('/api/financial-records');
+          await cacheStore.getItem<CacheEnvelope<any[]>>(scope + '/api/financial-records?seil_id=') ||
+          await cacheStore.getItem<CacheEnvelope<any[]>>(scope + '/api/financial-records');
         if (masterEnvelope?.data && Array.isArray(masterEnvelope.data)) {
           const filtered = masterEnvelope.data.filter((r: any) => r.seil_id === seilId);
           // Auto-cache this specific query for next time
-          setCache(key, filtered).catch(() => {});
+          if (scope === offlineScope()) setCache(key, filtered).catch(() => {});
           return filtered as unknown as T;
         }
       } else {
@@ -140,7 +150,7 @@ export async function getCache<T = any>(key: string): Promise<T | null> {
         const merged: any[] = [];
         const seenIds = new Set<string>();
         await cacheStore.iterate<CacheEnvelope<any>, void>((val, k) => {
-          if (k.startsWith('/api/financial-records?seil_id=') && val?.data && Array.isArray(val.data)) {
+          if (k.startsWith(scope + '/api/financial-records?seil_id=') && val?.data && Array.isArray(val.data)) {
             for (const item of val.data) {
               if (item?.id && !seenIds.has(item.id)) {
                 seenIds.add(item.id);
@@ -163,7 +173,7 @@ export async function getCache<T = any>(key: string): Promise<T | null> {
         const mergedCats: any[] = [];
         const seenIds = new Set<string>();
         await cacheStore.iterate<CacheEnvelope<any>, void>((val, k) => {
-          if (k.startsWith('/api/name-lists/records?category_id=') && val?.data && Array.isArray(val.data)) {
+          if (k.startsWith(scope + '/api/name-lists/records?category_id=') && val?.data && Array.isArray(val.data)) {
             for (const item of val.data) {
               if (item?.id && !seenIds.has(item.id)) {
                 seenIds.add(item.id);
@@ -179,13 +189,13 @@ export async function getCache<T = any>(key: string): Promise<T | null> {
     // 3. Fallback to localStorage mirrors for critical top-level data
     if (key === '/api/seil-periods') {
       try {
-        const saved = localStorage.getItem('cached_seil_periods');
+        const saved = scopedStorage(scope).getItem('cached_seil_periods');
         if (saved) return JSON.parse(saved);
       } catch {}
     }
     if (key === '/api/financial-records?seil_id=' || key === '/api/financial-records') {
       try {
-        const saved = localStorage.getItem('cached_financial_records');
+        const saved = scopedStorage(scope).getItem('cached_financial_records');
         if (saved) {
           const parsed = JSON.parse(saved);
           if (Array.isArray(parsed)) {
@@ -206,8 +216,9 @@ export async function getCache<T = any>(key: string): Promise<T | null> {
  * Remove a specific key from cache
  */
 export async function removeCache(key: string): Promise<void> {
+  const scope = offlineScope();
   try {
-    await cacheStore.removeItem(key);
+    await cacheStore.removeItem(scope + key);
   } catch (error) {
     console.warn(`[OfflineStore] Failed to remove key "${key}":`, error);
   }
@@ -218,7 +229,10 @@ export async function removeCache(key: string): Promise<void> {
  */
 export async function clearAllCache(): Promise<void> {
   try {
-    await cacheStore.clear();
+    const scope = offlineScope();
+    for (const key of await cacheStore.keys()) {
+      if (key.startsWith(scope)) await cacheStore.removeItem(key);
+    }
   } catch (error) {
     console.warn('[OfflineStore] Failed to clear cache:', error);
   }
@@ -234,7 +248,8 @@ export async function purgeAuthCaches(): Promise<string[]> {
   try {
     const keysToDelete: string[] = [];
     await cacheStore.iterate<any, void>((_val, k) => {
-      if (isAuthApiPath(k) || isFinancialApiPath(k)) {
+      const path = k.slice(k.indexOf("/api/"));
+      if (isAuthApiPath(path) || isFinancialApiPath(path)) {
         keysToDelete.push(k);
       }
     });
@@ -313,133 +328,50 @@ export function subscribeNetworkStatus(callback: (online: boolean) => void): () 
    STAGE 2: OFFLINE OUTBOX & MUTATION QUEUE
    ========================================================================= */
 
+// Send invalidation only. Each tab reads its own partition.
+const channel = typeof window !== 'undefined' && typeof BroadcastChannel !== 'undefined'
+  ? new BroadcastChannel('wsd-outbox-change') : null;
+channel?.addEventListener('message', () => window.dispatchEvent(new Event('wsd-outbox-changed')));
+
 function notifyOutboxChanged(): void {
+  channel?.postMessage(null);
   if (typeof window !== 'undefined') {
     window.dispatchEvent(new CustomEvent('wsd-outbox-changed'));
   }
 }
 
-/**
- * Add a new mutation item to the outbox queue
- */
-export async function addOutboxItem(
-  item: Omit<OutboxItem, 'id' | 'createdAt' | 'status' | 'retryCount'>
-): Promise<OutboxItem> {
-  const fullItem: OutboxItem = {
-    ...item,
-    id: `outbox_${Date.now()}_${Math.random().toString(36).substring(2, 7)}`,
-    createdAt: Date.now(),
-    status: 'pending',
-    retryCount: 0,
-    projectScope: item.projectScope || getActiveProjectScope(),
-  };
-
-  try {
-    await outboxStore.setItem(fullItem.id, fullItem);
-    notifyOutboxChanged();
-  } catch (err) {
-    console.error('[OfflineStore] Failed to store outbox item:', err);
-  }
-
-  return fullItem;
-}
-
-/**
- * Get all outbox items ordered by creation time
- */
+// Legacy entries stay in place. No fallback to project-only ownership.
 export async function getOutboxItems(): Promise<OutboxItem[]> {
+  if (!accountId()) return [];
+  const owner = requireOwner();
+  const items: OutboxItem[] = [];
+  await outboxStore.iterate<OutboxItem,void>((item,key) => {
+    if (item?.ownerScope === owner && key === item.id) items.push(item);
+  });
+  return offlineScope() === owner ? items.sort((a,b) => a.createdAt - b.createdAt) : [];
+}
+
+export async function getPendingOutboxCount() {
+  return (await getOutboxItems()).length;
+}
+
+export async function persistItem(item: OutboxItem) {
+  if (!item.ownerScope) throw new Error('គ្មានម្ចាស់កំណត់ត្រា');
+  requireOwner(item.ownerScope);
   try {
-    const items: OutboxItem[] = [];
-    await outboxStore.iterate<OutboxItem, void>((value) => {
-      if (value) items.push(value);
-    });
-    return items.sort((a, b) => a.createdAt - b.createdAt);
-  } catch (err) {
-    console.error('[OfflineStore] Failed to read outbox items:', err);
-    return [];
+    await outboxStore.setItem(item.id, item);
+  } catch {
+    throw new Error('មិនអាចរក្សាទុកបាន សូមពិនិត្យទំហំផ្ទុក');
   }
+  requireOwner(item.ownerScope);
+  notifyOutboxChanged();
 }
 
-/**
- * Get pending outbox items that need to be synchronized
- */
-export async function getPendingOutboxItems(): Promise<OutboxItem[]> {
-  const all = await getOutboxItems();
-  return all.filter((item) => item.status === 'pending' || item.status === 'failed');
-}
-
-/**
- * Get pending outbox items scoped strictly to the active environment/project.
- * Items queued for another project remain safely preserved in IndexedDB and are never synced cross-project.
- */
-export async function getPendingOutboxItemsForActiveScope(): Promise<OutboxItem[]> {
-  const activeScope = getActiveProjectScope();
-  const pending = await getPendingOutboxItems();
-  return pending.filter((item) => isOutboxItemCompatibleWithScope(item.projectScope, activeScope));
-}
-
-/**
- * Count how many outbox items are currently pending sync
- */
-export async function getPendingOutboxCount(): Promise<number> {
-  const pending = await getPendingOutboxItems();
-  return pending.length;
-}
-
-/**
- * Update a specific outbox item (status, retryCount, lastError, etc.)
- */
-export async function updateOutboxItem(id: string, updates: Partial<OutboxItem>): Promise<void> {
-  try {
-    const item = await outboxStore.getItem<OutboxItem>(id);
-    if (!item) return;
-    const merged: OutboxItem = { ...item, ...updates };
-    await outboxStore.setItem(id, merged);
-    notifyOutboxChanged();
-  } catch (err) {
-    console.error(`[OfflineStore] Failed to update outbox item "${id}":`, err);
-  }
-}
-
-/**
- * Remove an item from the outbox
- */
-export async function removeOutboxItem(id: string): Promise<void> {
-  try {
-    await outboxStore.removeItem(id);
-    notifyOutboxChanged();
-  } catch (err) {
-    console.error(`[OfflineStore] Failed to remove outbox item "${id}":`, err);
-  }
-}
-
-/**
- * Clear all completed items from outbox
- */
-export async function clearCompletedOutboxItems(): Promise<void> {
-  try {
-    const items = await getOutboxItems();
-    for (const item of items) {
-      if (item.status === 'completed') {
-        await outboxStore.removeItem(item.id);
-      }
-    }
-    notifyOutboxChanged();
-  } catch (err) {
-    console.error('[OfflineStore] Failed to clear completed outbox items:', err);
-  }
-}
-
-/**
- * Clear all outbox items (for reset/admin purposes)
- */
-export async function clearAllOutbox(): Promise<void> {
-  try {
-    await outboxStore.clear();
-    notifyOutboxChanged();
-  } catch (err) {
-    console.error('[OfflineStore] Failed to clear outbox:', err);
-  }
+export async function acknowledgeItem(item: OutboxItem) {
+  const saved = await outboxStore.getItem<OutboxItem>(item.id);
+  if (!saved || saved.ownerScope !== requireOwner() || saved.status !== 'completed') return;
+  await outboxStore.removeItem(item.id);
+  notifyOutboxChanged();
 }
 
 /**
@@ -464,12 +396,17 @@ export function subscribeOutbox(callback: () => void): () => void {
  * Queues a mutation into the Outbox and performs optimistic local cache updates
  * so the UI updates instantaneously even with zero network connectivity.
  */
-export async function queueOfflineMutation(
-  url: string,
-  method: OutboxMethod,
-  body?: any
-): Promise<any> {
-  const timestamp = Date.now();
+export async function prepareMutation(item: OutboxItem, optimistic: boolean) {
+  const {url, method, body, createdAt:timestamp} = item;
+  if (!optimistic) {
+    item.description = String(body?.description || body?.name || body?.title || 'កែសម្រួលទិន្នន័យ');
+    item.category = url.startsWith('/api/financial-records') ? 'financial_record' :
+      url.startsWith('/api/events') ? 'event' : url.startsWith('/api/seil-periods') ? 'seil_period' : 'namelist';
+    await persistItem(item);
+    return;
+  }
+  const changes: Array<[string,any]> = [];
+  const stage = (key:string, data:any) => changes.push([key,data]);
   let description = 'កែសម្រួលទិន្នន័យ (Offline)';
   let category: OutboxCategory = 'other';
   let tempId: string | undefined;
@@ -488,8 +425,8 @@ export async function queueOfflineMutation(
       description = `បញ្ចូលកំណត់ត្រា៖ ${donor} ${amountStr}`.trim();
 
       const newRecord = {
-        id: tempId,
         ...body,
+        id: tempId,
         created_at: body?.record_date || new Date().toISOString(),
         _isOffline: true
       };
@@ -499,13 +436,13 @@ export async function queueOfflineMutation(
         const cached = await getCache<any[]>(cacheKey);
         const list = Array.isArray(cached) ? [...cached] : [];
         list.push(newRecord);
-        await setCache(cacheKey, list);
+        stage(cacheKey, list);
       }
 
       // Also update generic financial records list if cached
       const allCached = await getCache<any[]>('/api/financial-records?seil_id=');
       if (Array.isArray(allCached)) {
-        await setCache('/api/financial-records?seil_id=', [newRecord, ...allCached]);
+        stage('/api/financial-records?seil_id=', [newRecord, ...allCached]);
       }
 
       synthesizedResponse = newRecord;
@@ -520,7 +457,7 @@ export async function queueOfflineMutation(
           const updated = cached.map((item) =>
             item.id === recordId ? { ...item, ...body, _isOffline: true } : item
           );
-          await setCache(cacheKey, updated);
+          stage(cacheKey, updated);
         }
       }
       synthesizedResponse = { id: recordId, ...body, _isOffline: true };
@@ -532,7 +469,7 @@ export async function queueOfflineMutation(
       if (seilId) {
         const cached = await getCache<any[]>(cacheKey);
         if (Array.isArray(cached)) {
-          await setCache(cacheKey, cached.filter((item) => item.id !== recordId));
+          stage(cacheKey, cached.filter((item) => item.id !== recordId));
         }
       }
       synthesizedResponse = { id: recordId, deleted: true, _isOffline: true };
@@ -549,15 +486,15 @@ export async function queueOfflineMutation(
       description = `បង្កើតកាលបរិច្ឆេទសីល៖ ${body?.name || ''}`;
 
       const newPeriod = {
-        id: tempId,
         ...body,
+        id: tempId,
         created_at: new Date().toISOString(),
         _isOffline: true
       };
 
       const cached = await getCache<any[]>(cacheKey);
       const list = Array.isArray(cached) ? [newPeriod, ...cached] : [newPeriod];
-      await setCache(cacheKey, list);
+      stage(cacheKey, list);
 
       synthesizedResponse = newPeriod;
     } else if (method === 'PUT') {
@@ -569,7 +506,7 @@ export async function queueOfflineMutation(
         const updated = cached.map((p) =>
           p.id === periodId ? { ...p, ...body, _isOffline: true } : p
         );
-        await setCache(cacheKey, updated);
+        stage(cacheKey, updated);
       }
       synthesizedResponse = { id: periodId, ...body, _isOffline: true };
     } else if (method === 'DELETE') {
@@ -578,9 +515,9 @@ export async function queueOfflineMutation(
 
       const cached = await getCache<any[]>(cacheKey);
       if (Array.isArray(cached)) {
-        await setCache(cacheKey, cached.filter((p) => p.id !== periodId));
+        stage(cacheKey, cached.filter((p) => p.id !== periodId));
       }
-      await setCache(`/api/financial-records?seil_id=${periodId}`, []);
+      stage(`/api/financial-records?seil_id=${periodId}`, []);
       synthesizedResponse = { id: periodId, deleted: true, _isOffline: true };
     }
   }
@@ -598,8 +535,8 @@ export async function queueOfflineMutation(
       description = `បញ្ចូលឈ្មោះសប្បុរសជន៖ ${donor} ${amountStr}`.trim();
 
       const newRecord = {
-        id: tempId,
         ...body,
+        id: tempId,
         created_at: new Date().toISOString(),
         _isOffline: true
       };
@@ -607,7 +544,7 @@ export async function queueOfflineMutation(
       if (categoryId) {
         const cached = await getCache<any[]>(cacheKey);
         const list = Array.isArray(cached) ? [...cached, newRecord] : [newRecord];
-        await setCache(cacheKey, list);
+        stage(cacheKey, list);
       }
       synthesizedResponse = newRecord;
     } else if (method === 'PUT') {
@@ -620,7 +557,7 @@ export async function queueOfflineMutation(
           const updated = cached.map((item) =>
             item.id === recordId ? { ...item, ...body, _isOffline: true } : item
           );
-          await setCache(cacheKey, updated);
+          stage(cacheKey, updated);
         }
       }
       synthesizedResponse = { id: recordId, ...body, _isOffline: true };
@@ -631,7 +568,7 @@ export async function queueOfflineMutation(
       if (categoryId) {
         const cached = await getCache<any[]>(cacheKey);
         if (Array.isArray(cached)) {
-          await setCache(cacheKey, cached.filter((item) => item.id !== recordId));
+          stage(cacheKey, cached.filter((item) => item.id !== recordId));
         }
       }
       synthesizedResponse = { id: recordId, deleted: true, _isOffline: true };
@@ -648,15 +585,15 @@ export async function queueOfflineMutation(
       description = `បន្ថែមកម្មវិធីបុណ្យ៖ ${body?.title || ''}`;
 
       const newEvent = {
-        id: tempId,
         ...body,
+        id: tempId,
         created_at: new Date().toISOString(),
         _isOffline: true
       };
 
       const cached = await getCache<any[]>(cacheKey);
       const list = Array.isArray(cached) ? [...cached, newEvent] : [newEvent];
-      await setCache(cacheKey, list);
+      stage(cacheKey, list);
 
       synthesizedResponse = newEvent;
     } else if (method === 'PUT') {
@@ -668,7 +605,7 @@ export async function queueOfflineMutation(
         const updated = cached.map((e) =>
           e.id === eventId ? { ...e, ...body, _isOffline: true } : e
         );
-        await setCache(cacheKey, updated);
+        stage(cacheKey, updated);
       }
       synthesizedResponse = { id: eventId, ...body, _isOffline: true };
     } else if (method === 'DELETE') {
@@ -677,23 +614,27 @@ export async function queueOfflineMutation(
 
       const cached = await getCache<any[]>(cacheKey);
       if (Array.isArray(cached)) {
-        await setCache(cacheKey, cached.filter((e) => e.id !== eventId));
+        stage(cacheKey, cached.filter((e) => e.id !== eventId));
       }
       synthesizedResponse = { id: eventId, deleted: true, _isOffline: true };
     }
   }
 
-  // Add the item to outbox store
-  await addOutboxItem({
-    url,
-    method,
-    body,
-    description,
-    category,
-    tempId
-  });
-
-  return synthesizedResponse;
+  if (url === '/api/name-lists/categories' && method === 'POST') {
+    tempId = 'temp_category_' + item.id;
+    description = 'បន្ថែមក្រុមបញ្ជីឈ្មោះ';
+    category = 'namelist';
+    const cached = await getCache<any[]>(url);
+    synthesizedResponse = { ...body, id:tempId, _isOffline:true };
+    stage(url, [...(cached || []), synthesizedResponse]);
+  }
+  Object.assign(item, {description, category, tempId});
+  await persistItem(item);
+  for (const [key,data] of changes) {
+    requireOwner(item.ownerScope);
+    await setCache(key,data);
+  }
+  return {...synthesizedResponse, _isOfflineQueued:true};
 }
 
 /**
@@ -703,16 +644,21 @@ export async function queueOfflineMutation(
  */
 let isPrewarming = false;
 export async function prewarmOfflineDatabase(): Promise<void> {
+  const scope = offlineScope();
+  const mirror = scopedStorage(scope);
+  const warm = async (key:string, value:any) => {
+    if (offlineScope() === scope) await setCache(key,value);
+  };
   if (isPrewarming || !isBrowserOnline()) return;
 
   // Avoid hammering network and IndexedDB on every page load (run at most once per 30 min)
   const PREWARM_COOLDOWN_MS = 30 * 60 * 1000;
   try {
-    const lastRun = Number(localStorage.getItem('wsd_last_prewarm_at') || '0');
+    const lastRun = Number(mirror.getItem('wsd_last_prewarm_at') || '0');
     if (lastRun > 0 && Date.now() - lastRun < PREWARM_COOLDOWN_MS) {
       return;
     }
-    localStorage.setItem('wsd_last_prewarm_at', String(Date.now()));
+    mirror.setItem('wsd_last_prewarm_at', String(Date.now()));
   } catch {}
 
   isPrewarming = true;
@@ -729,8 +675,8 @@ export async function prewarmOfflineDatabase(): Promise<void> {
     const seilsRes = await fetch(`${API_BASE_URL}/api/seil-periods`, { headers: publicHeaders });
     if (seilsRes.ok) {
       const seils = await seilsRes.json();
-      await setCache('/api/seil-periods', seils);
-      try { localStorage.setItem('cached_seil_periods', JSON.stringify(seils)); } catch {}
+      await warm('/api/seil-periods', seils);
+      try { mirror.setItem('cached_seil_periods', JSON.stringify(seils)); } catch {}
 
       // 2. Fetch public-only financial records for offline browsing
       const finRes = await fetch(`${API_BASE_URL}/api/financial-records?seil_id=`, {
@@ -746,16 +692,16 @@ export async function prewarmOfflineDatabase(): Promise<void> {
         });
         if (canCache && Array.isArray(allRecords)) {
           const publicRecords = filterPublicFinancialRecords(allRecords);
-          await setCache('/api/financial-records?seil_id=', publicRecords);
-          await setCache('/api/financial-records', publicRecords);
+          await warm('/api/financial-records?seil_id=', publicRecords);
+          await warm('/api/financial-records', publicRecords);
           try {
-            localStorage.setItem('cached_financial_records', JSON.stringify(publicRecords));
+            mirror.setItem('cached_financial_records', JSON.stringify(publicRecords));
           } catch {}
 
           if (Array.isArray(seils)) {
             for (const s of seils) {
               const periodRecords = publicRecords.filter((r: any) => r.seil_id === s.id);
-              await setCache(`/api/financial-records?seil_id=${s.id}`, periodRecords);
+              await warm(`/api/financial-records?seil_id=${s.id}`, periodRecords);
             }
           }
         }
@@ -766,14 +712,14 @@ export async function prewarmOfflineDatabase(): Promise<void> {
     const catRes = await fetch(`${API_BASE_URL}/api/name-lists/categories`, { headers: publicHeaders });
     if (catRes.ok) {
       const categories = await catRes.json();
-      await setCache('/api/name-lists/categories', categories);
+      await warm('/api/name-lists/categories', categories);
 
       if (Array.isArray(categories)) {
         for (const cat of categories) {
           const catRecRes = await fetch(`${API_BASE_URL}/api/name-lists/records?category_id=${cat.id}`, { headers: publicHeaders });
           if (catRecRes.ok) {
             const catRecords = await catRecRes.json();
-            await setCache(`/api/name-lists/records?category_id=${cat.id}`, catRecords);
+            await warm(`/api/name-lists/records?category_id=${cat.id}`, catRecords);
           }
         }
       }
@@ -783,21 +729,21 @@ export async function prewarmOfflineDatabase(): Promise<void> {
     const d100Res = await fetch(`${API_BASE_URL}/api/name-lists/donors-100k`, { headers: publicHeaders });
     if (d100Res.ok) {
       const d100 = await d100Res.json();
-      await setCache('/api/name-lists/donors-100k', d100);
+      await warm('/api/name-lists/donors-100k', d100);
     }
 
     // 5. Fetch Top Benefactors
     const benefactorsRes = await fetch(`${API_BASE_URL}/api/name-lists/top-benefactors`, { headers: publicHeaders });
     if (benefactorsRes.ok) {
       const benefactors = await benefactorsRes.json();
-      await setCache('/api/name-lists/top-benefactors', benefactors);
+      await warm('/api/name-lists/top-benefactors', benefactors);
     }
 
     // 6. Fetch Buddhist Events (public-only, no admin phone numbers)
     const eventsRes = await fetch(`${API_BASE_URL}/api/events`, { headers: publicHeaders });
     if (eventsRes.ok) {
       const events = await eventsRes.json();
-      await setCache('/api/events', events);
+      await warm('/api/events', events);
     }
   } catch (err) {
     console.warn('[OfflineStore] Pre-warm notice:', err);

@@ -1,3 +1,4 @@
+import { scopedStorage } from '../lib/offlineScope';
 import { useEffect, useState } from 'react';
 import { api } from '../lib/apiClient';
 import {
@@ -86,10 +87,11 @@ export default function Dashboard({
   isActive?: boolean;
 }) {
   const { language } = useLanguage();
+  const mirror = scopedStorage();
   const isKm = language === 'km';
   const [seils, setSeils] = useState<SeilPeriod[]>(() => {
     try {
-      const cached = localStorage.getItem('cached_seils');
+      const cached = mirror.getItem('cached_seils');
       return cached ? JSON.parse(cached) : [];
     } catch {
       return [];
@@ -97,7 +99,7 @@ export default function Dashboard({
   });
   const [categories, setCategories] = useState<ListCategory[]>(() => {
     try {
-      const cached = localStorage.getItem('cached_name_list_categories');
+      const cached = mirror.getItem('cached_name_list_categories');
       return cached ? JSON.parse(cached) : [];
     } catch {
       return [];
@@ -133,8 +135,8 @@ export default function Dashboard({
       setSeils(nextSeils);
       setCategories(nextCategories);
       try {
-        localStorage.setItem('cached_seils', JSON.stringify(nextSeils));
-        localStorage.setItem('cached_name_list_categories', JSON.stringify(nextCategories));
+        mirror.setItem('cached_seils', JSON.stringify(nextSeils));
+        mirror.setItem('cached_name_list_categories', JSON.stringify(nextCategories));
       } catch {}
     } catch (err: any) {
       setError(err.message || 'Error loading dashboard');

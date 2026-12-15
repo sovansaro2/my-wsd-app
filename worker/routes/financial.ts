@@ -1,3 +1,4 @@
+import { financialReplayId, reconcileFinancialInsert } from '../../shared/financialReplay';
 import { Hono, type MiddlewareHandler } from 'hono';
 import type { HonoBindings, WorkerEnv } from '../types';
 import { getDirectAdminClient, getSupabaseAdmin } from '../lib/supabase';
@@ -520,6 +521,12 @@ export function createWorkerFinancialRoutes(
       const rawBody = (await c.req.json()) || {};
       const { seil_name } = rawBody;
       const recordBody = buildWritableFinancialPayload(rawBody, true);
+      const mutationId = rawBody?.client_mutation_id;
+      if (mutationId !== undefined) {
+        if (!financialReplayId(mutationId)) return c.json({ detail: 'Invalid mutation ID' }, 400);
+        recordBody.id = mutationId;
+      }
+
       const supabaseAdmin = deps.getAdminClient(c.env);
 
       let { data, error } = await supabaseAdmin
@@ -547,6 +554,13 @@ export function createWorkerFinancialRoutes(
         error = retry.error;
       }
 
+      if (error?.code === '23505' && recordBody.id) {
+        const existing = await reconcileFinancialInsert(supabaseAdmin, recordBody, FINANCIAL_RECORD_COLUMNS);
+        if (!existing) return c.json({ detail: 'Financial conflict' }, 409);
+        c.header(ACCESS_SCOPE_HEADER, ACCESS_SCOPE_PRIVILEGED);
+        c.header('Cache-Control', 'private, no-store');
+        return c.json(sanitizeAdminFinancialRecord(existing));
+      }
       if (error) {
         const mapped = resolveDatabaseErrorResponse(error);
         return c.json({ detail: mapped.detail, code: mapped.code }, mapped.status);

@@ -1,3 +1,4 @@
+import { scopedStorage } from '../lib/offlineScope';
 import React, { useState, useEffect, useMemo } from 'react';
 import {
   ArrowLeft,
@@ -63,6 +64,7 @@ function getEventTypeLabel(type: EventType, isKm: boolean): string {
 
 export default function BuddhistCalendar({ onBack, onYearChange, userRole }: BuddhistCalendarProps) {
   const { language } = useLanguage();
+  const mirror = scopedStorage();
   const isKm = language === 'km';
   const isAdmin = userRole === 'admin';
 
@@ -117,12 +119,12 @@ export default function BuddhistCalendar({ onBack, onYearChange, userRole }: Bud
         setEvents(data);
         checkAndNotifyUpcomingLocally(data);
         try {
-          localStorage.setItem('cached_monastery_events', JSON.stringify(data));
+          mirror.setItem('cached_monastery_events', JSON.stringify(data));
         } catch {}
       }
     } catch {
       try {
-        const cached = localStorage.getItem('cached_monastery_events');
+        const cached = mirror.getItem('cached_monastery_events');
         if (cached) {
           setEvents(JSON.parse(cached));
         }

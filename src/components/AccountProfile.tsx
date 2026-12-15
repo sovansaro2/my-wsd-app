@@ -1,3 +1,4 @@
+import { cachedProfile as readOwnedProfile } from '../lib/offlineScope';
 import React, { useState, useEffect, useRef } from 'react';
 import { motion, AnimatePresence } from 'motion/react';
 import {
@@ -61,7 +62,7 @@ export default function AccountProfile({
   const getInitialProfile = () => {
     if (currentUser) return currentUser;
     try {
-      const saved = localStorage.getItem('cached_user_profile');
+      const saved = readOwnedProfile();
       return saved ? JSON.parse(saved) : null;
     } catch {
       return null;

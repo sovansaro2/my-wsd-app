@@ -35,6 +35,10 @@ The test scripts use synthetic accounts and local APIs. The build reads Vite env
 
 For authorized DEV sessions, follow the [configuration guide](AI_STUDIO_DEV_SECRETS_GUIDE.md). Keep `.env.local` ignored and owner-readable only. Use the existing server-only pepper. Verify the DEV ref `nsneeisugsqdymbadkeh` and disabled payments before any live interaction. The local web origin is `http://127.0.0.1:3000`. Use `npm run dev` for the loopback server. Stop if scope is ambiguous. No production access, database writes or deployment are part of documentation closeout.
 
+## Offline regression
+
+Run `node scripts/offline-browser.mjs` for the [Phase 04A cases](PHASE_04A.md). The test uses real IndexedDB in disposable Chrome tabs and intercepts API calls. The regular browser command includes this suite. The regression runner also exercises both financial routers with an in-memory client. Use a clean export without environment files for full verification.
+
 ## Deliver one group at a time
 
 Use the [roadmap](ROADMAP.md). Reproduce the risk on synthetic data, add a failing case, implement within the agreed group, verify Express and Worker behavior, then run Chrome and the full suite. Record sanitized results and one local checkpoint per complete group. Keep public high-tier donor amounts visible, protected balances private and Liquid Glass styling intact. Follow the typography rules in AGENTS.md.

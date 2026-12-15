@@ -2,7 +2,6 @@ import React, { useState, useEffect } from 'react';
 import { 
   X, 
   RefreshCw, 
-  Trash2, 
   CircleDollarSign, 
   CalendarDays, 
   Users, 
@@ -13,8 +12,6 @@ import {
 } from 'lucide-react';
 import { 
   getOutboxItems, 
-  removeOutboxItem, 
-  clearAllOutbox,
   subscribeOutbox, 
   type OutboxItem,
   isBrowserOnline
@@ -38,16 +35,19 @@ export const OfflineOutboxModal: React.FC<OfflineOutboxModalProps> = ({
 }) => {
   const { language } = useLanguage();
   const [items, setItems] = useState<OutboxItem[]>([]);
-  const [isDeleting, setIsDeleting] = useState<string | null>(null);
-  const [confirmClearAll, setConfirmClearAll] = useState(false);
   const [internalSyncing, setInternalSyncing] = useState<boolean>(syncEngine.isSyncing());
   const [syncProgress, setSyncProgress] = useState<{ current: number; total: number } | null>(null);
 
   const isSyncing = propIsSyncing || internalSyncing;
 
+  const [readError, setReadError] = useState(false);
   const loadItems = async () => {
-    const list = await getOutboxItems();
-    setItems(list);
+    try {
+      setItems(await getOutboxItems());
+      setReadError(false);
+    } catch {
+      setReadError(true);
+    }
   };
 
   useEffect(() => {
@@ -81,27 +81,6 @@ export const OfflineOutboxModal: React.FC<OfflineOutboxModalProps> = ({
 
   if (!isOpen) return null;
 
-  const handleDeleteItem = async (id: string, e: React.MouseEvent) => {
-    e.stopPropagation();
-    setIsDeleting(id);
-    try {
-      await removeOutboxItem(id);
-      await loadItems();
-    } finally {
-      setIsDeleting(null);
-    }
-  };
-
-  const handleClearAll = async () => {
-    if (!confirmClearAll) {
-      setConfirmClearAll(true);
-      return;
-    }
-    setConfirmClearAll(false);
-    await clearAllOutbox();
-    await loadItems();
-  };
-
   const formatTime = (ts: number) => {
     const d = new Date(ts);
     const hours = String(d.getHours()).padStart(2, '0');
@@ -112,7 +91,7 @@ export const OfflineOutboxModal: React.FC<OfflineOutboxModalProps> = ({
     return `${hours}:${mins}:${secs} (${day}/${month})`;
   };
 
-  const pendingCount = items.filter((i) => i.status === 'pending' || i.status === 'failed').length;
+  const pendingCount = items.length;
   const online = isBrowserOnline();
 
   const getCategoryIcon = (category: string) => {
@@ -167,16 +146,13 @@ export const OfflineOutboxModal: React.FC<OfflineOutboxModalProps> = ({
 
         {/* Modal Body / Items List */}
         <div className="flex-1 overflow-y-auto p-4 space-y-2.5 min-h-[160px]">
-          {items.length === 0 ? (
+          {readError ? (
+            <p className="font-battambang">មិនអាចអានជួររង់ចាំបាន សូមព្យាយាមម្ដងទៀត</p>
+          ) : items.length === 0 ? (
             <div className="py-12 flex flex-col items-center justify-center text-center text-gray-400 dark:text-slate-500">
               <CheckCircle2 className="w-10 h-10 text-emerald-500 mb-2 stroke-[1.5]" />
               <p className="font-battambang text-sm text-gray-600 dark:text-slate-300">
                 {language === 'en' ? 'Outbox is clear' : 'គ្មានទិន្នន័យរង់ចាំបញ្ជូនឡើយ'}
-              </p>
-              <p className="font-battambang text-xs mt-0.5 text-gray-400 dark:text-slate-500">
-                {language === 'en' 
-                  ? 'All records have been synchronized with the server' 
-                  : 'ទិន្នន័យទាំងអស់ត្រូវបានធ្វើបច្ចុប្បន្នភាពពេញលេញ'}
               </p>
             </div>
           ) : (
@@ -210,7 +186,7 @@ export const OfflineOutboxModal: React.FC<OfflineOutboxModalProps> = ({
                       {item.status === 'failed' && (
                         <span className="font-battambang text-rose-600 dark:text-rose-400 font-medium flex items-center gap-1">
                           <AlertCircle className="w-3 h-3" />
-                          {language === 'en' ? 'Failed' : 'បញ្ជូនមិនទាន់បាន'}
+                          {item.review ? (language === 'en' ? 'Review required' : 'សូមផ្ទៀងផ្ទាត់') : (language === 'en' ? 'Failed' : 'បញ្ជូនមិនទាន់បាន')}
                         </span>
                       )}
                       {item.status === 'completed' && (
@@ -227,50 +203,13 @@ export const OfflineOutboxModal: React.FC<OfflineOutboxModalProps> = ({
                   </div>
                 </div>
 
-                <button
-                  onClick={(e) => handleDeleteItem(item.id, e)}
-                  disabled={isDeleting === item.id || isSyncing}
-                  className="p-1.5 text-gray-400 hover:text-rose-600 dark:hover:text-rose-400 rounded-lg transition-colors cursor-pointer shrink-0 disabled:opacity-40"
-                  title={language === 'en' ? 'Discard' : 'លុបចោល'}
-                >
-                  <Trash2 className="w-4 h-4" />
-                </button>
               </div>
             ))
           )}
         </div>
 
         {/* Modal Footer */}
-        <div className="px-5 py-3 border-t border-[#F0ECE2] dark:border-teal-900/40 flex items-center justify-between gap-3">
-          <div className="flex items-center gap-2">
-            {items.length > 0 && (
-              confirmClearAll ? (
-                <div className="flex items-center gap-2">
-                  <button
-                    onClick={handleClearAll}
-                    disabled={isSyncing}
-                    className="text-xs font-semibold text-rose-600 dark:text-rose-400 hover:underline font-battambang cursor-pointer disabled:opacity-40"
-                  >
-                    {language === 'en' ? 'Confirm Clear' : 'បញ្ជាក់លុប'}
-                  </button>
-                  <button
-                    onClick={() => setConfirmClearAll(false)}
-                    className="text-xs text-gray-500 hover:text-gray-700 dark:text-slate-400 font-battambang cursor-pointer"
-                  >
-                    {language === 'en' ? 'Cancel' : 'ទេ'}
-                  </button>
-                </div>
-              ) : (
-                <button
-                  onClick={handleClearAll}
-                  disabled={isSyncing}
-                  className="text-xs text-rose-600 dark:text-rose-400 hover:underline font-battambang cursor-pointer disabled:opacity-40"
-                >
-                  {language === 'en' ? 'Clear All' : 'លុបទាំងអស់'}
-                </button>
-              )
-            )}
-          </div>
+        <div className="px-5 py-3 border-t border-[#F0ECE2] dark:border-teal-900/40 flex items-center justify-end gap-3">
 
           <div className="flex items-center gap-2">
             <button
@@ -289,7 +228,7 @@ export const OfflineOutboxModal: React.FC<OfflineOutboxModalProps> = ({
                 }
                 await loadItems();
               }}
-              disabled={isSyncing || pendingCount === 0 || !online}
+              disabled={isSyncing || !items.some(item => !item.review) || !online}
               className="inline-flex items-center gap-1.5 px-4 py-1.5 text-xs font-medium text-white bg-[#163F48] hover:bg-[#12323A] disabled:opacity-50 disabled:cursor-not-allowed rounded-lg transition-colors font-battambang cursor-pointer shadow-sm"
               title={!online ? (language === 'en' ? 'Connect to internet to sync' : 'សូមភ្ជាប់អ៊ីនធឺណិតដើម្បីបញ្ជូន') : undefined}
             >

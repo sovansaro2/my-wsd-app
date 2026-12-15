@@ -1,3 +1,4 @@
+import { cachedProfile as readOwnedProfile, scopedStorage } from './lib/offlineScope';
 import { useState, useEffect, useLayoutEffect, useRef, useCallback, lazy, Suspense, type ComponentType } from 'react';
 import {
   Home,
@@ -189,13 +190,14 @@ export default function App() {
     return 'home';
   });
 
+  const mirror = scopedStorage();
   const readUsableCachedProfile = (): any | null => {
     try {
       const token = localStorage.getItem('access_token');
       if (!isStoredAccessTokenLocallyUsable(token)) {
         return null;
       }
-      const cached = localStorage.getItem('cached_user_profile');
+      const cached = readOwnedProfile();
       if (!cached) return null;
       const parsed = JSON.parse(cached);
       if (!parsed || !isValidAppRole(parsed.role)) return null;
@@ -426,6 +428,14 @@ export default function App() {
   const [showOutboxModal, setShowOutboxModal] = useState(false);
   const [showDesktopMenu, setShowDesktopMenu] = useState(false);
   const desktopMenuRef = useRef<HTMLDivElement>(null);
+  const clearAccountViews = () => {
+    setNotifications([]);
+    setSelectedNotification(null);
+    setShowNotifications(false);
+    setUnreadCount(0);
+    setShowOutboxModal(false);
+    setSyncToast(null);
+  };
   const [syncToast, setSyncToast] = useState<{ message: string; type: 'success' | 'error' } | null>(null);
 
   useEffect(() => {
@@ -540,6 +550,7 @@ export default function App() {
 
   useEffect(() => {
     const onAuthExpired = () => {
+      clearAccountViews();
       setCurrentUser(null);
       setActualRole(null);
       setUserRole(null);
@@ -553,11 +564,13 @@ export default function App() {
         oldValue: event.oldValue,
         newValue: event.newValue,
       });
-      if (action === 'logout') {
+      if (!event.key || action === 'logout' || action === 'account_changed') {
+        clearAccountViews();
         setCurrentUser(null);
         setActualRole(null);
         setUserRole(null);
-      } else if (action === 'account_changed') {
+      }
+      if (action === 'account_changed') {
         fetchUserRole();
       }
     };
@@ -589,8 +602,7 @@ export default function App() {
     if (token) {
       fetchUserRole();
       fetchNotifications();
-      const stopSync = syncEngine.startBackgroundSyncListener();
-      
+
       const onFocus = () => fetchNotifications();
       window.addEventListener('focus', onFocus);
       
@@ -603,7 +615,6 @@ export default function App() {
         window.removeEventListener('online', handleOnlinePrewarm);
         window.removeEventListener('focus', onFocus);
         clearInterval(interval);
-        stopSync();
       };
     } else {
       setIsInitializing(false);
@@ -615,6 +626,10 @@ export default function App() {
       };
     }
   }, []);
+
+  useEffect(() => {
+    if (currentUser?.id) return syncEngine.startBackgroundSyncListener();
+  }, [currentUser?.id]);
 
   const fetchUserRole = async () => {
     try {
@@ -649,9 +664,10 @@ export default function App() {
   };
 
   const fetchNotifications = async () => {
+    const notificationStorage = scopedStorage();
     try {
       const data = await api.getNotifications();
-      const clearedAt = localStorage.getItem('cleared_notifications_at');
+      const clearedAt = notificationStorage.getItem('cleared_notifications_at');
       
       const list = Array.isArray(data) ? data : [];
       const activeNotifications = clearedAt 
@@ -659,7 +675,7 @@ export default function App() {
         : list;
 
       setNotifications(activeNotifications);
-      const lastRead = localStorage.getItem('last_read_notifications');
+      const lastRead = notificationStorage.getItem('last_read_notifications');
       
       if (activeNotifications.length > 0) {
         if (!lastRead) {
@@ -681,7 +697,7 @@ export default function App() {
     setShowNotifications(true);
     setUnreadCount(0);
     if (notifications.length > 0) {
-      localStorage.setItem('last_read_notifications', notifications[0].created_at);
+      mirror.setItem('last_read_notifications', notifications[0].created_at);
     }
   };
 
@@ -693,8 +709,8 @@ export default function App() {
   const handleClearAllNotifications = async () => {
     try {
       const now = new Date().toISOString();
-      localStorage.setItem('cleared_notifications_at', now);
-      localStorage.setItem('last_read_notifications', now);
+      mirror.setItem('cleared_notifications_at', now);
+      mirror.setItem('last_read_notifications', now);
       setNotifications([]);
       setUnreadCount(0);
 
@@ -716,6 +732,7 @@ export default function App() {
   };
 
   const handleLogout = async () => {
+    clearAccountViews();
     await api.logout();
     localStorage.removeItem('active_tab');
     localStorage.removeItem('account_subview');
@@ -756,7 +773,7 @@ export default function App() {
 
     // Hydrate verified user profile immediately from single session store so Home renders cleanly
     try {
-      const cachedRaw = localStorage.getItem('cached_user_profile');
+      const cachedRaw = readOwnedProfile();
       if (cachedRaw) {
         const parsed = JSON.parse(cachedRaw);
         if (parsed && typeof parsed === 'object') {
@@ -889,7 +906,7 @@ export default function App() {
   })();
 
   return (
-    <div className="relative flex flex-col min-h-[100dvh] bg-transparent text-[var(--wsd-text)] overflow-x-clip w-full max-w-full">
+    <div key={currentUser?.id ?? "guest"} className="relative flex flex-col min-h-[100dvh] bg-transparent text-[var(--wsd-text)] overflow-x-clip w-full max-w-full">
       <NatureWaterBackdrop />
       <WaterRippleOverlay />
 

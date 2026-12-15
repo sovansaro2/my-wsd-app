@@ -1,3 +1,4 @@
+import { scopedStorage, offlineScope, accountId } from '../lib/offlineScope';
 import { useState, useEffect, useRef } from 'react';
 import { 
   Download, 
@@ -82,6 +83,8 @@ interface InvitationData {
 const STORAGE_KEY = 'wsd_invitation_letter_data_v3';
 
 export default function InvitationLetter() {
+  const mirror = scopedStorage();
+  const exportScope = offlineScope();
   const letterRef = useRef<HTMLDivElement>(null);
   const [isExporting, setIsExporting] = useState(false);
   const [isExportingPdf, setIsExportingPdf] = useState(false);
@@ -172,7 +175,7 @@ export default function InvitationLetter() {
 
   const [formData, setFormData] = useState<InvitationData>(() => {
     try {
-      const saved = localStorage.getItem(STORAGE_KEY);
+      const saved = accountId() ? mirror.getItem(STORAGE_KEY) : null;
       if (saved) {
         const parsed = JSON.parse(saved);
         if (
@@ -189,7 +192,7 @@ export default function InvitationLetter() {
 
   useEffect(() => {
     try {
-      localStorage.setItem(STORAGE_KEY, JSON.stringify(formData));
+      if (accountId()) mirror.setItem(STORAGE_KEY, JSON.stringify(formData));
     } catch {}
   }, [formData]);
 
@@ -206,7 +209,7 @@ export default function InvitationLetter() {
       onConfirm: () => {
         setFormData(defaultData);
         try {
-          localStorage.removeItem(STORAGE_KEY);
+          mirror.removeItem(STORAGE_KEY);
         } catch {}
       },
     });
@@ -273,6 +276,7 @@ export default function InvitationLetter() {
       try {
         const pdfBlob = pdf.output('blob');
         const sizeInKb = (pdfBlob.size / 1024).toFixed(0);
+        if (exportScope !== offlineScope()) return;
         await saveInvitationLetter({
           title: formData.letterTitle || 'លិខិតអញ្ជើញ',
           recipientName: formData.recipientName,
@@ -308,6 +312,7 @@ export default function InvitationLetter() {
       const pdfBlob = pdf.output('blob');
       const sizeInKb = (pdfBlob.size / 1024).toFixed(0);
 
+      if (exportScope !== offlineScope()) return;
       await saveInvitationLetter({
         title: formData.letterTitle || 'លិខិតអញ្ជើញ',
         recipientName: formData.recipientName,

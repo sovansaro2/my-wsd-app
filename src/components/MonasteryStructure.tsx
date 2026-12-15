@@ -1,3 +1,4 @@
+import { scopedStorage } from '../lib/offlineScope';
 import { useEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { toPng } from 'html-to-image';
@@ -353,6 +354,7 @@ export default function MonasteryStructure({
   onBack?: () => void;
 }) {
   const { language } = useLanguage();
+  const mirror = scopedStorage();
   const isKm = language === 'km';
   const isAdmin = userRole === 'admin';
 
@@ -362,7 +364,7 @@ export default function MonasteryStructure({
   const [toast, setToast] = useState('');
   const [portraits, setPortraits] = useState<Record<string, string>>(() => {
     try {
-      const saved = localStorage.getItem(PHOTOS_STORAGE_KEY);
+      const saved = mirror.getItem(PHOTOS_STORAGE_KEY);
       return saved ? JSON.parse(saved) : {};
     } catch {
       return {};
@@ -378,7 +380,7 @@ export default function MonasteryStructure({
   const saveLocalCache = (next: Record<string, string>) => {
     setPortraits(next);
     try {
-      localStorage.setItem(PHOTOS_STORAGE_KEY, JSON.stringify(next));
+      mirror.setItem(PHOTOS_STORAGE_KEY, JSON.stringify(next));
     } catch {}
   };
 
@@ -406,7 +408,7 @@ export default function MonasteryStructure({
         // Read any legacy localStorage base64 portraits so previously uploaded local photos aren't lost
         let localSnapshot: Record<string, string> = {};
         try {
-          const raw = localStorage.getItem(PHOTOS_STORAGE_KEY);
+          const raw = mirror.getItem(PHOTOS_STORAGE_KEY);
           if (raw) localSnapshot = JSON.parse(raw) || {};
         } catch {}
 

@@ -1,3 +1,4 @@
+import { scopedStorage, offlineScope } from '../lib/offlineScope';
 import React, { useState, useEffect, useCallback, useRef, lazy, Suspense } from 'react';
 import { api } from '../lib/apiClient';
 
@@ -118,9 +119,11 @@ const PeriodCard = React.memo(function PeriodCard({
 
 export default function Records({ userRole, onAddRecord }: RecordsProps = {}) {
   const { t, language } = useLanguage();
+  const mirror = scopedStorage();
+  const exportScope = offlineScope();
   const [periods, setPeriods] = useState<SeilPeriod[]>(() => {
     try {
-      const cached = localStorage.getItem('cached_seils');
+      const cached = mirror.getItem('cached_seils');
       return cached ? JSON.parse(cached) : [];
     } catch {
       return [];
@@ -130,7 +133,7 @@ export default function Records({ userRole, onAddRecord }: RecordsProps = {}) {
   const [records, setRecords] = useState<FinancialRecord[]>([]);
   const [isLoading, setIsLoading] = useState(() => {
     try {
-      const cached = localStorage.getItem('cached_seils');
+      const cached = mirror.getItem('cached_seils');
       return !(cached && JSON.parse(cached).length > 0);
     } catch {
       return true;
@@ -219,6 +222,7 @@ export default function Records({ userRole, onAddRecord }: RecordsProps = {}) {
       
       try {
         const blob = await (await fetch(dataUrl)).blob();
+        if (exportScope !== offlineScope()) return;
         await saveCertificate({
           title: certificateRecord.description,
           type: 'image/png',
@@ -383,6 +387,7 @@ export default function Records({ userRole, onAddRecord }: RecordsProps = {}) {
       try {
         const blob = await (await fetch(dataUrl)).blob();
         
+        if (exportScope !== offlineScope()) return;
         await saveReport({
           title: `របាយការណ៍បច្ច័យ_${selectedPeriod.name}`,
           type: 'image/png',

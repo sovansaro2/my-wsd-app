@@ -1,3 +1,4 @@
+import { scopedFiles } from './offlineScope';
 import localforage from 'localforage';
 
 export interface SavedCertificate {
@@ -14,26 +15,25 @@ const certificatesStore = localforage.createInstance({
   storeName: 'certificates'
 });
 
+const files = scopedFiles<SavedCertificate>(certificatesStore);
+
 export const saveCertificate = async (certificate: Omit<SavedCertificate, 'id' | 'date'>) => {
   const newCertificate: SavedCertificate = {
     ...certificate,
-    id: Date.now().toString(),
+    id: crypto.randomUUID(),
     date: new Date().toISOString(),
   };
-  await certificatesStore.setItem(newCertificate.id, newCertificate);
+  await files.save(newCertificate);
   return newCertificate;
 };
 
 export const getCertificates = async (): Promise<SavedCertificate[]> => {
-  const certificates: SavedCertificate[] = [];
-  await certificatesStore.iterate((value: SavedCertificate) => {
-    certificates.push(value);
-  });
+  const certificates = await files.list();
   return certificates.sort((a, b) => new Date(b.date).getTime() - new Date(a.date).getTime());
 };
 
 export const deleteCertificate = async (id: string) => {
-  await certificatesStore.removeItem(id);
+  await files.remove(id);
 };
 
 export const downloadBlob = (blob: Blob, filename: string) => {

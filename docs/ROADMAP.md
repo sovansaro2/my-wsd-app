@@ -1,6 +1,6 @@
 # WSD APP development roadmap
 
-**15 December 2026 · Phase 03 core complete · Phase 04 proposed**
+**15 December 2026 · Phase 03 core complete · Phase 04A local implementation · Phase 04B next**
 
 The owner accepted `b69eb35` as the Phase 03 core milestone. The local tag `phase-03-core-complete` preserves that commit. Release readiness is tracked separately in the [pre-release checklist](PRE_RELEASE_CHECKLIST.md).
 
@@ -20,19 +20,13 @@ These counts describe the clean Git export. The earlier [live report](PHASE_03_L
 
 ## Feature audit and delivery order
 
-This is a source review. The observed code paths below identify risks to reproduce with synthetic data. No live data loss or cross-account disclosure was demonstrated. Each group includes diagnosis, implementation, regression coverage, browser verification and a single documented handoff.
+Group 1 has synthetic acceptance evidence. Groups 2–4 are source review findings to reproduce with synthetic data. Live acceptance remains separate.
 
-### 1 · P0 · Offline writes and device privacy
+### 1 · Phase 04A · Offline writes and device privacy
 
-**Start here.** Offline work can outlive a session. A wrong-account replay or a discarded edit would compromise later financial reports.
+[Implementation and test evidence](PHASE_04A.md) covers account and project isolation, legacy quarantine, ordered replay, financial deduplication and Khmer conflict feedback. Preserve unresolved entries. The remaining device checks belong to the [pre-release checklist](PRE_RELEASE_CHECKLIST.md).
 
-- [Offline storage](../src/lib/offlineStore.ts) records project scope on outbox items without a creator account. [Sync](../src/lib/syncEngine.ts) uses the current session and removes items on success. Its conflict branch treats recognized 409s and certain missing update targets as resolved. Temporary ID mappings live in a single sync run.
-- [Saved reports](../src/lib/reportUtils.ts) and [certificates](../src/lib/certificateUtils.ts) use shared browser stores. Their record types contain no owner or project field. Check retention and authorized visibility on shared devices before changing storage.
-- Group owner and project checks, replay after interruption, conflict review, duplicate prevention and saved-file isolation. Preserve legacy entries with unknown ownership for safe review. Do not silently delete, publish or assign them.
-
-**Exit tests** — Queue a parent and child offline, interrupt sync, switch accounts, reconnect twice and restart. Only the rightful account can resume. Each intended record appears once. Unresolved changes remain visible. Another account cannot open private files. Test two tabs and both viewport sizes.
-
-### 2 · P0 · Backup, Excel import and financial reconciliation
+### 2 · Phase 04B · P0 · Backup, Excel import and financial reconciliation
 
 - [Express](../server/routers/backup.ts) and [Worker](../worker/routes/backup.ts) JSON exports select five datasets. Both use empty arrays when query data is absent without checking each query error. The [backup dialog](../src/components/DataBackupModal.tsx) describes a complete database snapshot. Verify row limits and the advertised scope before relying on these files for recovery.
 - The [Excel engine](../server/excelImportEngine.ts) writes in chunks and reports individual sheet outcomes. A mixed result can return HTTP 200. Test partial failures, retries, duplicate detection and replacement recovery. Restrict reset and restore exercises to disposable fixtures.
@@ -58,4 +52,4 @@ Group a mock storage adapter, draft and published visibility, cover selection, f
 
 ## Execution boundaries
 
-Start group 1 first, then use its replay guarantees in group 2. Group 3 can use the reconciled fixtures. Group 4 can begin with local prototypes while storage decisions remain open. Each group follows the [development guide](DEVELOPMENT.md). The [pre-release checklist](PRE_RELEASE_CHECKLIST.md) runs alongside this work. Defer real payments, new authentication features, live database changes and deployment.
+Start group 2 with disposable fixtures. Verify import idempotency separately from individual financial writes. Group 3 can use the reconciled fixtures. Group 4 can begin with local prototypes while storage decisions remain open. Each group follows the [development guide](DEVELOPMENT.md). The [pre-release checklist](PRE_RELEASE_CHECKLIST.md) runs alongside this work. Defer real payments, new authentication features, live database changes and deployment.

@@ -23,7 +23,7 @@ export const NetworkStatusBadge: React.FC<NetworkStatusBadgeProps> = ({
   useEffect(() => {
     let isMounted = true;
     const updateCount = async () => {
-      const count = await getPendingOutboxCount();
+      const count = await getPendingOutboxCount().catch(() => -1);
       if (isMounted) setPendingCount(count);
     };
 
@@ -47,6 +47,10 @@ export const NetworkStatusBadge: React.FC<NetworkStatusBadgeProps> = ({
   }, []);
 
   // When synchronization is currently running in background
+  if (pendingCount < 0) {
+    return <button onClick={onClick} className="font-battambang text-xs text-rose-600">មិនអាចអានជួររង់ចាំបាន</button>;
+  }
+
   if (isSyncing) {
     return (
       <button

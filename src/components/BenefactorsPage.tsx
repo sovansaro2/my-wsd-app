@@ -1,3 +1,4 @@
+import { scopedStorage } from '../lib/offlineScope';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import {
   Search,
@@ -123,12 +124,13 @@ export default function BenefactorsPage({
   onBack?: () => void;
 }) {
   const { language } = useLanguage();
+  const mirror = scopedStorage();
   const isKm = language === 'km';
   const formatNum = (n: number) => (isKm ? toKhmerNum(n.toLocaleString()) : n.toLocaleString());
 
   const [records, setRecords] = useState<FlatBenefactorRow[]>(() => {
     try {
-      const cached = localStorage.getItem(CACHE_KEY);
+      const cached = mirror.getItem(CACHE_KEY);
       if (cached) {
         const parsed = JSON.parse(cached);
         if (Array.isArray(parsed)) return parsed;
@@ -163,7 +165,7 @@ export default function BenefactorsPage({
       const flat = flattenDonors(Array.isArray(res?.donors) ? res.donors : []);
       setRecords(flat);
       try {
-        localStorage.setItem(CACHE_KEY, JSON.stringify(flat));
+        mirror.setItem(CACHE_KEY, JSON.stringify(flat));
       } catch {}
     } catch (err: any) {
       setError(err.message || (isKm ? 'មិនអាចផ្ទុកបញ្ជីសប្បុរសជនបានទេ' : 'Failed to load benefactors'));

@@ -1,3 +1,4 @@
+import { cachedProfile as readOwnedProfile, scopedStorage } from '../lib/offlineScope';
 import { useState, useEffect, useCallback, useRef } from 'react';
 import { Eye, EyeOff, ShieldCheck, X, Loader2 } from 'lucide-react';
 import { motion, AnimatePresence } from 'motion/react';
@@ -102,6 +103,7 @@ export default function FinancialOverviewCard({
   const isNonAdmin = userRole !== 'admin';
 
   const { t, language } = useLanguage();
+  const mirror = scopedStorage();
   const [loading, setLoading] = useState(true);
   const [seilCount, setSeilCount] = useState(0);
   // Protected balance numbers stay strictly null until server-side PIN verification succeeds
@@ -191,14 +193,14 @@ export default function FinancialOverviewCard({
     if (isNonAdmin) return;
     let cancelled = false;
     try {
-      const cachedSeils = localStorage.getItem('cached_seils');
+      const cachedSeils = mirror.getItem('cached_seils');
       if (cachedSeils) {
         const parsed = JSON.parse(cachedSeils);
         if (Array.isArray(parsed)) setSeilCount(parsed.length);
       }
       // Remove any legacy privileged financial cache from shared localStorage
-      localStorage.removeItem('cached_financials');
-      localStorage.removeItem('cached_financial_balance');
+      mirror.removeItem('cached_financials');
+      mirror.removeItem('cached_financial_balance');
     } catch {}
 
     const fetchPublicSeilCount = async () => {
@@ -208,7 +210,7 @@ export default function FinancialOverviewCard({
         if (!cancelled && Array.isArray(seilData)) {
           setSeilCount(seilData.length);
           try {
-            localStorage.setItem('cached_seils', JSON.stringify(seilData));
+            mirror.setItem('cached_seils', JSON.stringify(seilData));
           } catch {}
         }
       } catch (err) {
@@ -368,7 +370,7 @@ export default function FinancialOverviewCard({
     setStatusError('');
     setPinError('');
     try {
-      const raw = localStorage.getItem('cached_user_profile');
+      const raw = readOwnedProfile();
       if (raw) {
         const parsed = JSON.parse(raw);
         if (parsed && typeof parsed === 'object') {

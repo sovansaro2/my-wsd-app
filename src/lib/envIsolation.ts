@@ -607,6 +607,6 @@ export function isOutboxItemCompatibleWithScope(
   itemScope: string | undefined,
   activeScope: string
 ): boolean {
-  if (!itemScope) return true;
+  if (!itemScope) return false;
   return itemScope === activeScope;
 }

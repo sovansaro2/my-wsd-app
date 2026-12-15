@@ -1,3 +1,4 @@
+import { scopedFiles } from './offlineScope';
 import localforage from 'localforage';
 
 export interface SavedInvitationLetter {
@@ -19,28 +20,27 @@ const letterStore = localforage.createInstance({
   storeName: 'invitation-letters'
 });
 
+const files = scopedFiles<SavedInvitationLetter>(letterStore);
+
 export const saveInvitationLetter = async (
   item: Omit<SavedInvitationLetter, 'id' | 'date'>
 ): Promise<SavedInvitationLetter> => {
   const newLetter: SavedInvitationLetter = {
     ...item,
-    id: Date.now().toString(),
+    id: crypto.randomUUID(),
     date: new Date().toISOString(),
   };
-  await letterStore.setItem(newLetter.id, newLetter);
+  await files.save(newLetter);
   return newLetter;
 };
 
 export const getSavedInvitationLetters = async (): Promise<SavedInvitationLetter[]> => {
-  const letters: SavedInvitationLetter[] = [];
-  await letterStore.iterate((value: SavedInvitationLetter) => {
-    letters.push(value);
-  });
+  const letters = await files.list();
   return letters.sort((a, b) => new Date(b.date).getTime() - new Date(a.date).getTime());
 };
 
 export const deleteSavedInvitationLetter = async (id: string): Promise<void> => {
-  await letterStore.removeItem(id);
+  await files.remove(id);
 };
 
 export const downloadPdfBlob = (blob: Blob, filename: string) => {

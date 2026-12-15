@@ -1,3 +1,4 @@
+import { scopedStorage, offlineScope } from '../lib/offlineScope';
 import React, { useState, useEffect, useRef, useCallback, lazy, Suspense } from 'react';
 import { api } from '../lib/apiClient';
 
@@ -129,9 +130,11 @@ const CategoryCard = React.memo(function CategoryCard({
 
 export default function NameLists({ userRole, onManageNameLists }: { userRole?: 'admin' | 'user' | null, onManageNameLists?: () => void }) {
   const { t, language } = useLanguage();
+  const mirror = scopedStorage();
+  const exportScope = offlineScope();
   const [categories, setCategories] = useState<ListCategory[]>(() => {
     try {
-      const cached = localStorage.getItem('cached_name_list_categories');
+      const cached = mirror.getItem('cached_name_list_categories');
       return cached ? JSON.parse(cached) : [];
     } catch {
       return [];
@@ -141,7 +144,7 @@ export default function NameLists({ userRole, onManageNameLists }: { userRole?: 
   const [records, setRecords] = useState<NameRecord[]>([]);
   const [isLoading, setIsLoading] = useState(() => {
     try {
-      const cached = localStorage.getItem('cached_name_list_categories');
+      const cached = mirror.getItem('cached_name_list_categories');
       return !(cached && JSON.parse(cached).length > 0);
     } catch {
       return true;
@@ -492,6 +495,7 @@ export default function NameLists({ userRole, onManageNameLists }: { userRole?: 
       try {
         const blob = await (await fetch(dataUrl)).blob();
         
+        if (exportScope !== offlineScope()) return;
         await saveCertificate({
           title: certificateRecord.name,
           type: 'image/png',

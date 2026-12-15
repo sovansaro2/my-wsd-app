@@ -1,3 +1,4 @@
+import { scopedFiles } from './offlineScope';
 import localforage from 'localforage';
 
 export interface SavedReport {
@@ -15,26 +16,25 @@ const reportsStore = localforage.createInstance({
   storeName: 'reports'
 });
 
+const files = scopedFiles<SavedReport>(reportsStore);
+
 export const saveReport = async (report: Omit<SavedReport, 'id' | 'date'>) => {
   const newReport: SavedReport = {
     ...report,
-    id: Date.now().toString(),
+    id: crypto.randomUUID(),
     date: new Date().toISOString(),
   };
-  await reportsStore.setItem(newReport.id, newReport);
+  await files.save(newReport);
   return newReport;
 };
 
 export const getReports = async (): Promise<SavedReport[]> => {
-  const reports: SavedReport[] = [];
-  await reportsStore.iterate((value: SavedReport) => {
-    reports.push(value);
-  });
+  const reports = await files.list();
   return reports.sort((a, b) => new Date(b.date).getTime() - new Date(a.date).getTime());
 };
 
 export const deleteReport = async (id: string) => {
-  await reportsStore.removeItem(id);
+  await files.remove(id);
 };
 
 export const downloadBlob = (blob: Blob, filename: string) => {
