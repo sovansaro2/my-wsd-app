@@ -1,3 +1,5 @@
+import {validDay} from '../../shared/ledger';
+import {validLabel,importKey} from '../../shared/importIdentity';
 import * as XLSX from 'xlsx';
 
 export type ImportTargetType = 'category' | 'seil';
@@ -171,36 +173,15 @@ function cellValueToString(val: unknown): string {
   return String(val).trim();
 }
 
-export function parseSmartAmount(raw: string): number {
-  if (!raw) return 0;
-  let s = khmerToLatinDigits(raw).trim();
-  if (!s) return 0;
+function parseRiel(raw:string):number|null {
+  const token=khmerToLatinDigits(raw).trim().replace(/^(KHR|រៀល|៛)\s*|\s*(KHR|riel|រៀល|៛)$/gi,'').trim();
+  if (!/^(?:\d+|[1-9]\d{0,2}(?:,\d{3})+|[1-9]\d{0,2}(?: \d{3})+)(?:\.0{1,2})?$/.test(token)) return null;
+  const amount=Number(token.replace(/[ ,]/g,''));
+  return Number.isSafeInteger(amount) && amount<=100_000_000_000 ? amount:null;
+}
 
-  // Reject pure date strings so date columns are never parsed as amounts
-  if (/^\d{4}[-/]\d{1,2}[-/]\d{1,2}$/.test(s) || /^\d{1,2}[-/]\d{1,2}[-/]\d{2,4}$/.test(s)) {
-    return 0;
-  }
-
-  // Reject phone numbers like 012 345 678 or 012-345-678
-  if (/^0\d{1,2}[\s-]\d{3}[\s-]\d{3,4}$/.test(s)) {
-    return 0;
-  }
-
-  // Strip currency markers and spaces
-  s = s.replace(/(៛|រៀល|ដុល្លារ|khr|riel|usd|\$|\s)/gi, '');
-
-  // Handle thousand separators cleanly (e.g. 50,000 or 50.000)
-  if (/^-?\d{1,3}(\.\d{3})+$/.test(s)) {
-    s = s.replace(/\./g, '');
-  } else {
-    s = s.replace(/,/g, '');
-  }
-
-  const match = s.match(/-?\d+(?:\.\d+)?/);
-  if (!match) return 0;
-  const num = Number(match[0]);
-  if (!Number.isFinite(num) || num <= 0) return 0;
-  return Math.round(num * 100) / 100;
+export function parseSmartAmount(raw:string) {
+  return parseRiel(raw||'')??0;
 }
 
 export function parseSmartDate(raw: string): string | null {
@@ -208,13 +189,14 @@ export function parseSmartDate(raw: string): string | null {
   const s = khmerToLatinDigits(raw).trim();
   if (!s) return null;
 
-  const isoMatch = s.match(/^(\d{4})[-/](\d{1,2})[-/](\d{1,2})/);
+  const isoMatch = s.match(/^(\d{4})[-/](\d{1,2})[-/](\d{1,2})$/);
   if (isoMatch) {
     const y = Number(isoMatch[1]);
     const m = Number(isoMatch[2]);
     const d = Number(isoMatch[3]);
     if (y >= 2000 && y <= 2100 && m >= 1 && m <= 12 && d >= 1 && d <= 31) {
-      return `${y}-${String(m).padStart(2, '0')}-${String(d).padStart(2, '0')}`;
+      const iso = [y,String(m).padStart(2,"0"),String(d).padStart(2,"0")].join("-");
+      return validDay(iso) ? iso : null;
     }
   }
 
@@ -224,7 +206,8 @@ export function parseSmartDate(raw: string): string | null {
     const m = Number(dmyMatch[2]);
     const y = Number(dmyMatch[3]);
     if (y >= 2000 && y <= 2100 && m >= 1 && m <= 12 && d >= 1 && d <= 31) {
-      return `${y}-${String(m).padStart(2, '0')}-${String(d).padStart(2, '0')}`;
+      const iso = [y,String(m).padStart(2,"0"),String(d).padStart(2,"0")].join("-");
+      return validDay(iso) ? iso : null;
     }
   }
 
@@ -232,7 +215,7 @@ export function parseSmartDate(raw: string): string | null {
 }
 
 const SUMMARY_ROW_REGEX =
-  /^(សរុប|សរុបរួម|បូកសរុប|សមតុល្យ|សរុបបច្ច័យ|សរុបទឹកប្រាក់|សរុបចំណូល|សរុបចំណាយ|សរុបទាំងអស់|នៅសល់|total|grand\s*total|sub\s*total|balance|summary)\b/i;
+  /^(សរុប|សរុបរួម|បូកសរុប|សមតុល្យ|សរុបបច្ច័យ|សរុបទឹកប្រាក់|សរុបចំណូល|សរុបចំណាយ|សរុបទាំងអស់|នៅសល់|total|grand\s*total|sub\s*total|balance|summary)(?=$|[\s:៖])/i;
 
 export function isLikelySummaryRow(cells: string[]): boolean {
   const nonEmpty = cells.map((c) => c.trim()).filter(Boolean);
@@ -451,7 +434,7 @@ export function buildMappingFromColumns(columns: AnalyzedColumn[]): ColumnMappin
   };
 
   for (const col of columns) {
-    if (!col.included && col.role === 'ignore') continue;
+    if (!col.included || col.role === 'ignore') continue;
     if (col.role === 'name' && mapping.nameCol === -1) mapping.nameCol = col.colIndex;
     else if (col.role === 'amount' && mapping.amountCol === -1) mapping.amountCol = col.colIndex;
     else if (col.role === 'income' && mapping.incomeCol === -1) mapping.incomeCol = col.colIndex;
@@ -847,6 +830,8 @@ export function extractRowsFromSheet(sheet: ParsedSheetDraft): {
   customSchema: CustomTableColumn[];
   skippedSummaryRows: number;
   skippedInvalidRows: number;
+  issues: {index:number;row:number;reason:string}[];
+  columnError:string;
   excludedByUserRows: number;
   totalIncome: number;
   totalExpense: number;
@@ -868,6 +853,14 @@ export function extractRowsFromSheet(sheet: ParsedSheetDraft): {
 
   const rows: ParsedImportRow[] = [];
   let skippedSummaryRows = 0;
+  const issues:{index:number;row:number;reason:string}[]=[];
+  const monetary=includedCols.filter(c=>['amount','income','expense'].includes(c.role));
+  const roles=includedCols.filter(c=>!['custom','ignore'].includes(c.role)).map(c=>c.role);
+  const columnError = mapping.nameCol<0 || !monetary.length ? 'សូមជ្រើសឈ្មោះ និងជួរទឹកប្រាក់' :
+    roles.length!==new Set(roles).size || (monetary.length>1 && (mapping.amountCol>=0 || targetType!=='seil')) ?
+    'សូមពិនិត្យជួរឈរដែលមានតួនាទីស្ទួន' :
+    includedCols.some(c=>c.currencyUnit==='USD'||isLikelyUsdHint(c.headerLabel)) ? 'គាំទ្រតែប្រាក់រៀល សូមបម្លែងមុននាំចូល' : '';
+  const seen=new Set<string>();
   let skippedInvalidRows = 0;
   let excludedByUserRows = 0;
   let totalIncome = 0;
@@ -878,9 +871,11 @@ export function extractRowsFromSheet(sheet: ParsedSheetDraft): {
     const hasAnyValue = rawCells.some((c) => c.trim().length > 0);
     if (!hasAnyValue) continue;
 
+    const reject=(reason:string)=>{skippedInvalidRows++;issues.push({index:i,row:rawRowNumbers?.[i]??i+1,reason});};
+    if(columnError)continue;
     if (repeatedHeaderSet.has(i)) continue;
 
-    if (skipSummaryRows && isLikelySummaryRow(rawCells)) {
+    if (skipSummaryRows && isLikelySummaryRow([rawCells[mapping.nameCol] || rawCells.find(cell=>cell.trim()) || ''])) {
       skippedSummaryRows++;
       continue;
     }
@@ -915,29 +910,14 @@ export function extractRowsFromSheet(sheet: ParsedSheetDraft): {
       }
     }
 
-    if (nonEmptyIncludedCount === 0) {
-      skippedInvalidRows++;
-      continue;
+    const name=(rawCells[mapping.nameCol]||'').trim().normalize('NFC');
+    if (!nonEmptyIncludedCount || !validLabel(name) || name.length>400 || rawCells.some(c=>c.includes('�'))) {
+      reject('ឈ្មោះ ឬអក្សរមិនត្រឹមត្រូវ');continue;
     }
-
-    // Derive standard normalized fields
-    let name = mapping.nameCol >= 0 ? (rawCells[mapping.nameCol] || '').trim() : '';
-    if (!name) {
-      // Fallback to first non-empty text column among included columns
-      const firstTextCol = includedCols.find(
-        (c) =>
-          (c.inferredType === 'text' || c.inferredType === 'note') &&
-          (rawCells[c.colIndex] || '').trim().length > 0
-      );
-      if (firstTextCol) {
-        name = (rawCells[firstTextCol.colIndex] || '').trim();
-      } else {
-        // Fallback to any first non-empty included cell
-        const anyCol = includedCols.find((c) => (rawCells[c.colIndex] || '').trim().length > 0);
-        if (anyCol) name = (rawCells[anyCol.colIndex] || '').trim();
-      }
+    const amounts=monetary.map(c=>(rawCells[c.colIndex]||'').trim()).filter(Boolean);
+    if(!amounts.length || amounts.some(v=>parseRiel(v)===null)){
+      reject('សូមប្រើចំនួនរៀលគត់');continue;
     }
-
     const baseNote = mapping.noteCol >= 0 ? (rawCells[mapping.noteCol] || '').trim() : '';
     const note =
       targetType === 'seil' && extraCustomNotes.length > 0
@@ -948,9 +928,12 @@ export function extractRowsFromSheet(sheet: ParsedSheetDraft): {
     const record_date = parseSmartDate(rawDate);
     const excelRowNum = rawRowNumbers?.[i] ?? i + 1;
 
-    if (!name) {
-      skippedInvalidRows++;
-      continue;
+    if ((rawDate && !record_date) || note.length>600 || referrer.length>250) {
+      reject('កាលបរិច្ឆេទ ឬប្រវែងអត្ថបទមិនត្រឹមត្រូវ');continue;
+    }
+    const rawType=(rawCells[mapping.typeCol]||'').trim().toLowerCase();
+    if(mapping.typeCol>=0 && !/^(ចំណាយ|expense|out|debit|ប្រាក់ចេញ|ចំណូល|income|in|credit|ប្រាក់ចូល)$/i.test(rawType)){
+      reject('ប្រភេទចំណូល ឬចំណាយមិនត្រឹមត្រូវ');continue;
     }
 
     // Separate income/expense columns mode for Seil financial sheet
@@ -959,10 +942,14 @@ export function extractRowsFromSheet(sheet: ParsedSheetDraft): {
       const expAmt = mapping.expenseCol >= 0 ? parseSmartAmount(rawCells[mapping.expenseCol] || '') : 0;
 
       if (incAmt <= 0 && expAmt <= 0) {
-        skippedInvalidRows++;
+        reject('ចំនួនប្រាក់ត្រូវធំជាងសូន្យ');
         continue;
       }
 
+      if (mapping.typeCol>=0 && ((incAmt>0)!==/^(ចំណូល|income|in|credit|ប្រាក់ចូល)$/.test(rawType))) {
+        reject('ប្រភេទមិនត្រូវនឹងជួរចំណូល ឬចំណាយ');continue;
+      }
+      if (incAmt>0 && expAmt>0) {reject('ចំណូល និងចំណាយក្នុងជួរតែមួយ');continue;}
       if (incAmt > 0) {
         rows.push({
           rawRowIndex: i,
@@ -1007,14 +994,13 @@ export function extractRowsFromSheet(sheet: ParsedSheetDraft): {
 
     // For Seil financial records, we require a positive amount; for Category custom tables, allow 0 amount!
     if (targetType === 'seil' && singleAmt <= 0) {
-      skippedInvalidRows++;
+      reject('ចំនួនប្រាក់ត្រូវធំជាងសូន្យ');
       continue;
     }
 
-    let rowType: 'income' | 'expense' = defaultRecordType;
+    let rowType: 'income' | 'expense' = mapping.expenseCol>=0 ? 'expense' : defaultRecordType;
     if (mapping.typeCol >= 0) {
-      const rawType = (rawCells[mapping.typeCol] || '').trim().toLowerCase();
-      if (/(ចំណាយ|expense|out|debit|ប្រាក់ចេញ)/i.test(rawType)) {
+      if (/^(ចំណាយ|expense|out|debit|ប្រាក់ចេញ)$/i.test(rawType)) {
         rowType = 'expense';
       } else if (/(ចំណូល|income|in|credit|ប្រាក់ចូល)/i.test(rawType)) {
         rowType = 'income';
@@ -1037,8 +1023,17 @@ export function extractRowsFromSheet(sheet: ParsedSheetDraft): {
     else totalIncome += singleAmt;
   }
 
+  const accepted=rows.filter(row=>{
+    const key=importKey(targetType==='seil',row);
+    if(!seen.has(key)){seen.add(key);return true;}
+    issues.push({index:row.rawRowIndex,row:row.rowNumber,reason:'ជួរស្ទួន'});
+    skippedInvalidRows++;
+    if(row.type==='income')totalIncome-=row.amount;
+    else totalExpense-=row.amount;
+    return false;
+  });
   return {
-    rows,
+    rows:accepted,issues,columnError,
     customSchema,
     skippedSummaryRows,
     skippedInvalidRows,
@@ -1089,6 +1084,7 @@ function parseCsvText(text: string): { rawRows: string[][]; rawRowNumbers: numbe
       field += ch;
     }
   }
+  if (inQuotes) throw Error('Invalid CSV');
   if (field.length > 0 || row.length > 0) {
     row.push(field.trim());
     if (row.some((c) => c.length > 0)) {
@@ -1115,6 +1111,7 @@ function readWorksheetWithMerges(ws: XLSX.WorkSheet): {
   }
 
   const range = XLSX.utils.decode_range(ref);
+  if(range.e.c-range.s.c>=40 || range.e.r-range.s.r>=10000) throw Error('Sheet exceeds 40 columns or 10000 rows');
   const startR = range.s.r;
   const startC = range.s.c;
 
@@ -1133,12 +1130,15 @@ function readWorksheetWithMerges(ws: XLSX.WorkSheet): {
     : [];
 
   // Normalize grid to string matrix capped to 40 columns
-  const strGrid: string[][] = grid.map((row) => {
+  const strGrid: string[][] = grid.map((row,rowIndex) => {
     if (!Array.isArray(row)) return [];
     const len = Math.min(row.length, 40);
     const out: string[] = [];
     for (let c = 0; c < len; c++) {
-      out.push(cellValueToString(row[c]));
+      const cell=ws[XLSX.utils.encode_cell({r:startR+rowIndex,c:startC+c})];
+      const value=cellValueToString(row[c]);
+      if(cell?.t==='e' || cell?.f && cell.v==null) throw Error('Invalid Excel cell '+(startR+rowIndex+1));
+      out.push(typeof row[c]==='number' && isLikelyUsdHint(String(cell?.z||'')) ? '$'+value : value);
     }
     return out;
   });
@@ -1155,7 +1155,7 @@ function readWorksheetWithMerges(ws: XLSX.WorkSheet): {
     const rowSpan = m.e.r - m.s.r + 1;
 
     // Vertical merge in same column (e.g., 2-row merged header or grouped date/location in data rows)
-    if (colSpan === 1 && rowSpan > 1 && rowSpan <= 15) {
+    if (colSpan === 1 && rowSpan > 1 && rowSpan <= 15 && !looksLikeNumericToken(anchorVal)) {
       for (let r = r0 + 1; r <= Math.min(m.e.r, strGrid.length - 1); r++) {
         if (!strGrid[r]) strGrid[r] = [];
         while (strGrid[r].length <= c0) strGrid[r].push('');
@@ -1256,6 +1256,7 @@ export async function parseExcelFilesToDrafts(
       if (isCsv) {
         const text = await file.text();
         const { rawRows, rawRowNumbers } = parseCsvText(text);
+        if(rawRows.length>10000||rawRows.some(row=>row.length>40))throw Error('CSV exceeds 40 columns or 10000 rows');
         if (rawRows.length === 0) {
           warnings.push(`ឯកសារ "${file.name}" មិនមានទិន្នន័យទេ`);
           continue;
@@ -1286,7 +1287,7 @@ export async function parseExcelFilesToDrafts(
           analysis,
           mapping,
           targetType,
-          mode: matchedId ? 'append_new' : 'create_new',
+          mode: 'append_new',
           targetId: matchedId,
           newFolderName: folderName,
           dateRangeText: '',
@@ -1298,10 +1299,13 @@ export async function parseExcelFilesToDrafts(
         });
       } else {
         const buffer = await file.arrayBuffer();
+        const magic=new Uint8Array(buffer,0,Math.min(4,buffer.byteLength));
+        if(!((magic[0]===80 && magic[1]===75 && magic[2]===3 && magic[3]===4) ||
+            (lower.endsWith('.xls') && magic[0]===208 && magic[1]===207))) throw Error('Invalid workbook');
         const workbook = XLSX.read(new Uint8Array(buffer), {
           type: 'array',
           cellDates: true,
-          cellNF: false,
+          cellNF: true,
           cellText: false,
         });
 
@@ -1349,7 +1353,7 @@ export async function parseExcelFilesToDrafts(
             analysis,
             mapping,
             targetType,
-            mode: matchedId ? 'append_new' : 'create_new',
+            mode: 'append_new',
             targetId: matchedId,
             newFolderName: folderName,
             dateRangeText: '',

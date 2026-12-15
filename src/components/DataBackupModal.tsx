@@ -1,6 +1,10 @@
+import RestorePreview from './RestorePreview';
+import {inspectBackup} from '../../shared/backup';
+import {requireOwner} from '../lib/offlineScope';
+import {verifiedWorkbook} from '../lib/verifiedExport';
 import { useState, lazy, Suspense } from 'react';
-import { Database, FileSpreadsheet, FileCode, Download, Upload, Check, X, AlertCircle, Loader2, Trash2 } from 'lucide-react';
-import { api, API_BASE_URL } from '../lib/apiClient';
+import { Database, FileSpreadsheet, FileCode, Download, Upload, Check, X, AlertCircle, Loader2 } from 'lucide-react';
+import { api } from '../lib/apiClient';
 import { useLanguage } from '../contexts/LanguageContext';
 import { OverlayPortal } from './ui/ModalOverlay';
 
@@ -16,7 +20,6 @@ export default function DataBackupModal({ isOpen, onClose }: DataBackupModalProp
   const [downloadingExcel, setDownloadingExcel] = useState(false);
   const [downloadingJson, setDownloadingJson] = useState(false);
   const [showExcelImport, setShowExcelImport] = useState(false);
-  const [openWithReset, setOpenWithReset] = useState(false);
   const [statusMessage, setStatusMessage] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
 
@@ -27,10 +30,8 @@ export default function DataBackupModal({ isOpen, onClose }: DataBackupModalProp
       <Suspense fallback={null}>
         <ExcelImportModal
           isOpen={true}
-          initialShowReset={openWithReset}
           onClose={() => {
             setShowExcelImport(false);
-            setOpenWithReset(false);
           }}
           defaultTarget="category"
           onImportSuccess={() => {
@@ -47,29 +48,18 @@ export default function DataBackupModal({ isOpen, onClose }: DataBackupModalProp
       setError(null);
       setStatusMessage(null);
 
-      const token = localStorage.getItem('access_token');
-      const response = await fetch(`${API_BASE_URL}/api/backup/excel`, {
-        headers: {
-          'Authorization': `Bearer ${token}`
-        }
-      });
-
-      if (!response.ok) {
-        throw new Error('Failed to generate Excel backup');
-      }
-
-      const blob = await response.blob();
+      const blob = await verifiedWorkbook();
       const url = window.URL.createObjectURL(blob);
       const a = document.createElement('a');
       a.href = url;
       const today = new Date().toISOString().split('T')[0];
-      a.download = `WSD_Full_Backup_${today}.xlsx`;
+      a.download = `WSD_Report_${today}.xlsx`;
       document.body.appendChild(a);
       a.click();
       window.URL.revokeObjectURL(url);
       document.body.removeChild(a);
 
-      setStatusMessage(language === 'en' ? 'Excel backup downloaded successfully!' : 'បានទាញយកទិន្នន័យ Excel ដោយជោគជ័យ!');
+      setStatusMessage(language === 'en' ? 'Verified Excel report sent to browser' : 'បានផ្ទៀងផ្ទាត់ Excel និងចាប់ផ្ដើមទាញយក');
       setTimeout(() => setStatusMessage(null), 4000);
     } catch (err: any) {
       setError(err.message || 'Error downloading Excel backup');
@@ -84,8 +74,12 @@ export default function DataBackupModal({ isOpen, onClose }: DataBackupModalProp
       setError(null);
       setStatusMessage(null);
 
+      const owner=requireOwner();
       const data = await api.get<any>('/api/backup/data');
-      const jsonString = `data:text/json;charset=utf-8,${encodeURIComponent(JSON.stringify(data, null, 2))}`;
+      await inspectBackup(data);
+      requireOwner(owner);
+      const jsonString = URL.createObjectURL(new Blob([JSON.stringify(data)],{type:'application/json'}));
+      setTimeout(()=>URL.revokeObjectURL(jsonString),60000);
       const a = document.createElement('a');
       a.href = jsonString;
       const today = new Date().toISOString().split('T')[0];
@@ -94,10 +88,10 @@ export default function DataBackupModal({ isOpen, onClose }: DataBackupModalProp
       a.click();
       document.body.removeChild(a);
 
-      setStatusMessage(language === 'en' ? 'JSON backup downloaded successfully!' : 'បានទាញយកទិន្នន័យ JSON ដោយជោគជ័យ!');
+      setStatusMessage(language === 'en' ? 'Verified JSON sent to browser' : 'បានផ្ទៀងផ្ទាត់ JSON និងចាប់ផ្ដើមទាញយក');
       setTimeout(() => setStatusMessage(null), 4000);
     } catch (err: any) {
-      setError(err.message || 'Error downloading JSON backup');
+      setError('មិនអាចផ្ទៀងផ្ទាត់ឯកសារ JSON បានទេ');
     } finally {
       setDownloadingJson(false);
     }
@@ -151,7 +145,7 @@ export default function DataBackupModal({ isOpen, onClose }: DataBackupModalProp
                 <FileSpreadsheet className="w-6 h-6 text-emerald-600 dark:text-emerald-400 shrink-0 mt-0.5" />
                 <div>
                   <h4 className="text-sm sm:text-base font-semibold text-gray-900 dark:text-white">
-                    {language === 'en' ? 'Full Excel Backup (.xlsx)' : 'ឯកសារ Excel'}
+                    {language === 'en' ? 'Excel report (.xlsx)' : 'ឯកសារ Excel'}
                   </h4>
                   <p className="text-xs text-gray-500 dark:text-slate-400 mt-0.5">
                     {language === 'en'
@@ -185,12 +179,12 @@ export default function DataBackupModal({ isOpen, onClose }: DataBackupModalProp
                 <FileCode className="w-6 h-6 text-[#163F48] dark:text-[#E2BD42] shrink-0 mt-0.5" />
                 <div>
                   <h4 className="text-sm sm:text-base font-semibold text-gray-900 dark:text-white">
-                    {language === 'en' ? 'Raw Database Backup (.json)' : 'ទិន្នន័យដើម JSON'}
+                    {language === 'en' ? 'Data backup (.json)' : 'ទិន្នន័យដើម JSON'}
                   </h4>
                   <p className="text-xs text-gray-500 dark:text-slate-400 mt-0.5">
                     {language === 'en'
-                      ? 'Complete database snapshot for technical restore & archival'
-                      : 'ទិន្នន័យដើមសរុបសម្រាប់រក្សាទុក ឬផ្ទេរចូលប្រព័ន្ធថ្មី'}
+                      ? 'Five datasets including selected profile fields. Excludes authentication, device files and unsynced work.'
+                      : 'ទិន្នន័យ ៥ តារាង រួមទាំងព័ត៌មានប្រវត្តិរូបមួយចំនួន។ មិនរួមបញ្ចូលព័ត៌មានចូលគណនី ឯកសារលើឧបករណ៍ ឬការងារមិនទាន់បញ្ជូនទេ។'}
                   </p>
                 </div>
               </div>
@@ -229,7 +223,6 @@ export default function DataBackupModal({ isOpen, onClose }: DataBackupModalProp
 
               <button
                 onClick={() => {
-                  setOpenWithReset(false);
                   setShowExcelImport(true);
                 }}
                 className="flex items-center justify-center gap-2 px-3.5 py-2 text-xs sm:text-sm font-medium text-white bg-[#163F48] hover:bg-[#12323A] active:scale-98 rounded-lg transition-all cursor-pointer shrink-0"
@@ -239,30 +232,7 @@ export default function DataBackupModal({ isOpen, onClose }: DataBackupModalProp
               </button>
             </div>
 
-            <div className="p-3.5 rounded-xl border border-rose-200/80 dark:border-rose-900/50 hover:border-rose-500 transition-colors flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-              <div className="flex items-center gap-3 min-w-0">
-                <Trash2 className="w-5 h-5 text-rose-600 dark:text-rose-400 shrink-0" />
-                <div className="min-w-0">
-                  <h4 className="text-sm font-semibold text-rose-700 dark:text-rose-400">
-                    {language === 'en' ? 'Clear & Re-Import' : 'លុបទិន្នន័យចាស់ & នាំចូលថ្មី'}
-                  </h4>
-                  <p className="text-xs text-gray-500 dark:text-slate-400">
-                    {language === 'en' ? 'Wipe old folders first' : 'សម្អាត Folder ចាស់មុននាំចូលថ្មី'}
-                  </p>
-                </div>
-              </div>
-
-              <button
-                onClick={() => {
-                  setOpenWithReset(true);
-                  setShowExcelImport(true);
-                }}
-                className="flex items-center justify-center gap-2 px-3.5 py-2 text-xs sm:text-sm font-medium text-rose-700 dark:text-rose-400 border border-rose-300 dark:border-rose-800 hover:bg-rose-600 hover:text-white active:scale-98 rounded-lg transition-all cursor-pointer shrink-0"
-              >
-                <Trash2 className="w-4 h-4" />
-                <span>{language === 'en' ? 'Reset' : 'សម្អាត'}</span>
-              </button>
-            </div>
+            <RestorePreview/>
           </div>
         </div>
 

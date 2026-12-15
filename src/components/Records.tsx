@@ -531,7 +531,7 @@ export default function Records({ userRole, onAddRecord }: RecordsProps = {}) {
       const recordData = {
         type: newRecordType,
         description: newDescription,
-        amount: parseFloat(newAmount.replace(/,/g, '')),
+        amount: Number(newAmount.replace(/,/g, '')),
         record_date: newDate || null,
         note: newNote || null,
         is_high_level: isHighLevel
@@ -588,7 +588,7 @@ export default function Records({ userRole, onAddRecord }: RecordsProps = {}) {
         seil_id: selectedPeriod.id,
         type: newRecordType,
         description: newDescription,
-        amount: parseFloat(newAmount.replace(/,/g, '')),
+        amount: Number(newAmount.replace(/,/g, '')),
         record_date: newDate || null,
         note: newNote || null,
         is_high_level: isHighLevel,
@@ -612,7 +612,7 @@ export default function Records({ userRole, onAddRecord }: RecordsProps = {}) {
             await api.createNameListRecord({
               category_id: roofCategory.id,
               name: newDescription.trim(),
-              amount: parseFloat(newAmount.replace(/,/g, '')),
+              amount: Number(newAmount.replace(/,/g, '')),
               note: newNote || null,
               notify_public: newNotifyPublic,
               is_100k_donor: false
@@ -968,9 +968,9 @@ export default function Records({ userRole, onAddRecord }: RecordsProps = {}) {
   const incomeRecords = records.filter(r => r.type === 'income');
   const expenseRecords = records.filter(r => r.type === 'expense');
 
-  const totalIncome = incomeRecords.reduce((sum, r) => sum + r.amount, 0);
-  const totalExpense = expenseRecords.reduce((sum, r) => sum + r.amount, 0);
-  const previousBalance = selectedPeriod?.previous_balance || 0;
+  const totalIncome = incomeRecords.reduce((sum, r) => sum + Number(r.amount), 0);
+  const totalExpense = expenseRecords.reduce((sum, r) => sum + Number(r.amount), 0);
+  const previousBalance = Number(selectedPeriod?.previous_balance || 0);
   const currentBalance = previousBalance + totalIncome - totalExpense;
 
   return (

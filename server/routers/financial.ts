@@ -1,3 +1,5 @@
+import { completeRead } from '../../shared/completeRead';
+import { reconcile, totals, checkTransaction, validWrite } from '../../shared/ledger';
 import { financialReplayId, reconcileFinancialInsert } from '../../shared/financialReplay';
 import { Router, type Request, type RequestHandler } from 'express';
 import { supabaseAdmin, getDirectAdminClient } from '../database';
@@ -17,7 +19,6 @@ import {
   isPrivateFinancialScopeRequested,
   resolveDatabaseErrorResponse,
   sanitizeAdminFinancialRecord,
-  sanitizeFinancialSummaryItem,
   sanitizePublicFinancialRecord,
   sanitizePublicSeilPeriod,
 } from '../../shared/dataPrivacy';
@@ -39,74 +40,6 @@ import {
 const SEIL_PERIOD_PUBLIC_COLUMNS = 'id, name, date_range_text, previous_balance, created_at';
 const FINANCIAL_RECORD_COLUMNS =
   'id, seil_id, type, description, amount, record_date, note, is_high_level, notify_public, created_at';
-
-const KHMER_MONTHS_MAP: [string, number][] = [
-  ['មករា', 1],
-  ['កុម្ភៈ', 2],
-  ['មីនា', 3],
-  ['មេសា', 4],
-  ['ឧសភា', 5],
-  ['មិថុនា', 6],
-  ['កក្កដា', 7],
-  ['សីហា', 8],
-  ['កញ្ញា', 9],
-  ['តុលា', 10],
-  ['វិច្ឆិកា', 11],
-  ['ធ្នូ', 12],
-];
-
-function resolveFinancialRecordDate(
-  f: any,
-  seil: any
-): { year: number; month: number; quarter: number; dateStr: string } {
-  if (f.record_date) {
-    const d = new Date(f.record_date);
-    if (!isNaN(d.getTime())) {
-      const m = d.getMonth() + 1;
-      return {
-        year: d.getFullYear(),
-        month: m,
-        quarter: Math.floor((m - 1) / 3) + 1,
-        dateStr: f.record_date,
-      };
-    }
-  }
-
-  if (seil && seil.date_range_text) {
-    const text = seil.date_range_text;
-    for (const [mName, mNum] of KHMER_MONTHS_MAP) {
-      if (text.includes(mName)) {
-        const mm = String(mNum).padStart(2, '0');
-        return {
-          year: 2026,
-          month: mNum,
-          quarter: Math.floor((mNum - 1) / 3) + 1,
-          dateStr: `2026-${mm}-15`,
-        };
-      }
-    }
-  }
-
-  if (seil && seil.created_at) {
-    const d = new Date(seil.created_at);
-    const m = d.getMonth() + 1;
-    return {
-      year: d.getFullYear(),
-      month: m,
-      quarter: Math.floor((m - 1) / 3) + 1,
-      dateStr: seil.created_at.split('T')[0],
-    };
-  }
-
-  const d = new Date(f.created_at || Date.now());
-  const m = d.getMonth() + 1;
-  return {
-    year: d.getFullYear(),
-    month: m,
-    quarter: Math.floor((m - 1) / 3) + 1,
-    dateStr: f.created_at ? f.created_at.split('T')[0] : '2026-01-01',
-  };
-}
 
 function buildWritableFinancialPayload(rawBody: Record<string, any>, isInsert: boolean): Record<string, any> {
   const allowedFields = [
@@ -239,51 +172,12 @@ export function createFinancialRouter(overrides: Partial<FinancialRouterDeps> = 
 
     try {
       const client = deps.getAdminClient();
-      const [seilsRes, finRes] = await Promise.all([
-        client
-          .from('seil_periods')
-          .select(SEIL_PERIOD_PUBLIC_COLUMNS)
-          .order('created_at', { ascending: false }),
-        client
-          .from('financial_records')
-          .select(FINANCIAL_RECORD_COLUMNS)
-          .order('created_at', { ascending: false }),
+      const [seils, financials] = await Promise.all([
+        completeRead(client.from('seil_periods').select(SEIL_PERIOD_PUBLIC_COLUMNS,{count:'exact'}).order('created_at',{ascending:false})),
+        completeRead(client.from('financial_records').select(FINANCIAL_RECORD_COLUMNS,{count:'exact'}).order('created_at',{ascending:false})),
       ]);
-
-      if (seilsRes.error || finRes.error) {
-        const mapped = resolveDatabaseErrorResponse(seilsRes.error || finRes.error);
-        return res.status(mapped.status).json({ detail: mapped.detail, code: mapped.code });
-      }
-
-      const seils = (seilsRes.data || []).map((row: Record<string, any>) =>
-        sanitizePublicSeilPeriod(row)
-      );
-      const financials = (finRes.data || []).map((row: Record<string, any>) =>
-        sanitizeAdminFinancialRecord(row)
-      );
-
-      let totalIncome = 0;
-      let totalExpense = 0;
-      for (const record of financials) {
-        if (record.type === 'income') totalIncome += record.amount;
-        if (record.type === 'expense') totalExpense += record.amount;
-      }
-
-      let balance = 0;
-      if (seils.length > 0) {
-        const latestSeil = seils[0];
-        let latestIncome = 0;
-        let latestExpense = 0;
-        for (const f of financials) {
-          if (f.seil_id === latestSeil.id) {
-            if (f.type === 'income') latestIncome += f.amount;
-            if (f.type === 'expense') latestExpense += f.amount;
-          }
-        }
-        balance = (latestSeil.previous_balance || 0) + latestIncome - latestExpense;
-      } else {
-        balance = totalIncome - totalExpense;
-      }
+      const {income:totalIncome,expense:totalExpense} = totals(financials);
+      const balance = reconcile([...seils].reverse(),financials,'latest').ending_balance;
 
       return res.json({
         access_scope: ACCESS_SCOPE_PRIVILEGED,
@@ -303,16 +197,8 @@ export function createFinancialRouter(overrides: Partial<FinancialRouterDeps> = 
 
   router.get('/seil-periods', async (_req, res) => {
     try {
-      const { data, error } = await deps
-        .getAdminClient()
-        .from('seil_periods')
-        .select(SEIL_PERIOD_PUBLIC_COLUMNS)
-        .order('created_at', { ascending: false });
-
-      if (error) {
-        const mapped = resolveDatabaseErrorResponse(error);
-        return res.status(mapped.status).json({ detail: mapped.detail, code: mapped.code });
-      }
+      const data = await completeRead(deps.getAdminClient().from('seil_periods')
+        .select(SEIL_PERIOD_PUBLIC_COLUMNS,{count:'exact'}).order('created_at',{ascending:false}));
 
       return res.json((data || []).map((row: Record<string, any>) => sanitizePublicSeilPeriod(row)));
     } catch (error) {
@@ -323,6 +209,7 @@ export function createFinancialRouter(overrides: Partial<FinancialRouterDeps> = 
 
   router.post('/seil-periods', deps.requireAuth, deps.requireAdmin, async (req, res) => {
     try {
+      if (!validWrite(req.body)) return res.status(400).json({detail:'Invalid KHR or date'});
       const payload = buildWritableSeilPayload(req.body || {});
       let { data, error } = await deps
         .getAdminClient()
@@ -359,6 +246,7 @@ export function createFinancialRouter(overrides: Partial<FinancialRouterDeps> = 
 
   router.put('/seil-periods/:id', deps.requireAuth, deps.requireAdmin, async (req, res) => {
     try {
+      if (!validWrite(req.body)) return res.status(400).json({detail:'Invalid KHR or date'});
       const payload = buildWritableSeilPayload(req.body || {});
       let { data, error } = await deps
         .getAdminClient()
@@ -475,7 +363,7 @@ export function createFinancialRouter(overrides: Partial<FinancialRouterDeps> = 
       let query = deps
         .getAdminClient()
         .from('financial_records')
-        .select(FINANCIAL_RECORD_COLUMNS)
+        .select(FINANCIAL_RECORD_COLUMNS,{count:'exact'})
         .order('created_at', { ascending: false });
 
       if (seil_id) {
@@ -486,13 +374,7 @@ export function createFinancialRouter(overrides: Partial<FinancialRouterDeps> = 
         query = query.eq('notify_public', true);
       }
 
-      const { data, error } = await query;
-      if (error) {
-        const mapped = resolveDatabaseErrorResponse(error);
-        return res.status(mapped.status).json({ detail: mapped.detail, code: mapped.code });
-      }
-
-      const rows = Array.isArray(data) ? data : [];
+      const rows = (await completeRead(query)).map(checkTransaction);
 
       if (isVerifiedAdmin) {
         res.setHeader(ACCESS_SCOPE_HEADER, ACCESS_SCOPE_PRIVILEGED);
@@ -515,6 +397,7 @@ export function createFinancialRouter(overrides: Partial<FinancialRouterDeps> = 
   router.post('/financial-records', deps.requireAuth, deps.requireAdmin, async (req, res) => {
     try {
       const { seil_name } = req.body || {};
+      if (!validWrite(req.body)) return res.status(400).json({detail:'Invalid KHR or date'});
       const recordBody = buildWritableFinancialPayload(req.body || {}, true);
       const mutationId = req.body?.client_mutation_id;
       if (mutationId !== undefined) {
@@ -598,6 +481,7 @@ export function createFinancialRouter(overrides: Partial<FinancialRouterDeps> = 
 
   router.put('/financial-records/:id', deps.requireAuth, deps.requireAdmin, async (req, res) => {
     try {
+      if (!validWrite(req.body)) return res.status(400).json({detail:'Invalid KHR or date'});
       const recordBody = buildWritableFinancialPayload(req.body || {}, false);
       let { data, error } = await deps
         .getAdminClient()
@@ -752,205 +636,20 @@ export function createFinancialRouter(overrides: Partial<FinancialRouterDeps> = 
       }
 
       const client = deps.getAdminClient();
-      let finQuery = client
-        .from('financial_records')
-        .select(FINANCIAL_RECORD_COLUMNS)
-        .order('created_at', { ascending: true });
-
-      if (!isVerifiedAdmin) {
-        finQuery = finQuery.eq('notify_public', true);
+      const year = req.query.year;
+      const quarter = req.query.quarter ?? 'all';
+      if ((year !== undefined && (typeof year !== 'string' || !/^[1-9]\d{3}$/.test(year))) ||
+          typeof quarter !== 'string' || !/^(all|[1-4])$/.test(quarter)) {
+        return res.status(400).json({detail:'Invalid report period'});
       }
-
-      const [seilsRes, finRes] = await Promise.all([
-        client
-          .from('seil_periods')
-          .select(SEIL_PERIOD_PUBLIC_COLUMNS)
-          .order('created_at', { ascending: true }),
-        finQuery,
+      let finQuery = client.from('financial_records').select(FINANCIAL_RECORD_COLUMNS,{count:'exact'}).order('created_at');
+      if (!isVerifiedAdmin) finQuery = finQuery.eq('notify_public', true);
+      const [seils, raw] = await Promise.all([
+        completeRead(client.from('seil_periods').select(SEIL_PERIOD_PUBLIC_COLUMNS,{count:'exact'}).order('created_at')),
+        completeRead(finQuery),
       ]);
-
-      if (seilsRes.error || finRes.error) {
-        const mapped = resolveDatabaseErrorResponse(seilsRes.error || finRes.error);
-        return res.status(mapped.status).json({ detail: mapped.detail, code: mapped.code });
-      }
-
-      const seils = (seilsRes.data || []).map((row: Record<string, any>) =>
-        sanitizePublicSeilPeriod(row)
-      );
-      const rawFinancials = Array.isArray(finRes.data) ? finRes.data : [];
-      const financials = isVerifiedAdmin
-        ? rawFinancials.map((row: Record<string, any>) => sanitizeAdminFinancialRecord(row))
-        : filterPublicFinancialRecords(rawFinancials).map((row) =>
-            sanitizePublicFinancialRecord(row)
-          );
-
-      const seilMap: Record<string, any> = {};
-      seils.forEach((s) => {
-        seilMap[s.id] = s;
-      });
-
-      const initialStartingBalance = seils.length > 0 ? Number(seils[0].previous_balance) || 0 : 0;
-
-      const enrichedFinancials = financials.map((f) => {
-        const s = f.seil_id ? seilMap[f.seil_id] : null;
-        const resolved = resolveFinancialRecordDate(f, s);
-        return {
-          ...f,
-          seil_name: s?.name || 'មិនស្គាល់',
-          resolved_year: resolved.year,
-          resolved_month: resolved.month,
-          resolved_quarter: resolved.quarter,
-          resolved_date: resolved.dateStr,
-        };
-      });
-
-      const yearsSet = new Set<number>();
-      enrichedFinancials.forEach((f) => {
-        if (f.resolved_year) yearsSet.add(f.resolved_year);
-      });
-
-      const currentYear = new Date().getFullYear();
-      yearsSet.add(currentYear);
-      yearsSet.add(2026);
-      const availableYears = Array.from(yearsSet).sort((a, b) => b - a);
-
-      const selectedYear = req.query.year ? parseInt(req.query.year as string, 10) : availableYears[0];
-      const selectedQuarter = req.query.quarter ? (req.query.quarter as string) : 'all';
-
-      const khmerMonths = [
-        'មករា',
-        'កុម្ភៈ',
-        'មីនា',
-        'មេសា',
-        'ឧសភា',
-        'មិថុនា',
-        'កក្កដា',
-        'សីហា',
-        'កញ្ញា',
-        'តុលា',
-        'វិច្ឆិកា',
-        'ធ្នូ',
-      ];
-
-      const detailedSeils = seils.map((s, idx) => {
-        const sFins = enrichedFinancials.filter((f) => f.seil_id === s.id);
-        const inc = sFins
-          .filter((f) => f.type === 'income')
-          .reduce((sum, f) => sum + (Number(f.amount) || 0), 0);
-        const exp = sFins
-          .filter((f) => f.type === 'expense')
-          .reduce((sum, f) => sum + (Number(f.amount) || 0), 0);
-        const prev = Number(s.previous_balance) || 0;
-        const end = prev + inc - exp;
-
-        let monthIdx = 7;
-        const text = s.date_range_text || '';
-        if (text.includes('ឧសភា')) monthIdx = 4;
-        else if (text.includes('មិថុនា')) monthIdx = 5;
-        else if (text.includes('កក្កដា')) monthIdx = 6;
-        else if (text.includes('សីហា')) {
-          if (idx === 10 || text.includes('ដល់')) monthIdx = 8;
-          else monthIdx = 7;
-        }
-
-        return {
-          id: s.id,
-          name: s.name,
-          date_range_text: s.date_range_text,
-          previous_balance: prev,
-          income: inc,
-          expense: exp,
-          net: inc - exp,
-          ending_balance: end,
-          month_idx: monthIdx,
-          month_name: khmerMonths[monthIdx],
-          quarter: Math.floor(monthIdx / 3) + 1,
-          created_at: s.created_at,
-        };
-      });
-
-      let rollingBalance = initialStartingBalance;
-      const monthlyData = khmerMonths.map((mName, mIdx) => {
-        const mSeils = detailedSeils.filter((s) => s.month_idx === mIdx);
-        const openBal = rollingBalance;
-        let mInc = 0;
-        let mExp = 0;
-
-        if (mSeils.length > 0) {
-          mInc = mSeils.reduce((sum, s) => sum + s.income, 0);
-          mExp = mSeils.reduce((sum, s) => sum + s.expense, 0);
-          rollingBalance = mSeils[mSeils.length - 1].ending_balance;
-        }
-
-        return {
-          month: mIdx + 1,
-          month_name: mName,
-          opening_balance: openBal,
-          income: mInc,
-          expense: mExp,
-          net: mInc - mExp,
-          cumulative_balance: rollingBalance,
-        };
-      });
-
-      let beginningBalance = initialStartingBalance;
-      let endingBalance = initialStartingBalance;
-      let periodIncome = 0;
-      let periodExpense = 0;
-      let incomeCount = 0;
-      let expenseCount = 0;
-      const filteredRecords: any[] = [];
-
-      if (selectedQuarter === 'all') {
-        beginningBalance = initialStartingBalance;
-        endingBalance =
-          detailedSeils.length > 0
-            ? detailedSeils[detailedSeils.length - 1].ending_balance
-            : initialStartingBalance;
-      } else {
-        const qNum = parseInt(selectedQuarter, 10);
-        const startMonthIdx = Math.max(0, Math.min(9, (qNum - 1) * 3));
-        const endMonthIdx = Math.min(11, startMonthIdx + 2);
-        beginningBalance = monthlyData[startMonthIdx].opening_balance;
-        endingBalance = monthlyData[endMonthIdx].cumulative_balance;
-      }
-
-      enrichedFinancials.forEach((f) => {
-        if (f.resolved_year !== selectedYear) return;
-        if (selectedQuarter !== 'all' && f.resolved_quarter !== parseInt(selectedQuarter, 10)) return;
-
-        const amt = Number(f.amount) || 0;
-        filteredRecords.push(f);
-
-        if (f.type === 'income') {
-          periodIncome += amt;
-          incomeCount++;
-        } else {
-          periodExpense += amt;
-          expenseCount++;
-        }
-      });
-
-      const periodNet = periodIncome - periodExpense;
-      const carriedAdjustment = endingBalance - (beginningBalance + periodNet);
-
-      const topExpenses = [...filteredRecords]
-        .filter((f) => f.type === 'expense')
-        .sort((a, b) => Number(b.amount) - Number(a.amount))
-        .slice(0, 5)
-        .map((item) => sanitizeFinancialSummaryItem(item));
-
-      const topIncomes = [...filteredRecords]
-        .filter((f) => f.type === 'income')
-        .sort((a, b) => Number(b.amount) - Number(a.amount))
-        .slice(0, 5)
-        .map((item) => sanitizeFinancialSummaryItem(item));
-
-      const filteredSeils =
-        selectedQuarter === 'all'
-          ? detailedSeils
-          : detailedSeils.filter((s) => s.quarter === parseInt(selectedQuarter, 10));
-
+      const visible = isVerifiedAdmin ? raw : filterPublicFinancialRecords(raw);
+      const summary = reconcile(seils,visible,year as string | undefined,quarter);
       const accessScope = isVerifiedAdmin ? ACCESS_SCOPE_PRIVILEGED : ACCESS_SCOPE_PUBLIC;
       res.setHeader(ACCESS_SCOPE_HEADER, accessScope);
       if (isVerifiedAdmin) {
@@ -961,33 +660,7 @@ export function createFinancialRouter(overrides: Partial<FinancialRouterDeps> = 
 
       return res.json({
         access_scope: accessScope,
-        selected_year: selectedYear,
-        selected_quarter: selectedQuarter,
-        available_years: availableYears,
-        initial_starting_balance: initialStartingBalance,
-        beginning_balance: beginningBalance,
-        total_income: periodIncome,
-        total_expense: periodExpense,
-        period_net: periodNet,
-        carried_adjustment: carriedAdjustment,
-        net_balance: endingBalance,
-        ending_balance: endingBalance,
-        income_count: incomeCount,
-        expense_count: expenseCount,
-        top_expenses: topExpenses,
-        top_incomes: topIncomes,
-        monthly_data: monthlyData,
-        seil_breakdown: filteredSeils.map((s) => ({
-          name: s.name,
-          range: s.date_range_text,
-          previous_balance: s.previous_balance,
-          income: s.income,
-          expense: s.expense,
-          net: s.net,
-          ending_balance: s.ending_balance,
-        })),
-        seil_periods_detailed: detailedSeils,
-        total_records_count: filteredRecords.length,
+        ...summary,
       });
     } catch (error) {
       const mapped = resolveDatabaseErrorResponse(error);

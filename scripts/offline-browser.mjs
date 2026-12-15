@@ -1,3 +1,4 @@
+import { checkDataFlows } from './data-browser.mjs';
 import { chromium } from 'playwright';
 import { createServer } from 'vite';
 import assert from 'node:assert/strict';
@@ -333,7 +334,8 @@ try {
     0,
   );
   pass('Khmer review message and open outbox removed on cross-tab account change');
-  console.log('Offline browser cases', passed);
+  await checkDataFlows(page,phone,origin,pass);
+  console.log('Offline and data browser cases', passed);
 } finally {
   await browser?.close();
   await server.close();

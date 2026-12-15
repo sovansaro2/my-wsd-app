@@ -1,3 +1,6 @@
+import {readBackup} from '../../server/backupSnapshot';
+import {sha256} from '../../shared/backup';
+import {localDay} from '../../shared/ledger';
 import { Router } from 'express';
 import { supabaseAdmin, getDirectAdminClient } from '../database';
 import { requireAuth, requireAdmin } from '../auth/dependencies';
@@ -8,56 +11,17 @@ const router = Router();
 
 router.get('/data', requireAuth, requireAdmin, async (req, res) => {
   try {
-    const [seils, financials, categories, nameLists, profiles] = await Promise.all([
-      supabaseAdmin.from('seil_periods').select('*').order('created_at', { ascending: false }),
-      supabaseAdmin.from('financial_records').select('*').order('created_at', { ascending: false }),
-      supabaseAdmin.from('name_list_categories').select('*').order('created_at', { ascending: false }),
-      supabaseAdmin.from('name_list_records').select('*').order('created_at', { ascending: false }),
-      supabaseAdmin.from('profiles').select('id, user_code, full_name, latin_name, email, role, phone_number, address, created_at')
-    ]);
-
-    const backupPayload = {
-      app_name: 'Wat Snay Duoc Data Management System',
-      version: '1.2.0',
-      exported_at: new Date().toISOString(),
-      exported_by: (req as any).user?.email || 'admin',
-      summary: {
-        total_seil_periods: seils.data?.length || 0,
-        total_financial_records: financials.data?.length || 0,
-        total_categories: categories.data?.length || 0,
-        total_name_list_records: nameLists.data?.length || 0,
-        total_users: profiles.data?.length || 0
-      },
-      data: {
-        seil_periods: seils.data || [],
-        financial_records: financials.data || [],
-        name_list_categories: categories.data || [],
-        name_list_records: nameLists.data || [],
-        profiles: profiles.data || []
-      }
-    };
-
-    res.json(backupPayload);
+    res.setHeader('Cache-Control','private, no-store');
+    res.json(await readBackup(supabaseAdmin));
   } catch (error: any) {
-    res.status(500).json({ detail: error.message });
+    res.status(500).json({ detail: 'មិនអាចផ្ទៀងផ្ទាត់ទិន្នន័យបាន សូមសាកម្ដងទៀត' });
   }
 });
 
 router.get('/excel', requireAuth, requireAdmin, async (req, res) => {
   try {
-    const [seilsRes, finRes, catRes, nameListRes, profilesRes] = await Promise.all([
-      supabaseAdmin.from('seil_periods').select('*').order('created_at', { ascending: false }),
-      supabaseAdmin.from('financial_records').select('*').order('created_at', { ascending: false }),
-      supabaseAdmin.from('name_list_categories').select('*').order('created_at', { ascending: false }),
-      supabaseAdmin.from('name_list_records').select('*').order('created_at', { ascending: false }),
-      supabaseAdmin.from('profiles').select('id, user_code, full_name, latin_name, email, role, phone_number, address, created_at')
-    ]);
-
-    const seils = seilsRes.data || [];
-    const financials = finRes.data || [];
-    const categories = catRes.data || [];
-    const nameLists = nameListRes.data || [];
-    const profiles = profilesRes.data || [];
+    const {data:{seil_periods:seils,financial_records:financials,name_list_categories:categories,
+      name_list_records:nameLists,profiles}} = await readBackup(supabaseAdmin);
 
     const seilMap: Record<string, string> = {};
     seils.forEach(s => { seilMap[s.id] = s.date_range_text ? `${s.name} (${s.date_range_text})` : s.name; });
@@ -98,7 +62,7 @@ router.get('/excel', requireAuth, requireAdmin, async (req, res) => {
     financials.forEach((f, i) => {
       wsFin.addRow({
         index: i + 1,
-        date: f.record_date || (f.created_at ? f.created_at.split('T')[0] : ''),
+        date: f.record_date || (f.created_at ? localDay(f.created_at) : ''),
         seil: seilMap[f.seil_id] || 'មិនស្គាល់',
         type: f.type === 'income' ? 'ចំណូល' : 'ចំណាយ',
         desc: f.description,
@@ -125,7 +89,7 @@ router.get('/excel', requireAuth, requireAdmin, async (req, res) => {
         amount: Number(r.amount) || 0,
         note: r.note || '',
         referrer: r.referrer || '',
-        date: r.created_at ? r.created_at.split('T')[0] : ''
+        date: r.created_at ? localDay(r.created_at) : ''
       });
     });
 
@@ -143,19 +107,21 @@ router.get('/excel', requireAuth, requireAdmin, async (req, res) => {
         name: s.name,
         date_range: s.date_range_text || '',
         prev_balance: Number(s.previous_balance) || 0,
-        created_at: s.created_at ? s.created_at.split('T')[0] : ''
+        created_at: s.created_at ? localDay(s.created_at) : ''
       });
     });
 
     const nowStr = new Date().toISOString().split('T')[0];
-    const filename = `WSD_Backup_${nowStr}.xlsx`;
+    const filename = `WSD_Report_${nowStr}.xlsx`;
     res.setHeader('Content-Type', 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet');
     res.setHeader('Content-Disposition', `attachment; filename="${filename}"`);
 
-    await workbook.xlsx.write(res);
-    res.end();
+    const buffer = await workbook.xlsx.writeBuffer();
+    res.setHeader('Cache-Control','private, no-store');
+    res.setHeader('X-WSD-SHA256',await sha256(buffer as ArrayBuffer));
+    res.send(Buffer.from(buffer));
   } catch (error: any) {
-    res.status(500).json({ detail: error.message });
+    res.status(500).json({ detail: 'មិនអាចផ្ទៀងផ្ទាត់ទិន្នន័យបាន សូមសាកម្ដងទៀត' });
   }
 });
 
@@ -164,7 +130,7 @@ router.post('/import-excel', requireAuth, requireAdmin, async (req, res) => {
     const result = await executeExcelImportBatch(supabaseAdmin, getDirectAdminClient(), req.body);
     res.status(result.status).json(result.body);
   } catch (error: any) {
-    res.status(500).json({ detail: error.message || 'Excel import failed' });
+    res.status(500).json({ detail: 'មិនអាចបញ្ជាក់ការនាំចូលបាន សូមផ្ទៀងផ្ទាត់មុនសាកម្ដងទៀត' });
   }
 });
 

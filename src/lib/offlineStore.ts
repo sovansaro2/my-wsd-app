@@ -65,7 +65,7 @@ export async function setCache<T = any>(key: string, data: T): Promise<void> {
   if (!accountId() && localStorage.getItem("access_token")) return;
   // Never persist payment/donation configs, authentication responses, or private financial records in offline caches
   if (
-    isPaymentApiPath(key) ||
+    key.startsWith('/api/backup/') || isPaymentApiPath(key) ||
     isPaymentStorageKey(key) ||
     isAuthApiPath(key) ||
     payloadContainsPrivateFinancialData(key, data)
@@ -107,7 +107,7 @@ export async function getCache<T = any>(key: string): Promise<T | null> {
 
 async function readCache<T>(key: string, scope:string): Promise<T | null> {
   // Never serve stale cached payment/donation configs or authentication/profile authorization responses
-  if (isPaymentApiPath(key) || isPaymentStorageKey(key) || isAuthApiPath(key)) {
+  if (key.startsWith('/api/backup/') || isPaymentApiPath(key) || isPaymentStorageKey(key) || isAuthApiPath(key)) {
     try {
       await cacheStore.removeItem(scope + key);
     } catch {}

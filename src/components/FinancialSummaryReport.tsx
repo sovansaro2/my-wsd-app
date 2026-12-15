@@ -1,3 +1,4 @@
+import { localDay } from '../../shared/ledger';
 import { useState, useEffect, useRef } from 'react';
 import { TrendingUp, TrendingDown, DollarSign, Calendar, Printer, Filter, ArrowUpRight, ArrowDownRight, Loader2, Lock as LockIcon, X } from 'lucide-react';
 import { motion, AnimatePresence } from 'motion/react';
@@ -52,7 +53,7 @@ export default function FinancialSummaryReport() {
   const request = useRef(0);
   const [data, setData] = useState<FinancialSummaryData | null>(null);
   const [loading, setLoading] = useState(true);
-  const [selectedYear, setSelectedYear] = useState<number>(new Date().getFullYear());
+  const [selectedYear, setSelectedYear] = useState<number>(() => Number(localDay(new Date().toISOString()).slice(0,4)));
   const [selectedQuarter, setSelectedQuarter] = useState<string>('all');
   const [showPrintModal, setShowPrintModal] = useState(false);
   const [activeTableTab, setActiveTableTab] = useState<'monthly' | 'seils'>('monthly');
@@ -427,7 +428,7 @@ export default function FinancialSummaryReport() {
               </div>
             )}
 
-            {data.carried_adjustment && data.carried_adjustment !== 0 && (
+            {!!data.carried_adjustment && (
               <div className="px-3 sm:px-4 py-2 bg-white dark:bg-[#10252C] rounded-xl border border-[#EAE6DC] dark:border-teal-900/40 flex flex-col xs:flex-row xs:items-center justify-between gap-1 sm:gap-2 text-xs">
                 <span className="text-gray-500 dark:text-slate-400">
                   {language === 'en'
@@ -436,9 +437,7 @@ export default function FinancialSummaryReport() {
                 </span>
                 <span className="font-rajdhani font-semibold text-gray-900 dark:text-white text-xs sm:text-sm">
                   {data.carried_adjustment > 0 ? `+${data.carried_adjustment.toLocaleString()}` : data.carried_adjustment.toLocaleString()} ៛
-                  <span className="font-battambang font-normal text-[11px] ml-1.5 text-gray-400">
-                    {language === 'en' ? '(Ensures exact cash in hand balance)' : '(ផ្ទៀងផ្ទាត់ត្រូវគ្នាជាមួយថវិកាក្នុងដៃ 2,892,000 ៛)'}
-                  </span>
+
                 </span>
               </div>
             )}

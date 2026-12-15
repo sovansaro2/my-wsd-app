@@ -92,7 +92,7 @@ async function startServer() {
     },
     methods: ['GET', 'POST', 'PUT', 'DELETE', 'OPTIONS'],
     allowedHeaders: ['Content-Type', 'Authorization', 'X-Requested-With', 'Cache-Control', 'X-WSD-Pin-Auth'],
-    exposedHeaders: ['X-WSD-Access-Scope', 'Retry-After'],
+    exposedHeaders: ['X-WSD-Access-Scope', 'Retry-After', 'X-WSD-SHA256'],
     credentials: true,
     maxAge: 86400
   }));

@@ -346,6 +346,11 @@ function createMockSupabaseClient(options: MockDbOptions = {}) {
         return builder;
       },
       order: () => builder,
+      range: async (from:number,to:number) => {
+        const result = await execute();
+        if (result.error || !Array.isArray(result.data)) return result;
+        return {...result,count:result.data.length,data:result.data.slice(from,to+1)};
+      },
       limit: () => builder,
       single: async () => {
         const res = await execute();

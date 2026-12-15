@@ -1,3 +1,4 @@
+import { validWrite } from '../../shared/ledger';
 import localforage from 'localforage';
 import { offlineScope, requireOwner } from './offlineScope';
 import {
@@ -51,6 +52,9 @@ async function singleSubmission(key: string, task: () => Promise<any>) {
 }
 
 export function submitMutation(url: string, method: OutboxMethod, body: any, send: Send) {
+  if (!url.startsWith('/api/events') && !validWrite(body)) {
+    throw new Error('សូមពិនិត្យកាលបរិច្ឆេទ និងបញ្ចូលចំនួនរៀលគត់');
+  }
   const owner = requireOwner();
   const signature = fingerprint(url, method, body);
   const key = owner + signature;

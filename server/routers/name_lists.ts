@@ -1,3 +1,5 @@
+import {completeRead} from '../../shared/completeRead';
+import {validWrite} from '../../shared/ledger';
 import { Router, type RequestHandler } from 'express';
 import { supabaseAdmin, getDirectAdminClient } from '../database';
 import {
@@ -76,37 +78,31 @@ export function createNameListsRouter(overrides: Partial<NameListsRouterDeps> = 
     try {
       const client = deps.getAdminClient();
       const [catRes, seilRes, recRes, finRes] = await Promise.all([
-        client.from('name_list_categories').select('id, name'),
-        client.from('seil_periods').select('id, name, date_range_text'),
-        client.from('name_list_records').select(NAME_LIST_RECORD_COLUMNS).gte('amount', 100000),
+        client.from('name_list_categories').select('id, name', {count:'exact'}),
+        client.from('seil_periods').select('id, name, date_range_text', {count:'exact'}),
+        client.from('name_list_records').select(NAME_LIST_RECORD_COLUMNS, {count:'exact'}).gte('amount', 100000),
         client
           .from('financial_records')
-          .select(PUBLIC_FINANCIAL_DONOR_COLUMNS)
+          .select(PUBLIC_FINANCIAL_DONOR_COLUMNS, {count:'exact'})
           .eq('type', 'income')
           .eq('notify_public', true)
           .gte('amount', 100000),
-      ]);
-
-      const queryError = catRes.error || seilRes.error || recRes.error || finRes.error;
-      if (queryError) {
-        const mapped = resolveDatabaseErrorResponse(queryError);
-        return res.status(mapped.status).json({ detail: mapped.detail, code: mapped.code });
-      }
+      ].map(completeRead));
 
       const catMap: Record<string, string> = {};
-      (catRes.data || []).forEach((c: any) => {
+      (catRes).forEach((c: any) => {
         catMap[c.id] = c.name;
       });
 
       const seilMap: Record<string, string> = {};
-      (seilRes.data || []).forEach((s: any) => {
+      (seilRes).forEach((s: any) => {
         seilMap[s.id] = s.date_range_text ? `${s.name} (${s.date_range_text})` : s.name;
       });
 
-      const records = (recRes.data || []).map((row: Record<string, any>) =>
+      const records = (recRes).map((row: Record<string, any>) =>
         sanitizePublicNameListRecord(row)
       );
-      const finRecords = filterPublicFinancialRecords(finRes.data || []);
+      const finRecords = filterPublicFinancialRecords(finRes);
 
       const { matchedFinIds } = findCrossListedFinancialRecordIds(
         records,
@@ -169,40 +165,34 @@ export function createNameListsRouter(overrides: Partial<NameListsRouterDeps> = 
     try {
       const client = deps.getAdminClient();
       const [catRes, seilRes, nameRecRes, finRecRes] = await Promise.all([
-        client.from('name_list_categories').select('id, name'),
-        client.from('seil_periods').select('id, name, date_range_text'),
+        client.from('name_list_categories').select('id, name', {count:'exact'}),
+        client.from('seil_periods').select('id, name, date_range_text', {count:'exact'}),
         client
           .from('name_list_records')
-          .select(NAME_LIST_RECORD_COLUMNS)
+          .select(NAME_LIST_RECORD_COLUMNS, {count:'exact'})
           .order('created_at', { ascending: false }),
         client
           .from('financial_records')
-          .select(PUBLIC_FINANCIAL_DONOR_COLUMNS)
+          .select(PUBLIC_FINANCIAL_DONOR_COLUMNS, {count:'exact'})
           .eq('type', 'income')
           .eq('notify_public', true)
           .order('created_at', { ascending: false }),
-      ]);
-
-      const queryError = catRes.error || seilRes.error || nameRecRes.error || finRecRes.error;
-      if (queryError) {
-        const mapped = resolveDatabaseErrorResponse(queryError);
-        return res.status(mapped.status).json({ detail: mapped.detail, code: mapped.code });
-      }
+      ].map(completeRead));
 
       const catMap: Record<string, string> = {};
-      (catRes.data || []).forEach((c: any) => {
+      (catRes).forEach((c: any) => {
         catMap[c.id] = c.name;
       });
 
       const seilMap: Record<string, string> = {};
-      (seilRes.data || []).forEach((s: any) => {
+      (seilRes).forEach((s: any) => {
         seilMap[s.id] = s.date_range_text ? `${s.name} (${s.date_range_text})` : s.name;
       });
 
-      const nameRecords = (nameRecRes.data || []).map((row: Record<string, any>) =>
+      const nameRecords = (nameRecRes).map((row: Record<string, any>) =>
         sanitizePublicNameListRecord(row)
       );
-      const finRecords = filterPublicFinancialRecords(finRecRes.data || []);
+      const finRecords = filterPublicFinancialRecords(finRecRes);
 
       const { matchedFinIds, linkedDetails } = findCrossListedFinancialRecordIds(
         nameRecords,
@@ -346,40 +336,34 @@ export function createNameListsRouter(overrides: Partial<NameListsRouterDeps> = 
       const client = deps.getAdminClient();
 
       const [catRes, seilRes, nameRecRes, finRecRes] = await Promise.all([
-        client.from('name_list_categories').select('id, name'),
-        client.from('seil_periods').select('id, name, date_range_text'),
+        client.from('name_list_categories').select('id, name', {count:'exact'}),
+        client.from('seil_periods').select('id, name, date_range_text', {count:'exact'}),
         client
           .from('name_list_records')
-          .select(NAME_LIST_RECORD_COLUMNS)
+          .select(NAME_LIST_RECORD_COLUMNS, {count:'exact'})
           .order('created_at', { ascending: false }),
         client
           .from('financial_records')
-          .select(PUBLIC_FINANCIAL_DONOR_COLUMNS)
+          .select(PUBLIC_FINANCIAL_DONOR_COLUMNS, {count:'exact'})
           .eq('type', 'income')
           .eq('notify_public', true)
           .order('created_at', { ascending: false }),
-      ]);
-
-      const queryError = catRes.error || seilRes.error || nameRecRes.error || finRecRes.error;
-      if (queryError) {
-        const mapped = resolveDatabaseErrorResponse(queryError);
-        return res.status(mapped.status).json({ detail: mapped.detail, code: mapped.code });
-      }
+      ].map(completeRead));
 
       const catMap: Record<string, string> = {};
-      (catRes.data || []).forEach((c: any) => {
+      (catRes).forEach((c: any) => {
         catMap[c.id] = c.name;
       });
 
       const seilMap: Record<string, string> = {};
-      (seilRes.data || []).forEach((s: any) => {
+      (seilRes).forEach((s: any) => {
         seilMap[s.id] = s.date_range_text ? `${s.name} (${s.date_range_text})` : s.name;
       });
 
-      const nameRecords = (nameRecRes.data || []).map((row: Record<string, any>) =>
+      const nameRecords = (nameRecRes).map((row: Record<string, any>) =>
         sanitizePublicNameListRecord(row)
       );
-      const finRecords = filterPublicFinancialRecords(finRecRes.data || []);
+      const finRecords = filterPublicFinancialRecords(finRecRes);
 
       const { matchedFinIds, linkedDetails } = findCrossListedFinancialRecordIds(
         nameRecords,
@@ -486,15 +470,8 @@ export function createNameListsRouter(overrides: Partial<NameListsRouterDeps> = 
 
   router.get('/categories', async (_req, res) => {
     try {
-      const { data, error } = await deps
-        .getAdminClient()
-        .from('name_list_categories')
-        .select(NAME_LIST_CATEGORY_COLUMNS)
-        .order('created_at', { ascending: false });
-      if (error) {
-        const mapped = resolveDatabaseErrorResponse(error);
-        return res.status(mapped.status).json({ detail: mapped.detail, code: mapped.code });
-      }
+      const data = await completeRead(deps.getAdminClient().from('name_list_categories')
+        .select(NAME_LIST_CATEGORY_COLUMNS,{count:'exact'}).order('created_at',{ascending:false}));
       return res.json(
         (data || []).map((row: Record<string, any>) => sanitizePublicNameListCategory(row))
       );
@@ -577,14 +554,10 @@ export function createNameListsRouter(overrides: Partial<NameListsRouterDeps> = 
       let query = deps
         .getAdminClient()
         .from('name_list_records')
-        .select(NAME_LIST_RECORD_COLUMNS)
+        .select(NAME_LIST_RECORD_COLUMNS,{count:'exact'})
         .order('created_at', { ascending: false });
       if (category_id) query = query.eq('category_id', category_id);
-      const { data, error } = await query;
-      if (error) {
-        const mapped = resolveDatabaseErrorResponse(error);
-        return res.status(mapped.status).json({ detail: mapped.detail, code: mapped.code });
-      }
+      const data=await completeRead(query);
       return res.json(
         (data || []).map((row: Record<string, any>) => sanitizePublicNameListRecord(row))
       );
@@ -598,6 +571,7 @@ export function createNameListsRouter(overrides: Partial<NameListsRouterDeps> = 
     try {
       const rawBody = req.body || {};
       const { notify_public, category_name } = rawBody;
+      if (!validWrite(rawBody)) return res.status(400).json({detail:'Invalid KHR or date'});
       const recordBody = buildWritableRecordPayload(rawBody);
       if (recordBody.is_100k_donor === undefined && recordBody.amount) {
         recordBody.is_100k_donor =
@@ -673,6 +647,7 @@ export function createNameListsRouter(overrides: Partial<NameListsRouterDeps> = 
     try {
       const rawBody = req.body || {};
       const { category_name } = rawBody;
+      if (!validWrite(rawBody)) return res.status(400).json({detail:'Invalid KHR or date'});
       const recordBody = buildWritableRecordPayload(rawBody);
       if (recordBody.name && recordBody.amount !== undefined && recordBody.is_100k_donor === undefined) {
         let resolvedCatName = category_name as string | undefined;

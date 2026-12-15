@@ -1,6 +1,6 @@
 # WSD APP development roadmap
 
-**15 December 2026 · Phase 03 core complete · Phase 04A local implementation · Phase 04B next**
+**15 December 2026 · Phase 03 core complete · Phase 04B local validation · Phase 04C next**
 
 The owner accepted `b69eb35` as the Phase 03 core milestone. The local tag `phase-03-core-complete` preserves that commit. Release readiness is tracked separately in the [pre-release checklist](PRE_RELEASE_CHECKLIST.md).
 
@@ -20,7 +20,7 @@ These counts describe the clean Git export. The earlier [live report](PHASE_03_L
 
 ## Feature audit and delivery order
 
-Group 1 has synthetic acceptance evidence. Groups 2–4 are source review findings to reproduce with synthetic data. Live acceptance remains separate.
+Groups 1 and 2 have synthetic acceptance evidence. Groups 3–4 are source review findings to reproduce with synthetic data. Live acceptance remains separate.
 
 ### 1 · Phase 04A · Offline writes and device privacy
 
@@ -28,13 +28,9 @@ Group 1 has synthetic acceptance evidence. Groups 2–4 are source review findin
 
 ### 2 · Phase 04B · P0 · Backup, Excel import and financial reconciliation
 
-- [Express](../server/routers/backup.ts) and [Worker](../worker/routes/backup.ts) JSON exports select five datasets. Both use empty arrays when query data is absent without checking each query error. The [backup dialog](../src/components/DataBackupModal.tsx) describes a complete database snapshot. Verify row limits and the advertised scope before relying on these files for recovery.
-- The [Excel engine](../server/excelImportEngine.ts) writes in chunks and reports individual sheet outcomes. A mixed result can return HTTP 200. Test partial failures, retries, duplicate detection and replacement recovery. Restrict reset and restore exercises to disposable fixtures.
-- Reconcile the same synthetic ledger across [records](../src/components/Records.tsx), [name lists](../src/components/NameLists.tsx), [financial summary](../src/components/FinancialSummaryReport.tsx), donor totals and exported files. Include carry-over, overlapping entries, date boundaries and public versus private amounts.
+[Implementation and verification](PHASE_04B.md) cover versioned JSON, read-only restore review, one-sheet append to an existing destination and shared KHR reporting. Database restore, combined folder creation and replacement remain blocked until a transaction can validate and apply the entire operation. Keep the [release checks](PRE_RELEASE_CHECKLIST.md) open.
 
-**Exit tests** — A failing or truncated export cannot be labeled complete. Round-trip a multi-page fixture and compare row counts and totals. A retry cannot duplicate records or hide a failed sheet. Express and Worker return consistent results. High-tier donor amounts remain publicly visible without a PIN. Admin balance protection stays intact.
-
-### 3 · P1 · Daily workflows and Khmer documents
+### 3 · Phase 04C · P1 · Daily workflows and Khmer documents
 
 Existing surfaces include the [dashboard](../src/components/Dashboard.tsx), benefactors, monastery history and structure, calendar events, certificates, invitation letters and printable reports. The [calendar](../src/components/BuddhistCalendar.tsx) reads cached events and supports edits. [Worker scheduling](../worker/index.ts) and [push helpers](../src/lib/pushNotifications.ts) need end-to-end coverage beyond the security suite.
 
@@ -52,4 +48,4 @@ Group a mock storage adapter, draft and published visibility, cover selection, f
 
 ## Execution boundaries
 
-Start group 2 with disposable fixtures. Verify import idempotency separately from individual financial writes. Group 3 can use the reconciled fixtures. Group 4 can begin with local prototypes while storage decisions remain open. Each group follows the [development guide](DEVELOPMENT.md). The [pre-release checklist](PRE_RELEASE_CHECKLIST.md) runs alongside this work. Defer real payments, new authentication features, live database changes and deployment.
+Start Phase 04C with the synthetic ledger and document fixtures. Keep live restore work separate. Group 4 can begin with local prototypes while storage decisions remain open. Each group follows the [development guide](DEVELOPMENT.md). The [pre-release checklist](PRE_RELEASE_CHECKLIST.md) runs alongside this work. Defer real payments, new authentication features, live database changes and deployment.

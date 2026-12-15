@@ -212,6 +212,9 @@ function createMockDbClient() {
         select() {
           return builder;
         },
+        range(from:number,to:number) {
+          return {data:rows.slice(from,to+1),count:rows.length,error:null};
+        },
         order() {
           return builder;
         },

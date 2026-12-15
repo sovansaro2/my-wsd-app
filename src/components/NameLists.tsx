@@ -355,14 +355,16 @@ export default function NameLists({ userRole, onManageNameLists }: { userRole?: 
     setIsRecordModalOpen(true);
   };
 
+  const [saveIssue,setSaveIssue]=useState('');
   const handleSaveRecord = async () => {
+    setSaveIssue('');
     const isKathinaList = selectedCategory?.name?.includes('កឋិន');
     const activeDynamicSchema: CustomTableColumn[] | null =
       records.find((r) => Array.isArray(r.metadata?._table_schema) && r.metadata._table_schema.length > 0)
         ?.metadata?._table_schema || null;
 
     let resolvedName = name.split('\n').map(l => l.trim()).filter(Boolean).join('\n');
-    let resolvedAmount = parseFloat(amount) || 0;
+    let resolvedAmount = Number(amount);
     let resolvedNote = note.trim() || null;
     let resolvedReferrer = referrer.trim() || null;
     let metadataPayload: Record<string, any> = {
@@ -375,7 +377,10 @@ export default function NameLists({ userRole, onManageNameLists }: { userRole?: 
       for (const col of activeDynamicSchema) {
         const rawVal = (customCells[col.key] ?? '').trim();
         if (col.type === 'currency' || col.role === 'amount' || col.role === 'income' || col.role === 'expense') {
-          const cleanedNum = Number(rawVal.replace(/[,៛\s$]/g, ''));
+          const cleanedNum = Number(rawVal.replace(/[,៛\s]/g, ''));
+          if (['amount','income','expense'].includes(col.role) && (col.currencyUnit==='USD' || !Number.isSafeInteger(cleanedNum) || cleanedNum<0)) {
+            setSaveIssue('សូមបញ្ចូលចំនួនរៀលគត់');return;
+          }
           if (rawVal && Number.isFinite(cleanedNum) && col.currencyUnit !== 'USD') {
             nextCells[col.key] = cleanedNum;
           } else {
@@ -434,7 +439,7 @@ export default function NameLists({ userRole, onManageNameLists }: { userRole?: 
       playSuccessSound();
       setTimeout(() => setShowSuccessPopup(false), 3000);
     } catch (error) {
-      console.error('Error saving record:', error);
+      setSaveIssue('មិនអាចបញ្ជាក់ការរក្សាទុកបាន សូមពិនិត្យទឹកប្រាក់ និងជួររង់ចាំ');
     } finally {
       setIsSaving(false);
     }
@@ -1539,6 +1544,7 @@ export default function NameLists({ userRole, onManageNameLists }: { userRole?: 
               >
                 {t('list_cancel')}
               </button>
+              {saveIssue && <p role="alert" className="font-battambang text-xs text-rose-600">{saveIssue}</p>}
               <button
                 onClick={handleSaveRecord}
                 disabled={

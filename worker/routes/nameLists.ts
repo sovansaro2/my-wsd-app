@@ -1,3 +1,5 @@
+import {completeRead} from '../../shared/completeRead';
+import {validWrite} from '../../shared/ledger';
 import { Hono, type MiddlewareHandler } from 'hono';
 import type { HonoBindings, WorkerEnv } from '../types';
 import { getDirectAdminClient, getSupabaseAdmin } from '../lib/supabase';
@@ -79,37 +81,31 @@ export function createWorkerNameListsRoutes(
     try {
       const supabaseAdmin = deps.getAdminClient(c.env);
       const [catRes, seilRes, recRes, finRes] = await Promise.all([
-        supabaseAdmin.from('name_list_categories').select('id, name'),
-        supabaseAdmin.from('seil_periods').select('id, name, date_range_text'),
-        supabaseAdmin.from('name_list_records').select(NAME_LIST_RECORD_COLUMNS).gte('amount', 100000),
+        supabaseAdmin.from('name_list_categories').select('id, name', {count:'exact'}),
+        supabaseAdmin.from('seil_periods').select('id, name, date_range_text', {count:'exact'}),
+        supabaseAdmin.from('name_list_records').select(NAME_LIST_RECORD_COLUMNS, {count:'exact'}).gte('amount', 100000),
         supabaseAdmin
           .from('financial_records')
-          .select(PUBLIC_FINANCIAL_DONOR_COLUMNS)
+          .select(PUBLIC_FINANCIAL_DONOR_COLUMNS, {count:'exact'})
           .eq('type', 'income')
           .eq('notify_public', true)
           .gte('amount', 100000),
-      ]);
-
-      const queryError = catRes.error || seilRes.error || recRes.error || finRes.error;
-      if (queryError) {
-        const mapped = resolveDatabaseErrorResponse(queryError);
-        return c.json({ detail: mapped.detail, code: mapped.code }, mapped.status);
-      }
+      ].map(completeRead));
 
       const catMap: Record<string, string> = {};
-      (catRes.data || []).forEach((cat: any) => {
+      (catRes).forEach((cat: any) => {
         catMap[cat.id] = cat.name;
       });
 
       const seilMap: Record<string, string> = {};
-      (seilRes.data || []).forEach((s: any) => {
+      (seilRes).forEach((s: any) => {
         seilMap[s.id] = s.date_range_text ? `${s.name} (${s.date_range_text})` : s.name;
       });
 
-      const records = (recRes.data || []).map((row: Record<string, any>) =>
+      const records = (recRes).map((row: Record<string, any>) =>
         sanitizePublicNameListRecord(row)
       );
-      const finRecords = filterPublicFinancialRecords(finRes.data || []);
+      const finRecords = filterPublicFinancialRecords(finRes);
       const { matchedFinIds } = findCrossListedFinancialRecordIds(
         records,
         finRecords,
@@ -170,40 +166,34 @@ export function createWorkerNameListsRoutes(
     try {
       const supabaseAdmin = deps.getAdminClient(c.env);
       const [catRes, seilRes, nameRecRes, finRecRes] = await Promise.all([
-        supabaseAdmin.from('name_list_categories').select('id, name'),
-        supabaseAdmin.from('seil_periods').select('id, name, date_range_text'),
+        supabaseAdmin.from('name_list_categories').select('id, name', {count:'exact'}),
+        supabaseAdmin.from('seil_periods').select('id, name, date_range_text', {count:'exact'}),
         supabaseAdmin
           .from('name_list_records')
-          .select(NAME_LIST_RECORD_COLUMNS)
+          .select(NAME_LIST_RECORD_COLUMNS, {count:'exact'})
           .order('created_at', { ascending: false }),
         supabaseAdmin
           .from('financial_records')
-          .select(PUBLIC_FINANCIAL_DONOR_COLUMNS)
+          .select(PUBLIC_FINANCIAL_DONOR_COLUMNS, {count:'exact'})
           .eq('type', 'income')
           .eq('notify_public', true)
           .order('created_at', { ascending: false }),
-      ]);
-
-      const queryError = catRes.error || seilRes.error || nameRecRes.error || finRecRes.error;
-      if (queryError) {
-        const mapped = resolveDatabaseErrorResponse(queryError);
-        return c.json({ detail: mapped.detail, code: mapped.code }, mapped.status);
-      }
+      ].map(completeRead));
 
       const catMap: Record<string, string> = {};
-      (catRes.data || []).forEach((cat: any) => {
+      (catRes).forEach((cat: any) => {
         catMap[cat.id] = cat.name;
       });
 
       const seilMap: Record<string, string> = {};
-      (seilRes.data || []).forEach((s: any) => {
+      (seilRes).forEach((s: any) => {
         seilMap[s.id] = s.date_range_text ? `${s.name} (${s.date_range_text})` : s.name;
       });
 
-      const nameRecords = (nameRecRes.data || []).map((row: Record<string, any>) =>
+      const nameRecords = (nameRecRes).map((row: Record<string, any>) =>
         sanitizePublicNameListRecord(row)
       );
-      const finRecords = filterPublicFinancialRecords(finRecRes.data || []);
+      const finRecords = filterPublicFinancialRecords(finRecRes);
 
       const { matchedFinIds, linkedDetails } = findCrossListedFinancialRecordIds(
         nameRecords,
@@ -340,40 +330,34 @@ export function createWorkerNameListsRoutes(
       const supabaseAdmin = deps.getAdminClient(c.env);
 
       const [catRes, seilRes, nameRecRes, finRecRes] = await Promise.all([
-        supabaseAdmin.from('name_list_categories').select('id, name'),
-        supabaseAdmin.from('seil_periods').select('id, name, date_range_text'),
+        supabaseAdmin.from('name_list_categories').select('id, name', {count:'exact'}),
+        supabaseAdmin.from('seil_periods').select('id, name, date_range_text', {count:'exact'}),
         supabaseAdmin
           .from('name_list_records')
-          .select(NAME_LIST_RECORD_COLUMNS)
+          .select(NAME_LIST_RECORD_COLUMNS, {count:'exact'})
           .order('created_at', { ascending: false }),
         supabaseAdmin
           .from('financial_records')
-          .select(PUBLIC_FINANCIAL_DONOR_COLUMNS)
+          .select(PUBLIC_FINANCIAL_DONOR_COLUMNS, {count:'exact'})
           .eq('type', 'income')
           .eq('notify_public', true)
           .order('created_at', { ascending: false }),
-      ]);
-
-      const queryError = catRes.error || seilRes.error || nameRecRes.error || finRecRes.error;
-      if (queryError) {
-        const mapped = resolveDatabaseErrorResponse(queryError);
-        return c.json({ detail: mapped.detail, code: mapped.code }, mapped.status);
-      }
+      ].map(completeRead));
 
       const catMap: Record<string, string> = {};
-      (catRes.data || []).forEach((cat: any) => {
+      (catRes).forEach((cat: any) => {
         catMap[cat.id] = cat.name;
       });
 
       const seilMap: Record<string, string> = {};
-      (seilRes.data || []).forEach((s: any) => {
+      (seilRes).forEach((s: any) => {
         seilMap[s.id] = s.date_range_text ? `${s.name} (${s.date_range_text})` : s.name;
       });
 
-      const nameRecords = (nameRecRes.data || []).map((row: Record<string, any>) =>
+      const nameRecords = (nameRecRes).map((row: Record<string, any>) =>
         sanitizePublicNameListRecord(row)
       );
-      const finRecords = filterPublicFinancialRecords(finRecRes.data || []);
+      const finRecords = filterPublicFinancialRecords(finRecRes);
 
       const { matchedFinIds, linkedDetails } = findCrossListedFinancialRecordIds(
         nameRecords,
@@ -477,14 +461,8 @@ export function createWorkerNameListsRoutes(
   nameListsRoutes.get('/categories', async (c) => {
     try {
       const supabaseAdmin = deps.getAdminClient(c.env);
-      const { data, error } = await supabaseAdmin
-        .from('name_list_categories')
-        .select(NAME_LIST_CATEGORY_COLUMNS)
-        .order('created_at', { ascending: false });
-      if (error) {
-        const mapped = resolveDatabaseErrorResponse(error);
-        return c.json({ detail: mapped.detail, code: mapped.code }, mapped.status);
-      }
+      const data = await completeRead(supabaseAdmin.from('name_list_categories')
+        .select(NAME_LIST_CATEGORY_COLUMNS,{count:'exact'}).order('created_at',{ascending:false}));
       return c.json(
         (data || []).map((row: Record<string, any>) => sanitizePublicNameListCategory(row))
       );
@@ -569,14 +547,10 @@ export function createWorkerNameListsRoutes(
       const supabaseAdmin = deps.getAdminClient(c.env);
       let query = supabaseAdmin
         .from('name_list_records')
-        .select(NAME_LIST_RECORD_COLUMNS)
+        .select(NAME_LIST_RECORD_COLUMNS,{count:'exact'})
         .order('created_at', { ascending: false });
       if (categoryId) query = query.eq('category_id', categoryId);
-      const { data, error } = await query;
-      if (error) {
-        const mapped = resolveDatabaseErrorResponse(error);
-        return c.json({ detail: mapped.detail, code: mapped.code }, mapped.status);
-      }
+      const data=await completeRead(query);
       return c.json(
         (data || []).map((row: Record<string, any>) => sanitizePublicNameListRecord(row))
       );
@@ -590,6 +564,7 @@ export function createWorkerNameListsRoutes(
     try {
       const rawBody = (await c.req.json()) || {};
       const { notify_public, category_name } = rawBody;
+      if (!validWrite(rawBody)) return c.json({detail:'Invalid KHR or date'},400);
       const recordBody = buildWritableRecordPayload(rawBody);
       const supabaseAdmin = deps.getAdminClient(c.env);
       if (recordBody.is_100k_donor === undefined && recordBody.amount) {
@@ -662,6 +637,7 @@ export function createWorkerNameListsRoutes(
       const id = c.req.param('id');
       const rawBody = (await c.req.json()) || {};
       const { category_name } = rawBody;
+      if (!validWrite(rawBody)) return c.json({detail:'Invalid KHR or date'},400);
       const recordBody = buildWritableRecordPayload(rawBody);
       const supabaseAdmin = deps.getAdminClient(c.env);
 

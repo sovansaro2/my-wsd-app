@@ -1,5 +1,5 @@
 import { accountId, offlineScope } from './offlineScope';
-import { submitMutation } from './mutationQueue';
+import { exclusive, submitMutation } from './mutationQueue';
 import { 
   getCache, 
   setCache, 
@@ -274,7 +274,7 @@ async function apiFetch(path: string, options: ApiFetchOptions = {}, retries = 1
     normalizedPathLower.startsWith('/api/financial-balance/');
   const isPinProtectedFinancialPath =
     isSensitiveBalancePath || normalizedPathLower === '/api/financial-summary';
-  const isNoStorePath = isAuthPath || isPinProtectedFinancialPath;
+  const isNoStorePath = normalizedPathLower.startsWith('/api/backup/') || isAuthPath || isPinProtectedFinancialPath;
   const isDonationConfigGet = isGetOrHead && (path === '/api/donations/config' || path.startsWith('/api/donations/config?'));
 
   // 0. Fail-closed frontend DEV Payment Kill Switch:
@@ -399,7 +399,7 @@ async function apiFetch(path: string, options: ApiFetchOptions = {}, retries = 1
             });
           }
           if (refreshResult.ok) {
-            if (isMutationQueueable && scope !== offlineScope()) throw new Error("Session changed");
+            if ((isMutationQueueable || path.startsWith('/api/backup/')) && scope !== offlineScope()) throw new Error("Session changed");
             return apiFetch(path, { ...options, retries: 0 }, 0);
           }
           if (refreshResult.staleEpoch) {
@@ -912,13 +912,16 @@ export const api = {
   triggerPushReminders: () =>
     apiFetch('/api/push/send-reminders', { method: 'POST', skipOfflineQueue: true }),
 
-  importExcelBatch: (payload: any) =>
-    apiFetch('/api/backup/import-excel', {
-      method: 'POST',
-      body: JSON.stringify(payload),
-      skipOfflineQueue: true,
-      timeoutMs: 45000,
-    }),
+  importExcelBatch: (payload: any) => {
+    const owner=offlineScope();
+    return exclusive(owner,async()=>{
+      if(!isBrowserOnline() || await getPendingOutboxCount() || owner!==offlineScope())
+        throw new Error('សូមភ្ជាប់អ៊ីនធឺណិត និងផ្ទៀងផ្ទាត់ជួររង់ចាំមុននាំចូល');
+      return apiFetch('/api/backup/import-excel', {
+        method:'POST',body:JSON.stringify(payload),skipOfflineQueue:true,timeoutMs:45000
+      });
+    });
+  },
 
   resetFinancialData: (payload: {
     scope: 'all' | 'name_lists' | 'financial_records';

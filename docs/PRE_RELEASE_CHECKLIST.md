@@ -15,6 +15,13 @@ All boxes below are open. This checklist supersedes the release status in earlie
 - [ ] Check two authorized DEV accounts on the same device. Confirm hidden tabs, saved files and pending entries follow the active account. Leave unowned entries quarantined until ownership can be established separately.
 - [ ] Before any authorized live write, verify the client and server both support keyed creates and the expected UUID primary key. Compare ambiguous outcomes to server records privately before any manual action.
 
+## Phase 04B data controls
+
+- [ ] Verify the five selected datasets, schema, counts, profile field restrictions, row caps, concurrent edits and server resource limits against an approved disposable DEV copy. Check both Express and Worker downloads. Keep exported personal information private.
+- [ ] Obtain separate approval for a transactional database operation before enabling restore, replacement or combined folder creation. Validate schema, ownership, authorization, expected target versions, duplicate keys, rollback on interruption and idempotent retry inside that operation. Never restore roles or credentials from the archive. Do not use reset as a restore mechanism.
+- [ ] Test representative Khmer workbooks and KHR amounts with the owner’s accounting rules. Confirm treatment of same-day identical gifts, undated transactions, cross-listed donors and overlapping periods. Compare totals in records, reports, exports and the PIN-protected balance. Test competing writers across devices on synthetic fixtures.
+- [ ] Test an installed client with pending and quarantined work. Reconcile pending entries before import. Confirm that a failed or interrupted import can be safely retried on the intended DEV stack before enabling real writes.
+
 ## Remaining live observations
 
 - [ ] **Balance display** — With the owner entering the PIN privately, confirm one successful verification and one authorized balance response. Observe the temporary reveal, manual hide and automatic hide within 30 seconds. Record only status and timing. The earlier audit proves PIN verification, while the earlier browser observation proves the dialog opened.

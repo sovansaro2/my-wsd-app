@@ -74,7 +74,7 @@ app.use(
     },
     allowMethods: ['GET', 'POST', 'PUT', 'DELETE', 'OPTIONS'],
     allowHeaders: ['Content-Type', 'Authorization', 'X-Requested-With', 'Cache-Control', 'X-WSD-Pin-Auth'],
-    exposeHeaders: ['X-WSD-Access-Scope', 'Retry-After'],
+    exposeHeaders: ['X-WSD-Access-Scope', 'Retry-After', 'X-WSD-SHA256'],
     credentials: true,
     maxAge: 86400,
   })

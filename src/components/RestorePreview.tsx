@@ -1,0 +1,58 @@
+import { useRef, useState } from 'react';
+import { inspectBackup, tables } from '../../shared/backup';
+import { requireOwner } from '../lib/offlineScope';
+
+const labels = ['បញ្ជីសីល', 'កំណត់ត្រាហិរញ្ញវត្ថុ', 'ក្រុមបញ្ជីឈ្មោះ', 'កំណត់ត្រាឈ្មោះ', 'ប្រវត្តិរូប'];
+export default function RestorePreview() {
+  const version = useRef(0);
+  const [preview, setPreview] = useState<Awaited<ReturnType<typeof inspectBackup>> | null>(null);
+  const [message, setMessage] = useState('');
+  const [confirmed, setConfirmed] = useState(false);
+  return (
+    <section className="p-4 rounded-xl border border-[#EAE6DC] dark:border-teal-900/40 text-sm font-battambang space-y-2">
+      <h4 className="font-title">ពិនិត្យមុនស្ដារទិន្នន័យ JSON</h4>
+      <p>ពិនិត្យលើឧបករណ៍នេះប៉ុណ្ណោះ។ ការស្ដារត្រូវបានបិទរហូតដល់អាចស្ដារគ្រប់តារាងក្នុងប្រតិបត្តិការតែមួយ។</p>
+      <input
+        type="file"
+        accept=".json,application/json"
+        aria-label="ពិនិត្យ JSON"
+        className="max-w-full"
+        onChange={async (e) => {
+          const seq = ++version.current;
+          const file = e.currentTarget.files?.[0];
+          setPreview(null);
+          setConfirmed(false);
+          setMessage('');
+          if (!file) return;
+          try {
+            const owner = requireOwner();
+            const result = await inspectBackup(JSON.parse(await file.text()));
+            requireOwner(owner);
+            if (seq === version.current) setPreview(result);
+          } catch {
+            if (seq === version.current) setMessage('ឯកសារខូច មិនពេញលេញ ឬកំណែមិនត្រូវគ្នា');
+          }
+        }}
+      />
+      <p role="status">{message}</p>
+      {preview && (
+        <div className="space-y-2">
+          <p>កំណែ 2 · {preview.exported_at} · KHR</p>
+          <ul>
+            {tables.map((key, i) => (
+              <li key={key}>
+                {labels[i]} · {preview.counts[key]}
+              </li>
+            ))}
+          </ul>
+          <p>SHA-256 · {preview.checksum.slice(0, 16)}…</p>
+          <label>
+            <input type="checkbox" checked={confirmed} onChange={(e) => setConfirmed(e.target.checked)} />{' '}
+            ខ្ញុំបានពិនិត្យចំនួនកំណត់ត្រា
+          </label>
+          {confirmed && <p role="status">បានបញ្ជាក់ការពិនិត្យ។ គ្មានការសរសេរចូលប្រព័ន្ធទេ។</p>}
+        </div>
+      )}
+    </section>
+  );
+}

@@ -1,3 +1,4 @@
+import {verifiedWorkbook} from '../lib/verifiedExport';
 import React, { useState, useEffect, useMemo, useRef } from 'react';
 import {
   FileSpreadsheet,
@@ -20,7 +21,7 @@ import {
   Grid3X3,
   ArrowRight,
 } from 'lucide-react';
-import { api, API_BASE_URL } from '../lib/apiClient';
+import { api } from '../lib/apiClient';
 import { useLanguage } from '../contexts/LanguageContext';
 import { playSuccessSound, playFailSound } from '../lib/sound';
 import { OverlayPortal } from './ui/ModalOverlay';
@@ -133,7 +134,6 @@ export default function ExcelImportModal({
   const [importedSheetIds, setImportedSheetIds] = useState<string[]>([]);
   const [parseWarnings, setParseWarnings] = useState<string[]>([]);
   const [globalError, setGlobalError] = useState<string>('');
-  const [confirmReplaceChecked, setConfirmReplaceChecked] = useState(false);
   const [importResponse, setImportResponse] = useState<BatchImportResponse | null>(null);
   const [showAllRawRows, setShowAllRawRows] = useState(false);
   const [showAllPreviewRows, setShowAllPreviewRows] = useState(false);
@@ -244,7 +244,6 @@ export default function ExcelImportModal({
     setImportedSheetIds([]);
     setParseWarnings([]);
     setGlobalError('');
-    setConfirmReplaceChecked(false);
     setImportResponse(null);
     setShowAllRawRows(false);
     setShowAllPreviewRows(false);
@@ -259,14 +258,7 @@ export default function ExcelImportModal({
     try {
       setIsDownloadingBackup(true);
       setGlobalError('');
-      const token = localStorage.getItem('access_token');
-      const response = await fetch(`${API_BASE_URL}/api/backup/excel`, {
-        headers: { Authorization: `Bearer ${token}` },
-      });
-      if (!response.ok) {
-        throw new Error(isEn ? 'Failed to download backup' : 'មិនអាចទាញយកឯកសារ Backup បានទេ');
-      }
-      const blob = await response.blob();
+      const blob = await verifiedWorkbook();
       const url = window.URL.createObjectURL(blob);
       const a = document.createElement('a');
       a.href = url;
@@ -331,7 +323,6 @@ export default function ExcelImportModal({
     setIsParsing(true);
     setGlobalError('');
     setParseWarnings([]);
-    setConfirmReplaceChecked(false);
     setImportedSheetIds([]);
 
     try {
@@ -375,7 +366,6 @@ export default function ExcelImportModal({
   const selectSingleSheet = (sheetId: string) => {
     setDrafts((prev) => prev.map((d) => ({ ...d, selected: d.id === sheetId })));
     setActiveSheetId(sheetId);
-    setConfirmReplaceChecked(false);
     setGlobalError('');
     setShowAllRawRows(false);
     setShowAllPreviewRows(false);
@@ -445,6 +435,7 @@ export default function ExcelImportModal({
     if (!activeDraft || !activeExtracted) return;
     setGlobalError('');
 
+    if (activeExtracted.columnError || activeExtracted.issues.length || activeDraft.mode!=='append_new' || isImporting) return;
     if (activeExtracted.customSchema.length === 0) {
       setGlobalError(
         isEn
@@ -463,47 +454,22 @@ export default function ExcelImportModal({
       return;
     }
 
-    if (activeDraft.mode === 'create_new' && !activeDraft.newFolderName.trim()) {
-      setGlobalError(
-        isEn ? 'Please enter a folder name.' : 'សូមបញ្ចូលឈ្មោះ Folder ថ្មីសម្រាប់ Sheet នេះ។'
-      );
-      return;
-    }
-
-    if (activeDraft.mode !== 'create_new' && !activeDraft.targetId) {
+    if (!activeDraft.targetId) {
       setGlobalError(
         isEn ? 'Please choose an existing destination folder.' : 'សូមជ្រើសរើស Folder គោលដៅដែលមានស្រាប់។'
       );
       return;
     }
 
-    if (activeDraft.mode === 'replace_existing' && !confirmReplaceChecked) {
-      setGlobalError(
-        isEn
-          ? 'Please check the confirmation box before replacing existing folder data.'
-          : 'សូមធីកយល់ព្រមមុននឹងជំនួសទិន្នន័យចាស់ក្នុង Folder ។'
-      );
-      return;
-    }
-
     const payload = {
-      confirmReplace: activeDraft.mode === 'replace_existing' ? confirmReplaceChecked : false,
       sheets: [
         {
+          currency:'KHR',
           sheetTitle: activeDraft.sheetName,
           sourceFileName: activeDraft.sourceFileName,
           targetType: activeDraft.targetType,
           mode: activeDraft.mode,
-          targetId: activeDraft.mode !== 'create_new' ? activeDraft.targetId : undefined,
-          newFolderName: activeDraft.mode === 'create_new' ? activeDraft.newFolderName.trim() : undefined,
-          dateRangeText:
-            activeDraft.targetType === 'seil' && activeDraft.mode === 'create_new'
-              ? activeDraft.dateRangeText.trim()
-              : undefined,
-          previousBalance:
-            activeDraft.targetType === 'seil' && activeDraft.mode === 'create_new'
-              ? Number(activeDraft.previousBalance) || 0
-              : undefined,
+          targetId: activeDraft.targetId,
           customSchema: activeDraft.targetType === 'category' ? activeExtracted.customSchema : undefined,
           rows: activeExtracted.rows.map((r) => ({
             name: r.name,
@@ -521,6 +487,12 @@ export default function ExcelImportModal({
     setIsImporting(true);
     try {
       const res: BatchImportResponse = await api.importExcelBatch(payload);
+      const summary = res?.summary;
+      if (!res?.success || summary?.succeededSheets!==1 || summary?.failedSheets!==0 ||
+          summary.totalInserted + summary.totalSkippedDuplicates !== activeExtracted.rows.length ||
+          res.results?.length!==1 || res.results[0].status!=='success') {
+        throw new Error('មិនអាចផ្ទៀងផ្ទាត់ការនាំចូលបាន សូមពិនិត្យបញ្ជីមុនសាកម្ដងទៀត');
+      }
       setImportResponse(res);
       if (res.success) {
         setImportedSheetIds((prev) => (prev.includes(activeDraft.id) ? prev : [...prev, activeDraft.id]));
@@ -817,7 +789,7 @@ export default function ExcelImportModal({
                     ) : (
                       <Download className="w-3.5 h-3.5" />
                     )}
-                    <span>{isEn ? 'Download Backup (.xlsx)' : 'ទាញយក Backup (.xlsx)'}</span>
+                    <span>{isEn ? 'Download report (.xlsx)' : 'ទាញយករបាយការណ៍ (.xlsx)'}</span>
                   </button>
 
                   <button
@@ -1085,6 +1057,12 @@ export default function ExcelImportModal({
               </div>
 
               {/* 2. Destination & Folder Settings Bar */}
+              {activeExtracted.columnError && <p role="alert" className="text-rose-600 font-battambang">{activeExtracted.columnError}</p>}
+              {activeExtracted.issues.length>0 && <div role="alert" className="font-battambang text-xs max-h-36 overflow-y-auto">
+                <p>សូមកែឯកសារ ឬដកជួរខាងក្រោមចេញមុននាំចូល</p>
+                {activeExtracted.issues.map(issue=><p key={issue.index}>ជួរទី {issue.row} · {issue.reason}
+                  <button type="button" className="underline ml-2" onClick={()=>handleToggleExcludeRow(issue.index)}>ដកចេញ</button></p>)}
+              </div>}
               <div className="rounded-xl border border-[#EAE6DC] dark:border-teal-900/40 p-3.5 space-y-3">
                 <div className="grid grid-cols-1 sm:grid-cols-12 gap-2.5 items-end">
                   {/* Target Section */}
@@ -1100,7 +1078,7 @@ export default function ExcelImportModal({
                             ...d,
                             targetType: 'category',
                             targetId: '',
-                            mode: 'create_new',
+                            mode: 'append_new',
                           }))
                         }
                         className={`py-2 px-2 rounded-lg border text-xs font-medium transition-colors cursor-pointer ${
@@ -1118,7 +1096,7 @@ export default function ExcelImportModal({
                             ...d,
                             targetType: 'seil',
                             targetId: '',
-                            mode: 'create_new',
+                            mode: 'append_new',
                           }))
                         }
                         className={`py-2 px-2 rounded-lg border text-xs font-medium transition-colors cursor-pointer ${
@@ -1137,67 +1115,14 @@ export default function ExcelImportModal({
                     <label className="block text-[11px] font-medium text-[#5C7378] dark:text-slate-400">
                       {isEn ? 'Import Mode' : 'វិធីនាំចូល'}
                     </label>
-                    <div className="grid grid-cols-3 gap-1">
-                      {[
-                        { id: 'create_new' as ImportMode, icon: FolderPlus, km: 'Folder ថ្មី', en: 'New' },
-                        { id: 'append_new' as ImportMode, icon: PlusCircle, km: 'បន្ថែម', en: 'Append' },
-                        { id: 'replace_existing' as ImportMode, icon: RefreshCw, km: 'ជំនួស', en: 'Replace' },
-                      ].map((m) => {
-                        const Icon = m.icon;
-                        const active = activeDraft.mode === m.id;
-                        return (
-                          <button
-                            key={m.id}
-                            type="button"
-                            onClick={() => {
-                              setConfirmReplaceChecked(false);
-                              updateActiveDraft((d) => ({
-                                ...d,
-                                mode: m.id,
-                                targetId:
-                                  m.id !== 'create_new' && !d.targetId && activeExistingList[0]
-                                    ? activeExistingList[0].id
-                                    : d.targetId,
-                              }));
-                            }}
-                            className={`py-2 px-1.5 rounded-lg border text-[11px] font-medium inline-flex items-center justify-center gap-1 transition-colors cursor-pointer ${
-                              active
-                                ? m.id === 'replace_existing'
-                                  ? 'border-amber-500 text-amber-700 dark:text-amber-400 font-semibold'
-                                  : 'border-[#163F48] dark:border-[#E2BD42] text-[#163F48] dark:text-[#E2BD42] font-semibold'
-                                : 'border-[#EAE6DC] dark:border-teal-900/40 text-gray-500 dark:text-slate-400'
-                            }`}
-                          >
-                            <Icon className="w-3 h-3 shrink-0" />
-                            <span className="truncate">{isEn ? m.en : m.km}</span>
-                          </button>
-                        );
-                      })}
-                    </div>
+                    <p className="text-xs font-battambang">បន្ថែមក្នុងបញ្ជីមានស្រាប់ · KHR</p>
                   </div>
 
                   {/* Folder Name / Existing Selector */}
                   <div className="sm:col-span-4 space-y-1">
                     <label className="block text-[11px] font-medium text-[#5C7378] dark:text-slate-400">
-                      {activeDraft.mode === 'create_new'
-                        ? isEn
-                          ? 'New Folder Name'
-                          : 'ឈ្មោះ Folder ថ្មី'
-                        : isEn
-                        ? 'Target Folder'
-                        : 'Folder គោលដៅ'}
+                      {isEn ? 'Target Folder' : 'Folder គោលដៅ'}
                     </label>
-                    {activeDraft.mode === 'create_new' ? (
-                      <input
-                        type="text"
-                        value={activeDraft.newFolderName}
-                        onChange={(e) =>
-                          updateActiveDraft((d) => ({ ...d, newFolderName: e.target.value }))
-                        }
-                        placeholder={isEn ? 'Enter folder name...' : 'វាយឈ្មោះ Folder...'}
-                        className="w-full px-3 py-2 rounded-lg border border-[#DDD6C7] dark:border-teal-900/50 bg-transparent text-xs text-gray-900 dark:text-white focus:outline-none focus:border-[#163F48] dark:focus:border-[#E2BD42]"
-                      />
-                    ) : (
                       <select
                         value={activeDraft.targetId}
                         onChange={(e) =>
@@ -1212,44 +1137,12 @@ export default function ExcelImportModal({
                           </option>
                         ))}
                       </select>
-                    )}
                   </div>
                 </div>
 
                 {/* Optional Seil fields */}
-                {activeDraft.targetType === 'seil' && activeDraft.mode === 'create_new' && (
+                {activeDraft.targetType === 'seil' && !activeDraft.columns.some(c=>c.included && ['income','expense','type'].includes(c.role)) && (
                   <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5 pt-1 border-t border-[#F0ECE2] dark:border-teal-900/30">
-                    <div>
-                      <label className="block text-[11px] text-[#5C7378] dark:text-slate-400 mb-1">
-                        {isEn ? 'Date Range (Optional)' : 'កាលបរិច្ឆេទ (ស្រេចចិត្ត)'}
-                      </label>
-                      <input
-                        type="text"
-                        value={activeDraft.dateRangeText}
-                        onChange={(e) =>
-                          updateActiveDraft((d) => ({ ...d, dateRangeText: e.target.value }))
-                        }
-                        placeholder="ឧ. ០១-១៥ ឧសភា"
-                        className="w-full px-3 py-1.5 rounded-lg border border-[#DDD6C7] dark:border-teal-900/50 bg-transparent text-xs text-gray-900 dark:text-white focus:outline-none focus:border-[#163F48]"
-                      />
-                    </div>
-                    <div>
-                      <label className="block text-[11px] text-[#5C7378] dark:text-slate-400 mb-1">
-                        {isEn ? 'Previous Balance (៛)' : 'សមតុល្យចាស់ (៛)'}
-                      </label>
-                      <input
-                        type="number"
-                        value={activeDraft.previousBalance || ''}
-                        onChange={(e) =>
-                          updateActiveDraft((d) => ({
-                            ...d,
-                            previousBalance: Number(e.target.value) || 0,
-                          }))
-                        }
-                        placeholder="0"
-                        className="w-full px-3 py-1.5 rounded-lg border border-[#DDD6C7] dark:border-teal-900/50 bg-transparent text-xs font-rajdhani font-semibold text-gray-900 dark:text-white focus:outline-none focus:border-[#163F48]"
-                      />
-                    </div>
                     <div>
                       <label className="block text-[11px] text-[#5C7378] dark:text-slate-400 mb-1">
                         {isEn ? 'Default Row Type' : 'ប្រភេទលំនាំដើម'}
@@ -1842,7 +1735,7 @@ export default function ExcelImportModal({
                 <AlertTriangle className="w-11 h-11 text-amber-500 mx-auto" />
               )}
               <h3 className="text-lg font-title text-[#12323A] dark:text-white">
-                {isEn ? 'Sheet Imported Successfully' : 'បង្កើតតារាង និងនាំចូលរួចរាល់'}
+                {isEn ? 'Sheet Imported Successfully' : 'បានផ្ទៀងផ្ទាត់ការនាំចូល'}
               </h3>
               {importResponse.summary && (
                 <div className="flex flex-wrap items-center justify-center gap-3 text-xs text-gray-500 dark:text-slate-400">
@@ -1926,22 +1819,6 @@ export default function ExcelImportModal({
 
         {/* Footer */}
         <div className="px-4 sm:px-5 py-3 border-t border-[#F0ECE2] dark:border-teal-900/40 bg-white dark:bg-[#10252C] shrink-0 space-y-2.5">
-          {step === 'configure' && activeDraft?.mode === 'replace_existing' && (
-            <label className="flex items-center gap-2 px-3 py-2 rounded-lg border border-amber-300 dark:border-amber-800/70 text-xs text-amber-800 dark:text-amber-300 cursor-pointer select-none">
-              <input
-                type="checkbox"
-                checked={confirmReplaceChecked}
-                onChange={(e) => setConfirmReplaceChecked(e.target.checked)}
-                className="accent-amber-600 w-4 h-4 shrink-0 cursor-pointer"
-              />
-              <span>
-                {isEn
-                  ? 'Confirm replacing all existing rows in the selected folder'
-                  : 'យល់ព្រមជំនួសទិន្នន័យចាស់ទាំងអស់ក្នុង Folder គោលដៅនេះ'}
-              </span>
-            </label>
-          )}
-
           <div className="flex items-center justify-between gap-3">
             {step === 'configure' && activeDraft && activeExtracted ? (
               <>
@@ -1978,9 +1855,9 @@ export default function ExcelImportModal({
                     type="button"
                     disabled={
                       isImporting ||
-                      activeExtracted.rows.length === 0 ||
-                      activeExtracted.customSchema.length === 0 ||
-                      (activeDraft.mode === 'replace_existing' && !confirmReplaceChecked)
+                      !!activeExtracted.columnError || activeExtracted.issues.length>0 ||
+                      !activeDraft.targetId || activeExtracted.rows.length === 0 ||
+                      activeExtracted.customSchema.length === 0
                     }
                     onClick={handleExecuteSingleSheetImport}
                     className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-[#163F48] hover:bg-[#12323A] text-white text-xs sm:text-sm font-semibold transition-colors cursor-pointer disabled:opacity-50"
@@ -1988,15 +1865,15 @@ export default function ExcelImportModal({
                     {isImporting ? (
                       <>
                         <Loader2 className="w-4 h-4 animate-spin" />
-                        <span>{isEn ? 'Creating Table...' : 'កំពុងបង្កើតតារាង...'}</span>
+                        <span>{isEn ? 'Importing...' : 'កំពុងនាំចូល...'}</span>
                       </>
                     ) : (
                       <>
                         <Check className="w-4 h-4" />
                         <span>
                           {isEn
-                            ? `Create & Import (${activeExtracted.rows.length})`
-                            : `បង្កើតតារាង (${activeExtracted.rows.length} ជួរ)`}
+                            ? `Append (${activeExtracted.rows.length})`
+                            : `បន្ថែម (${activeExtracted.rows.length} ជួរ)`}
                         </span>
                       </>
                     )}
