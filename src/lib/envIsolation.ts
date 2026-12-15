@@ -110,19 +110,7 @@ export function resolveFrontendApiConfig(
 
   const explicitExpectedRef = cleanEnvValue(env.VITE_EXPECTED_SUPABASE_REF).toLowerCase();
 
-  let environment: AppEnvironment = 'production';
-  if (explicitEnv === 'dev' || explicitEnv === 'development' || explicitEnv === 'staging') {
-    environment = 'dev';
-  } else if (explicitEnv === 'production' || explicitEnv === 'prod') {
-    environment = 'production';
-  } else if (
-    env.DEV === true ||
-    isLocalOrAiStudioDevHost(runtime.hostname) ||
-    explicitExpectedRef === DEV_SUPABASE_PROJECT_REF ||
-    supabaseProjectRef === DEV_SUPABASE_PROJECT_REF
-  ) {
-    environment = 'dev';
-  }
+  const environment: AppEnvironment = /^(prod|production)$/.test(explicitEnv) ? 'production' : 'dev';
 
   const expectedProjectRef =
     explicitExpectedRef || (environment === 'dev' ? DEV_SUPABASE_PROJECT_REF : null);
@@ -136,6 +124,15 @@ export function resolveFrontendApiConfig(
     }
   };
 
+  if (explicitEnv && !/^(prod|production|dev|development|staging)$/.test(explicitEnv)) {
+    block('INVALID_ENV', 'Unknown application environment');
+  }
+  if (environment === 'dev' && expectedProjectRef !== DEV_SUPABASE_PROJECT_REF) {
+    block('UNEXPECTED_DEV_REF', 'Invalid DEV project');
+  }
+  if (environment === 'production' && (env.DEV || (!runtime.isNative && isLocalOrAiStudioDevHost(runtime.hostname)))) {
+    block('INVALID_LOCAL_ENV', 'Local production access disabled');
+  }
   // 1. Fail closed if privileged keys are accidentally placed in any client-exposed VITE_* variable
   const viteServiceRole = cleanEnvValue(env.VITE_SUPABASE_SERVICE_ROLE_KEY);
   const viteSecret = cleanEnvValue(env.VITE_SUPABASE_SECRET_KEY);

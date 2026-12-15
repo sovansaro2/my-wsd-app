@@ -444,7 +444,9 @@ export function createSessionCoordinator(deps: SessionCoordinatorDeps) {
       }
       const oldSub = extractSubjectFromToken(event.oldValue);
       const newSub = extractSubjectFromToken(event.newValue);
-      if (oldSub && newSub && oldSub !== newSub) {
+      const oldSession = event.oldValue && decodeJwtPayloadUnverified(event.oldValue)?.session_id;
+      const newSession = decodeJwtPayloadUnverified(event.newValue)?.session_id;
+      if (!oldSub || !newSub || oldSub !== newSub || !newSession || oldSession !== newSession) {
         bumpEpoch();
         return 'account_changed';
       }

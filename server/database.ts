@@ -1,3 +1,4 @@
+import { createTimedSupabaseFetch } from '../shared/timedFetch';
 import { createClient, type SupabaseClient } from '@supabase/supabase-js';
 import type { Request } from 'express';
 import WebSocket from 'ws';
@@ -10,37 +11,6 @@ if (typeof (globalThis as any).WebSocket === 'undefined') {
 
 let cachedAdminClient: SupabaseClient | null = null;
 let cachedAdminSignature: string | null = null;
-
-const UPSTREAM_SUPABASE_TIMEOUT_MS = 10000;
-
-function createTimedSupabaseFetch(timeoutMs = UPSTREAM_SUPABASE_TIMEOUT_MS): typeof fetch {
-  return async (input, init) => {
-    const controller = new AbortController();
-    const externalSignal = init?.signal;
-    const onExternalAbort = () => controller.abort();
-
-    if (externalSignal) {
-      if (externalSignal.aborted) {
-        controller.abort();
-      } else {
-        externalSignal.addEventListener('abort', onExternalAbort, { once: true });
-      }
-    }
-
-    const timer = setTimeout(() => controller.abort(), timeoutMs);
-    try {
-      return await fetch(input, {
-        ...init,
-        signal: controller.signal,
-      });
-    } finally {
-      clearTimeout(timer);
-      if (externalSignal) {
-        externalSignal.removeEventListener('abort', onExternalAbort);
-      }
-    }
-  };
-}
 
 function createValidatedAdminClient(): SupabaseClient {
   const cfg = resolveServerSupabaseConfig();

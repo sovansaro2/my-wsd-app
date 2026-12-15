@@ -390,6 +390,7 @@ function buildRecoveryHarness(options: RecoveryHarnessOptions = {}) {
 
   const mockCheckSessionSecurity = async () => ({
     state: {
+      has_pin: false,
       is_session_revoked: false,
       session_valid_after: null,
       admin_fresh_auth_after: null,
@@ -461,7 +462,8 @@ async function runExpressRequest(
   urlPath: string,
   opts: { headers?: Record<string, string>; body?: any } = {}
 ) {
-  const server = app.listen(0);
+  const server = app.listen(0, '127.0.0.1');
+  await new Promise<void>((resolve, reject) => server.once('listening', resolve).once('error', reject));
   const address = server.address();
   const port = typeof address === 'object' && address ? address.port : 0;
   try {

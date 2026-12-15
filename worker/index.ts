@@ -61,7 +61,7 @@ app.use(
       if (!origin) return '*';
       const isAllowed =
         STATIC_ALLOWED_ORIGINS.has(origin) ||
-        origin.endsWith('watsnaydouch.site') ||
+        origin.endsWith('.watsnaydouch.site') ||
         origin.endsWith('.anajak.cloud') ||
         origin.endsWith('.run.app') ||
         origin.endsWith('.google.com') ||
@@ -69,7 +69,7 @@ app.use(
         origin.endsWith('.pages.dev') ||
         origin.endsWith('.workers.dev') ||
         origin.endsWith('.cloudflare.com') ||
-        origin.includes('localhost');
+        /^https?:\/\/(localhost|127\.0\.0\.1)(:\d+)?$/.test(origin);
       return isAllowed ? origin : null;
     },
     allowMethods: ['GET', 'POST', 'PUT', 'DELETE', 'OPTIONS'],

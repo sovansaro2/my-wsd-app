@@ -289,6 +289,12 @@ export function evaluateSupabaseConfig(
     );
   }
 
+  const modes = [env.WSD_APP_ENV, env.APP_ENV, env.VITE_APP_ENV].filter(Boolean);
+  if (modes.some(value => !(environment === 'dev' ? /^(dev|development|staging)$/i : /^(prod|production)$/i).test(value!.trim())) ||
+      (environment === 'dev' && [env.WSD_EXPECTED_SUPABASE_REF, env.VITE_EXPECTED_SUPABASE_REF].some(ref => ref && ref !== DEV_SUPABASE_PROJECT_REF)) ||
+      (environment === 'production' && (env.NODE_ENV === 'development' || expectedProjectRef === DEV_SUPABASE_PROJECT_REF))) {
+    recordIssue('ENVIRONMENT_CONFLICT', 'Ambiguous environment or invalid project scope');
+  }
   const serverRawUrl = normalizeSupabaseUrl(env.SUPABASE_URL);
   const viteRawUrl = normalizeSupabaseUrl(env.VITE_SUPABASE_URL);
   const serverUrlRef = serverRawUrl && !isPlaceholderValue(serverRawUrl)

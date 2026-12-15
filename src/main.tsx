@@ -5,8 +5,6 @@ import '@fontsource/rajdhani/400.css';
 import '@fontsource/rajdhani/500.css';
 import '@fontsource/rajdhani/600.css';
 import '@fontsource/rajdhani/700.css';
-import '@fontsource/kantumruy/400.css';
-import '@fontsource/kantumruy/700.css';
 import '@fontsource/koulen/400.css';
 import '@fontsource/moul/400.css';
 import App from './App.tsx';

@@ -7,22 +7,28 @@
     "node": ">=20.0.0"
   },
   "scripts": {
-    "dev": "tsx server.ts",
-    "build": "vite build && esbuild server.ts --bundle --platform=node --format=cjs --packages=external --sourcemap --outfile=dist/server.cjs",
+    "dev": "NODE_ENV=development tsx server.ts",
+    "build": "vite build && esbuild server.ts --bundle --platform=node --format=cjs --packages=external --sourcemap --outfile=build/server.cjs",
     "preview": "vite preview",
-    "start": "NODE_ENV=production node dist/server.cjs",
+    "start": "NODE_ENV=production node build/server.cjs",
     "clean": "rm -rf dist server.js",
     "lint": "tsc --noEmit",
     "cap:sync": "npx cap sync",
     "cap:open:ios": "npx cap open ios",
     "build:ios": "vite build && npx cap sync ios",
     "cf:dev": "vite build && npx wrangler dev",
-    "cf:deploy": "vite build && npx wrangler deploy"
+    "cf:deploy": "vite build && npx wrangler deploy",
+    "test": "node scripts/regression.mjs",
+    "test:browser": "node scripts/browser.mjs",
+    "verify": "npm run lint && npm run build && npm test && npm run test:browser && npm run test:runtime && node scripts/check-assets.mjs",
+    "test:runtime": "node scripts/runtime.mjs",
+    "verify:ios": "cap sync ios && node scripts/check-assets.mjs --ios"
   },
   "dependencies": {
     "@capacitor/cli": "^8.6.0",
     "@capacitor/core": "^8.6.0",
     "@capacitor/ios": "^8.6.0",
+    "@fontsource/battambang": "^5.3.1",
     "@fontsource/kantumruy": "^5.3.0",
     "@fontsource/koulen": "^5.3.0",
     "@fontsource/moul": "^5.3.0",
@@ -72,6 +78,7 @@
     "@types/node": "^22.14.0",
     "@types/react": "^19.2.18",
     "@types/react-dom": "^19.2.5",
-    "@types/ws": "^8.18.1"
+    "@types/ws": "^8.18.1",
+    "playwright": "^1.66.0"
   }
 }

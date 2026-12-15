@@ -1,5 +1,5 @@
 import { useState, useEffect, useCallback, useRef } from 'react';
-import { motion } from 'motion/react';
+import { motion, useIsPresent } from 'motion/react';
 import { Delete } from 'lucide-react';
 import { useLanguage } from '../contexts/LanguageContext';
 import { playFailSound } from '../lib/sound';
@@ -34,15 +34,21 @@ export default function PinPad({
   onCompleteRef.current = onComplete;
   const submittedRef = useRef(false);
 
+  const present = useIsPresent();
+  const digits = useRef('');
+  const pending = useRef<number | undefined>(undefined);
   // Reset entered digits cleanly whenever the PIN step or title changes
   useEffect(() => {
+    digits.current = '';
     setPin('');
     submittedRef.current = false;
+    return () => window.clearTimeout(pending.current);
   }, [stepKey, title]);
 
   // Shake & clear digits whenever a new error is displayed
   useEffect(() => {
     if (error) {
+      digits.current = '';
       playFailSound();
       setShake(true);
       setPin('');
@@ -54,33 +60,24 @@ export default function PinPad({
 
   const handleKeyPress = useCallback(
     (key: string) => {
-      if (isLoading || submittedRef.current) return;
-      if (key === 'backspace') {
-        setPin((prev) => prev.slice(0, -1));
-        return;
+      if (!present || isLoading || submittedRef.current) return;
+      if (key !== 'backspace' && !/^[0-9]$/.test(key)) return;
+      const next = key === 'backspace' ? digits.current.slice(0, -1) : digits.current + key;
+      digits.current = next;
+      setPin(next);
+      if (next.length === 4) {
+        submittedRef.current = true;
+        pending.current = window.setTimeout(() => onCompleteRef.current(next), 60);
       }
-      if (!/^[0-9]$/.test(key)) return;
-
-      setPin((prev) => {
-        if (prev.length >= 4) return prev;
-        const next = prev + key;
-        if (next.length === 4) {
-          submittedRef.current = true;
-          // Fire submission once after digit feedback renders, never on unrelated re-renders
-          window.setTimeout(() => {
-            onCompleteRef.current(next);
-          }, 60);
-        }
-        return next;
-      });
     },
-    [isLoading]
+    [isLoading, present]
   );
 
   // Support desktop/external keyboard numeric entry & backspace
   useEffect(() => {
+    if (!present) { window.clearTimeout(pending.current); return; }
     const onKeyDown = (e: KeyboardEvent) => {
-      if (isLoading) return;
+      if (isLoading || e.repeat || e.ctrlKey || e.metaKey || e.altKey) return;
       const activeTag = (document.activeElement?.tagName || '').toLowerCase();
       if (activeTag === 'input' || activeTag === 'textarea') return;
       if (e.key >= '0' && e.key <= '9') {
@@ -93,7 +90,7 @@ export default function PinPad({
     };
     window.addEventListener('keydown', onKeyDown);
     return () => window.removeEventListener('keydown', onKeyDown);
-  }, [handleKeyPress, isLoading]);
+  }, [handleKeyPress, isLoading, present]);
 
   return (
     <div className="flex flex-col items-center justify-center w-full max-w-[320px] mx-auto relative select-none">

@@ -1,3 +1,5 @@
+@import "@fontsource/battambang/khmer-400.css";
+@import "@fontsource/battambang/khmer-700.css";
 @import "tailwindcss";
 
 @font-face {
@@ -305,13 +307,13 @@
 }
 
 @theme {
-  --font-sans: 'Rajdhani', 'Hanuman', 'Battambang', 'Khmer OS Battambang', system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
-  --font-rajdhani: 'Rajdhani', 'Hanuman', 'Battambang', 'Khmer OS Battambang', system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
-  --font-battambang: 'Rajdhani', 'Hanuman', 'Battambang', 'Khmer OS Battambang', system-ui, sans-serif;
-  --font-khmer: 'Rajdhani', 'Hanuman', 'Battambang', 'Khmer OS Battambang', system-ui, sans-serif;
-  --font-hanuman: 'Rajdhani', 'Hanuman', system-ui, sans-serif;
+  --font-sans: 'Rajdhani', 'Battambang', 'Khmer OS Battambang', sans-serif;
+  --font-rajdhani: 'Rajdhani', 'Battambang', 'Khmer OS Battambang', sans-serif;
+  --font-battambang: 'Rajdhani', 'Battambang', 'Khmer OS Battambang', sans-serif;
+  --font-khmer: 'Rajdhani', 'Battambang', 'Khmer OS Battambang', sans-serif;
+  --font-hanuman: 'Rajdhani', 'Battambang', 'Khmer OS Battambang', sans-serif;
 
-  --font-title: 'Rajdhani', 'Hanuman', 'Koulen', 'Khmer OS Battambang', sans-serif;
+  --font-title: 'Rajdhani', 'Koulen', 'Khmer OS Battambang', sans-serif;
   --font-moul: 'Rajdhani', 'Moul', 'Khmer OS Muol', serif;
   --font-moul-light: 'Rajdhani', 'Khmer OS Muol Light', 'Moul Light', 'Moul', serif;
   --font-tacteing: 'Tacteing', serif;
@@ -325,7 +327,7 @@
     text-size-adjust: 100%;
     -webkit-font-smoothing: antialiased;
     -moz-osx-font-smoothing: grayscale;
-    font-family: 'Rajdhani', 'Hanuman', 'Battambang', 'Khmer OS Battambang', system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+    font-family: 'Rajdhani', 'Battambang', 'Khmer OS Battambang', sans-serif;
     width: 100%;
     max-width: 100vw;
     overflow-x: clip;
@@ -339,7 +341,7 @@
   body {
     background-color: var(--wsd-bg);
     color: var(--wsd-text);
-    font-family: 'Rajdhani', 'Hanuman', 'Battambang', 'Khmer OS Battambang', system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+    font-family: 'Rajdhani', 'Battambang', 'Khmer OS Battambang', sans-serif;
     font-weight: 400;
     font-size: 1rem;
     line-height: 1.68;
@@ -368,7 +370,7 @@
     }
   }
 
-  /* English & Khmer hybrid typography: Rajdhani for Latin/numerals, Hanuman 400 for Khmer UI */
+  /* English & Khmer hybrid typography: Rajdhani for Latin/numerals, Battambang 400 for Khmer UI */
   html[lang="en"],
   html[lang="en"] body,
   .lang-en,
@@ -377,11 +379,11 @@
   html[lang="km"] body,
   .lang-km,
   .lang-km body {
-    font-family: 'Rajdhani', 'Hanuman', 'Battambang', 'Khmer OS Battambang', system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+    font-family: 'Rajdhani', 'Battambang', 'Khmer OS Battambang', sans-serif;
   }
 
   .font-title {
-    font-family: 'Rajdhani', 'Hanuman', 'Koulen', 'Khmer OS Battambang', sans-serif !important;
+    font-family: 'Rajdhani', 'Koulen', 'Khmer OS Battambang', sans-serif !important;
     font-weight: 700 !important;
     line-height: 1.58 !important;
     letter-spacing: 0 !important;
@@ -408,14 +410,14 @@
 
   .font-rajdhani,
   .font-sans {
-    font-family: 'Rajdhani', 'Hanuman', 'Battambang', 'Khmer OS Battambang', system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif !important;
+    font-family: 'Rajdhani', 'Battambang', 'Khmer OS Battambang', sans-serif !important;
   }
 
   .font-battambang,
   .font-khmer,
   .font-hanuman,
   [data-font="khmer"] {
-    font-family: 'Rajdhani', 'Hanuman', 'Battambang', 'Khmer OS Battambang', system-ui, sans-serif !important;
+    font-family: 'Rajdhani', 'Battambang', 'Khmer OS Battambang', sans-serif !important;
     letter-spacing: 0;
   }
 

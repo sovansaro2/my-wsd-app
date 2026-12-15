@@ -976,7 +976,7 @@ export interface SessionSecurityState {
   is_session_revoked: boolean;
   session_valid_after: string | null;
   admin_fresh_auth_after: string | null;
-  has_pin?: boolean;
+  has_pin: boolean;
   pin_version?: number;
   pin_auth_generation?: number;
   pin_locked_until?: string | null;
@@ -1197,6 +1197,7 @@ export function normalizeSessionSecurityRow(raw: unknown): SessionSecurityState 
   }
 
   const rawHasPin = 'out_has_pin' in row ? row.out_has_pin : row.has_pin;
+  if (typeof rawHasPin !== 'boolean') return null;
   const rawPinVersion = 'out_pin_version' in row ? row.out_pin_version : row.pin_version;
   const rawPinGen =
     'out_pin_auth_generation' in row ? row.out_pin_auth_generation : row.pin_auth_generation;
@@ -1210,7 +1211,7 @@ export function normalizeSessionSecurityRow(raw: unknown): SessionSecurityState 
     is_session_revoked: rawRevoked,
     session_valid_after: parsedValidAfter.iso,
     admin_fresh_auth_after: parsedAdminAfter.iso,
-    has_pin: typeof rawHasPin === 'boolean' ? rawHasPin : undefined,
+    has_pin: rawHasPin,
     pin_version: typeof rawPinVersion === 'number' ? rawPinVersion : undefined,
     pin_auth_generation: typeof rawPinGen === 'number' ? rawPinGen : undefined,
     pin_locked_until: typeof rawPinLocked === 'string' ? rawPinLocked : null,
@@ -1712,7 +1713,7 @@ export async function verifyAuthenticatedRequest(
       has_password_identity: identityEligibility.hasPasswordIdentity,
       is_google_only: identityEligibility.isGoogleOnly,
       is_legacy_synthetic_email: isSyntheticLegacyEmail(resolvedEmail),
-      has_balance_pin: Boolean(normalizedSecurityState.has_pin),
+      has_balance_pin: normalizedSecurityState.has_pin,
       pin_version: normalizedSecurityState.pin_version,
       pin_auth_generation: normalizedSecurityState.pin_auth_generation,
       pin_locked_until: normalizedSecurityState.pin_locked_until,

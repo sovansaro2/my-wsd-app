@@ -4,7 +4,7 @@ import { motion, AnimatePresence } from 'motion/react';
 import PinPad from './PinPad';
 import BalancePinSetupSheet, { type BalancePinFlowMode } from './BalancePinSetupSheet';
 import { OverlayPortal } from './ui/ModalOverlay';
-import { api, clearInMemoryPinAuthToken } from '../lib/apiClient';
+import { api, clearInMemoryPinAuthToken, getInMemoryPinAuthToken, invalidateFinancialAccess, pinSignal } from '../lib/apiClient';
 import { useLanguage } from '../contexts/LanguageContext';
 
 interface ProtectedBalanceData {
@@ -99,7 +99,7 @@ export default function FinancialOverviewCard({
   userRole,
   onPinConfigured,
 }: FinancialOverviewCardProps) {
-  const isNonAdmin = userRole !== undefined && userRole !== 'admin';
+  const isNonAdmin = userRole !== 'admin';
 
   const { t, language } = useLanguage();
   const [loading, setLoading] = useState(true);
@@ -146,6 +146,7 @@ export default function FinancialOverviewCard({
     isMountedRef.current = true;
     return () => {
       isMountedRef.current = false;
+      invalidateFinancialAccess();
       pinStatusRequestIdRef.current += 1;
       if (pinStatusAbortRef.current) {
         try {
@@ -163,7 +164,7 @@ export default function FinancialOverviewCard({
     let timeoutId: ReturnType<typeof setTimeout> | undefined;
     if (isAmountVisible) {
       timeoutId = setTimeout(() => {
-        hideAndClearBalance();
+        invalidateFinancialAccess();
       }, 30000);
     }
     return () => {
@@ -173,13 +174,6 @@ export default function FinancialOverviewCard({
 
   useEffect(() => {
     if (isNonAdmin) return;
-    const handleVisibilityChange = () => {
-      if (document.hidden) {
-        cancelPendingPinStatusCheck();
-        hideAndClearBalance();
-        setShowPinPad(false);
-      }
-    };
     const handleSessionCleared = () => {
       cancelPendingPinStatusCheck();
       hideAndClearBalance();
@@ -187,11 +181,9 @@ export default function FinancialOverviewCard({
       setPinSetupMode(null);
       setStatusError('');
     };
-    document.addEventListener('visibilitychange', handleVisibilityChange);
-    window.addEventListener('auth-token-expired', handleSessionCleared);
+    window.addEventListener('financial-access-ended', handleSessionCleared);
     return () => {
-      document.removeEventListener('visibilitychange', handleVisibilityChange);
-      window.removeEventListener('auth-token-expired', handleSessionCleared);
+      window.removeEventListener('financial-access-ended', handleSessionCleared);
     };
   }, [isNonAdmin, hideAndClearBalance, cancelPendingPinStatusCheck]);
 
@@ -281,17 +273,14 @@ export default function FinancialOverviewCard({
 
       // Strictly require an explicit boolean `has_balance_pin` from verified `/api/auth/me`.
       // Never assume no PIN exists when a response is missing, malformed, or failed.
-      if (!profile || typeof profile.has_balance_pin !== 'boolean') {
+      if (!profile || profile.role !== 'admin' || typeof profile.has_balance_pin !== 'boolean') {
         hideAndClearBalance();
         setStatusError(formatPinStatusErrorMessage({ code: 'PIN_STATUS_INVALID' }, language));
         return;
       }
 
       const resolvedIsGoogleOnly = Boolean(profile.is_google_only);
-      const resolvedHasPassword =
-        profile.has_password_identity !== undefined
-          ? Boolean(profile.has_password_identity)
-          : !resolvedIsGoogleOnly;
+      const resolvedHasPassword = profile.has_password_identity === true;
 
       setIsGoogleOnly(resolvedIsGoogleOnly);
       setHasPasswordIdentity(resolvedHasPassword);
@@ -333,12 +322,19 @@ export default function FinancialOverviewCard({
   };
 
   const handlePinSubmit = async (pin: string) => {
+    const scope = pinSignal();
     try {
       setIsPinLoading(true);
       setPinError('');
       setPinNotice('');
       await api.verifyBalancePin(pin);
+      if (scope.aborted) return;
       const protectedBalance = await api.getFinancialBalance();
+      if (scope.aborted || !isMountedRef.current || document.hidden) return;
+      const expires = Date.parse(protectedBalance?.pin_auth_expires_at);
+      if (!getInMemoryPinAuthToken() || protectedBalance?.access_scope !== 'privileged' ||
+          !Number.isFinite(expires) || expires <= Date.now() || protectedBalance?.balance == null ||
+          !Number.isFinite(Number(protectedBalance.balance))) throw new Error('Invalid protected balance');
       setBalanceData({
         balance: Number(protectedBalance?.balance) || 0,
         total_income: Number(protectedBalance?.total_income) || 0,
@@ -351,6 +347,8 @@ export default function FinancialOverviewCard({
       setIsAmountVisible(true);
       setShowPinPad(false);
     } catch (err: any) {
+      if (scope.aborted) return;
+      clearInMemoryPinAuthToken();
       hideAndClearBalance();
       if (err?.code === 'PIN_NOT_CONFIGURED') {
         setShowPinPad(false);
@@ -360,7 +358,7 @@ export default function FinancialOverviewCard({
       }
       setPinError(formatPinErrorMessage(err, language));
     } finally {
-      setIsPinLoading(false);
+      if (!scope.aborted) setIsPinLoading(false);
     }
   };
 

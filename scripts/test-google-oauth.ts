@@ -795,6 +795,7 @@ async function runAll() {
         getProfileById: async () => ({ profile: mockProfile, error: null }),
         checkSessionSecurity: async () => ({
           state: {
+            has_pin: false,
             is_session_revoked: false,
             session_valid_after: null,
             admin_fresh_auth_after: null,
@@ -836,6 +837,7 @@ async function runAll() {
       getProfileById: async () => ({ profile: mockProfile, error: null }),
       checkSessionSecurity: async () => ({
         state: {
+          has_pin: false,
           is_session_revoked: false,
           session_valid_after: null,
           admin_fresh_auth_after: null,

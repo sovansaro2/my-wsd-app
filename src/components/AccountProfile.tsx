@@ -82,7 +82,7 @@ export default function AccountProfile({
   const [phoneNumber, setPhoneNumber] = useState(cachedProfile?.phone_number || '');
   const [email, setEmail] = useState(cachedProfile?.email || '');
   const [hasPasswordIdentity, setHasPasswordIdentity] = useState<boolean>(
-    cachedProfile?.has_password_identity !== undefined ? Boolean(cachedProfile.has_password_identity) : true
+    cachedProfile?.has_password_identity === true
   );
   const [isGoogleOnly, setIsGoogleOnly] = useState<boolean>(Boolean(cachedProfile?.is_google_only));
 
@@ -127,10 +127,17 @@ export default function AccountProfile({
         : 'WSD-0810')
   );
 
-  const [hasBalancePin, setHasBalancePin] = useState(!!cachedProfile?.has_balance_pin);
+  const [hasBalancePin, setHasBalancePin] = useState<boolean | null>(null);
   const [legacyPinReplacementRequired, setLegacyPinReplacementRequired] = useState(
     Boolean(cachedProfile?.legacy_pin_replacement_required)
   );
+  const [desktop, setDesktop] = useState(() => matchMedia('(min-width: 64rem)').matches);
+  useEffect(() => {
+    const media = matchMedia('(min-width: 64rem)');
+    const update = () => setDesktop(media.matches);
+    media.addEventListener('change', update);
+    return () => media.removeEventListener('change', update);
+  }, []);
   const [pinFlowMode, setPinFlowMode] = useState<BalancePinFlowMode | null>(null);
 
   const [isSaving, setIsSaving] = useState(false);
@@ -214,10 +221,10 @@ export default function AccountProfile({
           (profile.id ? `WSD-${profile.id.replace(/-/g, '').substring(0, 4).toUpperCase()}` : 'WSD-0810')
       );
 
-      setHasBalancePin(!!profile.has_balance_pin);
+      setHasBalancePin(typeof profile.has_balance_pin === 'boolean' ? profile.has_balance_pin : null);
       setLegacyPinReplacementRequired(Boolean(profile.legacy_pin_replacement_required));
       setHasPasswordIdentity(
-        profile.has_password_identity !== undefined ? Boolean(profile.has_password_identity) : true
+        profile.has_password_identity === true
       );
       setIsGoogleOnly(Boolean(profile.is_google_only));
       setAvatarUrl(profile.avatar_url || '');
@@ -698,7 +705,7 @@ export default function AccountProfile({
                     {t('sec_pin_label')}
                   </span>
                 </div>
-                {(!hasBalancePin && (isGoogleOnly || !hasPasswordIdentity)) ? (
+                {(hasBalancePin === null || (!hasBalancePin && (isGoogleOnly || !hasPasswordIdentity))) ? (
                   <span className="text-[12px] font-medium text-slate-400 dark:text-slate-500 font-battambang">
                     {language === 'en' ? 'Unavailable' : 'មិនអាចកំណត់បាន'}
                   </span>
@@ -715,7 +722,9 @@ export default function AccountProfile({
                 )}
               </div>
               <p className="text-[13px] text-gray-500 dark:text-slate-400 mt-1.5 leading-relaxed font-battambang">
-                {!hasBalancePin && (isGoogleOnly || !hasPasswordIdentity)
+                {hasBalancePin === null
+                  ? (language === 'en' ? 'PIN status unavailable.' : 'មិនអាចពិនិត្យស្ថានភាព PIN បានទេ។')
+                  : !hasBalancePin && (isGoogleOnly || !hasPasswordIdentity)
                   ? language === 'en'
                     ? 'Balance PIN setup requires password reauthentication and is currently unavailable for Google-only accounts.'
                     : 'ការកំណត់ PIN ទឹកប្រាក់ត្រូវការផ្ទៀងផ្ទាត់ពាក្យសម្ងាត់ ដូច្នេះមិនទាន់អាចប្រើបានសម្រាប់គណនី Google-only ឡើយ។'
@@ -1210,7 +1219,7 @@ export default function AccountProfile({
               )}
             </div>
 
-            {isAdmin && (
+            {isAdmin && !desktop && (
               <div className="relative z-10 block lg:hidden w-full mt-1 md:mt-4">
                 <FinancialOverviewCard
                   userRole={userRole}
@@ -1347,14 +1356,14 @@ export default function AccountProfile({
 
         {isAdmin && (
           <div className="hidden lg:flex lg:flex-col gap-5 lg:col-span-5 xl:col-span-5">
-            <FinancialOverviewCard
+            {desktop && <FinancialOverviewCard
               userRole={userRole}
               onNavigateToSecurity={() => setIsSecurityView(true)}
               onPinConfigured={() => {
                 setHasBalancePin(true);
                 setLegacyPinReplacementRequired(false);
               }}
-            />
+            />}
 
             <div className="app-card rounded-[20px] overflow-hidden">
               {renderAppSystemMenuItems()}

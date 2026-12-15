@@ -1,3 +1,4 @@
+import { createTimedSupabaseFetch } from '../../shared/timedFetch';
 import { createClient, type SupabaseClient } from '@supabase/supabase-js';
 import type { WorkerEnv } from '../types';
 import {
@@ -20,13 +21,13 @@ function toEnvSource(env: WorkerEnv): SupabaseEnvSource {
 
 export function getWorkerSupabaseDiagnostics(env: WorkerEnv): SupabaseIsolationDiagnostic {
   return evaluateSupabaseConfig(toEnvSource(env), {
-    defaultEnv: 'production',
+    defaultEnv: 'dev',
   }).diagnostic;
 }
 
 export function getWorkerConfig(env: WorkerEnv) {
   const resolved = resolveSupabaseConfigOrThrow(toEnvSource(env), {
-    defaultEnv: 'production',
+    defaultEnv: 'dev',
   });
 
   return {
@@ -55,6 +56,7 @@ export function getSupabaseAdmin(env: WorkerEnv): SupabaseClient {
     },
     global: {
       headers,
+      fetch: createTimedSupabaseFetch(),
     },
   });
 }
@@ -62,6 +64,7 @@ export function getSupabaseAdmin(env: WorkerEnv): SupabaseClient {
 export function createAuthClient(env: WorkerEnv): SupabaseClient {
   const cfg = getWorkerConfig(env);
   return createClient(cfg.SUPABASE_URL, cfg.SUPABASE_ANON_KEY, {
+    global: { fetch: createTimedSupabaseFetch() },
     auth: {
       autoRefreshToken: false,
       persistSession: false,

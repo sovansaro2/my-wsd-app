@@ -163,19 +163,7 @@ export function evaluateServerPaymentSafety(
     return failClosed('dev', 'DEV_ENVIRONMENT');
   }
 
-  if (!hasExplicitProd) {
-    // No explicit WSD_APP_ENV/APP_ENV/VITE_APP_ENV provided: inspect NODE_ENV strictly
-    const nodeEnv = cleanEnvValue(env.NODE_ENV).toLowerCase();
-    if (!nodeEnv) {
-      return failClosed('unknown', 'UNKNOWN_OR_INVALID_ENVIRONMENT');
-    }
-    if (nodeEnv === 'development' || nodeEnv === 'dev' || nodeEnv === 'test') {
-      return failClosed('dev', 'DEV_ENVIRONMENT');
-    }
-    if (nodeEnv !== 'production') {
-      return failClosed('unknown', 'UNKNOWN_OR_INVALID_ENVIRONMENT');
-    }
-  }
+  if (!hasExplicitProd) return failClosed('unknown', 'UNKNOWN_OR_INVALID_ENVIRONMENT');
 
   // 2. Block AI Studio DEV/Preview & localhost APP_URLs even if NODE_ENV/APP_ENV claims production
   if (isDevHostOrUrl(env.APP_URL)) {
@@ -252,8 +240,8 @@ export function evaluateFrontendPaymentSafety(
     if (mode !== 'production') {
       return failClosed('unknown', 'UNKNOWN_OR_INVALID_ENVIRONMENT');
     }
-  } else if (explicit !== 'production') {
-    // Neither explicit VITE_APP_ENV=production nor MODE=production is set -> fail closed
+  }
+  if (explicit !== 'production') {
     return failClosed('unknown', 'UNKNOWN_OR_INVALID_ENVIRONMENT');
   }
 

@@ -108,7 +108,8 @@ async function runExpress(
   path: string,
   options: { headers?: Record<string, string>; body?: any } = {}
 ): Promise<HttpResult> {
-  const server = app.listen(0);
+  const server = app.listen(0, '127.0.0.1');
+  await new Promise<void>((resolve, reject) => server.once('listening', resolve).once('error', reject));
   const addr = server.address();
   const port = typeof addr === 'object' && addr ? addr.port : 0;
   try {
@@ -264,6 +265,7 @@ function buildParityRuntimes(scenario: {
 
   const mockCheckSessionSecurity = async () => ({
     state: {
+      has_pin: false,
       is_session_revoked: false,
       session_valid_after: null,
       admin_fresh_auth_after: null,

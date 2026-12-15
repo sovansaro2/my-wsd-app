@@ -93,7 +93,8 @@ async function runExpress(
   path: string,
   options: { headers?: Record<string, string>; body?: any } = {}
 ): Promise<HttpResult> {
-  const server = app.listen(0);
+  const server = app.listen(0, '127.0.0.1');
+  await new Promise<void>((resolve, reject) => server.once('listening', resolve).once('error', reject));
   const addr = server.address();
   const port = typeof addr === 'object' && addr ? addr.port : 0;
   try {
@@ -202,6 +203,7 @@ function buildSessionParityHarness(
     const cutoff = opts.userCutoffs?.[userId];
     return {
       state: {
+        has_pin: false,
         is_session_revoked: revokedSessions.has(key),
         session_valid_after: cutoff?.session_valid_after ?? null,
         admin_fresh_auth_after: cutoff?.admin_fresh_auth_after ?? null,
@@ -1306,6 +1308,7 @@ const tests: Array<{ name: string; run: () => Promise<void> | void }> = [
             return {
               data: [
                 {
+                  out_has_pin: false,
                   out_is_session_revoked: false,
                   out_session_valid_after: null,
                   out_admin_fresh_auth_after: null,

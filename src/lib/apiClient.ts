@@ -28,6 +28,7 @@ import {
 } from '../../shared/paymentSafety';
 import {
   clearAuthStorageKeys,
+  decodeJwtPayloadUnverified,
   isAuthApiPath,
   isAuthFailure,
   isLegacyBypassToken,
@@ -54,7 +55,31 @@ let sessionCoordinatorRef: ReturnType<typeof createSessionCoordinator> | null = 
 let inMemoryPinAuthToken: string | null = null;
 let inMemoryPinAuthExpiresAtMs = 0;
 
+let pinTimer: ReturnType<typeof setTimeout> | undefined;
+let pinScope = new AbortController();
+export const pinSignal = () => pinScope.signal;
+
+export function invalidateFinancialAccess(): void {
+  const previous = pinScope;
+  pinScope = new AbortController();
+  previous.abort();
+  clearInMemoryPinAuthToken();
+  if (typeof window !== 'undefined') window.dispatchEvent(new Event('financial-access-ended'));
+}
+
+if (typeof window !== 'undefined') {
+  window.addEventListener('auth-token-expired', invalidateFinancialAccess);
+  window.addEventListener('pagehide', invalidateFinancialAccess);
+  document.addEventListener('visibilitychange', () => {
+    if (document.hidden) invalidateFinancialAccess();
+  });
+  window.addEventListener('storage', e => {
+    if (e.key === 'wsd-pin-changed') invalidateFinancialAccess();
+  });
+}
+
 export function clearInMemoryPinAuthToken(): void {
+  clearTimeout(pinTimer);
   inMemoryPinAuthToken = null;
   inMemoryPinAuthExpiresAtMs = 0;
 }
@@ -70,13 +95,19 @@ export function setInMemoryPinAuthToken(
   }
   inMemoryPinAuthToken = token.trim();
   const parsedMs = expiresAtIso ? Date.parse(expiresAtIso) : NaN;
-  if (Number.isFinite(parsedMs) && parsedMs > Date.now()) {
+  if (expiresAtIso && (!Number.isFinite(parsedMs) || parsedMs <= Date.now())) return clearInMemoryPinAuthToken();
+  if (Number.isFinite(parsedMs)) {
     inMemoryPinAuthExpiresAtMs = parsedMs;
   } else if (typeof expiresInSec === 'number' && Number.isFinite(expiresInSec) && expiresInSec > 0) {
     inMemoryPinAuthExpiresAtMs = Date.now() + expiresInSec * 1000;
   } else {
-    inMemoryPinAuthExpiresAtMs = Date.now() + 120 * 1000;
+    return clearInMemoryPinAuthToken();
   }
+  const tokenExpiry = decodeJwtPayloadUnverified(localStorage.getItem('access_token') || '')?.exp;
+  if (typeof tokenExpiry !== 'number' || tokenExpiry * 1000 <= Date.now()) return clearInMemoryPinAuthToken();
+  inMemoryPinAuthExpiresAtMs = Math.min(inMemoryPinAuthExpiresAtMs, tokenExpiry * 1000, Date.now() + 120000);
+  clearTimeout(pinTimer);
+  pinTimer = setTimeout(invalidateFinancialAccess, inMemoryPinAuthExpiresAtMs - Date.now());
 }
 
 export function getInMemoryPinAuthToken(): string | null {
@@ -114,7 +145,7 @@ async function purgeAuthCachesBounded(): Promise<void> {
 export async function clearClientAuthSession(
   options: { dispatchEvent?: boolean } = {}
 ): Promise<void> {
-  clearInMemoryPinAuthToken();
+  invalidateFinancialAccess();
   sessionCoordinatorRef?.notifySessionCleared();
   if (typeof localStorage !== 'undefined') {
     clearAuthStorageKeys(localStorage);
@@ -128,7 +159,7 @@ export async function clearClientAuthSession(
 }
 
 export function notifyClientSessionEstablished(): void {
-  clearInMemoryPinAuthToken();
+  invalidateFinancialAccess();
   sessionCoordinatorRef?.notifySessionEstablished();
 }
 
@@ -140,7 +171,7 @@ export function handleCrossTabAuthStorageEvent(event: {
   if (!sessionCoordinatorRef) return 'none';
   const result = sessionCoordinatorRef.handleCrossTabStorageEvent(event);
   if (result === 'logout' || result === 'account_changed') {
-    clearInMemoryPinAuthToken();
+    invalidateFinancialAccess();
   }
   return result;
 }
@@ -216,6 +247,7 @@ function raceWithSignal<T>(promise: Promise<T>, signal: AbortSignal): Promise<T>
 
 async function apiFetch(path: string, options: ApiFetchOptions = {}, retries = 1): Promise<any> {
   assertFrontendApiAllowed();
+  const requestEpoch = sessionCoordinator.getEpoch();
   const effectiveRetries = options.retries ?? retries;
   const externalSignal = options.signal ?? null;
   if (externalSignal?.aborted) {
@@ -242,7 +274,7 @@ async function apiFetch(path: string, options: ApiFetchOptions = {}, retries = 1
     normalizedPathLower.startsWith('/api/financial-balance/');
   const isPinProtectedFinancialPath =
     isSensitiveBalancePath || normalizedPathLower === '/api/financial-summary';
-  const isNoStorePath = isAuthPath || isSensitiveBalancePath;
+  const isNoStorePath = isAuthPath || isPinProtectedFinancialPath;
   const isDonationConfigGet = isGetOrHead && (path === '/api/donations/config' || path.startsWith('/api/donations/config?'));
 
   // 0. Fail-closed frontend DEV Payment Kill Switch:
@@ -334,9 +366,12 @@ async function apiFetch(path: string, options: ApiFetchOptions = {}, retries = 1
       const errorData = await raceWithSignal(
         res.json().catch(() => ({})),
         controller.signal
-      ).catch(() => ({}));
+      );
       const errorMsg = errorData.detail || `Request failed with status ${res.status}`;
 
+      if (requestEpoch !== sessionCoordinator.getEpoch()) {
+        throw createTypedError('Session changed', {code:'SESSION_CHANGED', isHttpResponseError:true});
+      }
       if (res.status === 401) {
         const isAuthEndpoint =
           path.startsWith('/api/auth/login') ||
@@ -406,7 +441,7 @@ async function apiFetch(path: string, options: ApiFetchOptions = {}, retries = 1
           await clearClientAuthSession({ dispatchEvent: true });
         }
 
-        console.warn(`[API 401] ${options.method || 'GET'} ${path}: ${errorMsg}`);
+        console.warn(`[API 401] ${method} ${normalizedPathLower}`);
         const authErr = new Error(errorMsg) as Error & {
           isHttpResponseError?: boolean;
           status?: number;
@@ -458,7 +493,7 @@ async function apiFetch(path: string, options: ApiFetchOptions = {}, retries = 1
         clearInMemoryPinAuthToken();
       }
 
-      console.error(`[API ${res.status}] ${options.method || 'GET'} ${path}: ${errorMsg}`, errorData);
+      console.error(`[API ${res.status}] ${method} ${normalizedPathLower}`);
       const httpErr = new Error(errorMsg) as Error & {
         isHttpResponseError?: boolean;
         status?: number;
@@ -579,12 +614,12 @@ async function apiFetch(path: string, options: ApiFetchOptions = {}, retries = 1
 }
 
 export const api = {
-  get: <T = any>(path: string): Promise<T> => apiFetch(path, { method: 'GET' }),
+  get: <T = any>(path: string, signal?: AbortSignal): Promise<T> => apiFetch(path, { method: 'GET', signal }),
   post: <T = any>(path: string, body?: any): Promise<T> => apiFetch(path, { method: 'POST', body: body ? JSON.stringify(body) : undefined }),
 
   login: async (email: string, password: string) => {
     const res = await apiFetch('/api/auth/login', { method: 'POST', body: JSON.stringify({ email, password }) });
-    sessionCoordinator.notifySessionEstablished();
+    notifyClientSessionEstablished();
     if (res?.user && isValidAppRole(res.user.role)) {
       try {
         localStorage.setItem('cached_user_profile', JSON.stringify(res.user));
@@ -593,12 +628,13 @@ export const api = {
     return res;
   },
   logout: async (): Promise<ClientLogoutResult> => {
+    invalidateFinancialAccess();
     return await sessionCoordinator.performLogout();
   },
   signup: (email: string, password: string, full_name: string, latin_name?: string) => apiFetch('/api/auth/signup', { method: 'POST', body: JSON.stringify({ email, password, full_name, latin_name }) }),
   verifyOtp: async (email: string, otp: string) => {
     const res = await apiFetch('/api/auth/verify-otp', { method: 'POST', body: JSON.stringify({ email, otp }) });
-    sessionCoordinator.notifySessionEstablished();
+    notifyClientSessionEstablished();
     return res;
   },
   verifyPassword: (password: string) => apiFetch('/api/auth/verify-password', { method: 'POST', body: JSON.stringify({ password }) }),
@@ -764,20 +800,26 @@ export const api = {
 
   getFinancialBalance: () =>
     apiFetch('/api/financial-balance', {
+      signal: pinSignal(),
       method: 'GET',
       skipOfflineQueue: true,
       cache: 'no-store',
     }),
 
-  verifyBalancePin: async (pin: string) => {
+  verifyBalancePin: async (pin: string, authorize = true) => {
+    const signal = pinSignal();
     const res = await apiFetch('/api/profiles/me/verify-pin', {
+      signal,
       method: 'POST',
       body: JSON.stringify({ pin }),
       skipOfflineQueue: true,
       cache: 'no-store',
     });
-    if (res?.valid && res?.pin_auth_token) {
+    signal.throwIfAborted();
+    if (res?.valid !== true || !res.pin_auth_token) throw new Error('Invalid PIN verification');
+    if (authorize) {
       setInMemoryPinAuthToken(res.pin_auth_token, res.expires_at, res.expires_in);
+      if (!getInMemoryPinAuthToken()) throw new Error('Invalid authorization expiry');
     }
     return res;
   },
@@ -791,21 +833,25 @@ export const api = {
         : { new_pin, ...(auth || {}) };
     const res = await apiFetch('/api/profiles/me/balance-pin', {
       method: 'PUT',
+      signal: pinSignal(),
       body: JSON.stringify(payload),
       skipOfflineQueue: true,
       cache: 'no-store',
     });
     clearInMemoryPinAuthToken();
+    try { localStorage.setItem('wsd-pin-changed', crypto.randomUUID()); } catch {}
     return res;
   },
   resetBalancePin: async (new_pin: string, password: string) => {
     const res = await apiFetch('/api/profiles/me/reset-balance-pin', {
       method: 'PUT',
+      signal: pinSignal(),
       body: JSON.stringify({ new_pin, password }),
       skipOfflineQueue: true,
       cache: 'no-store',
     });
     clearInMemoryPinAuthToken();
+    try { localStorage.setItem('wsd-pin-changed', crypto.randomUUID()); } catch {}
     return res;
   },
 

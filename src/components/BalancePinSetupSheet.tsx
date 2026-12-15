@@ -3,7 +3,7 @@ import { motion } from 'motion/react';
 import { Eye, EyeOff, Lock as LockIcon, ShieldCheck, X } from 'lucide-react';
 import { OverlayPortal } from './ui/ModalOverlay';
 import PinPad from './PinPad';
-import { api } from '../lib/apiClient';
+import { api, pinSignal } from '../lib/apiClient';
 import { useLanguage } from '../contexts/LanguageContext';
 
 export type BalancePinFlowMode = 'setup' | 'change' | 'reset';
@@ -90,6 +90,19 @@ export default function BalancePinSetupSheet({
   const [isSubmitting, setIsSubmitting] = useState(false);
   const passwordInputRef = useRef<HTMLInputElement | null>(null);
 
+  const mounted = useRef(false);
+  const closeRef = useRef(onClose);
+  closeRef.current = onClose;
+  useEffect(() => {
+    mounted.current = true;
+    const close = () => closeRef.current();
+    window.addEventListener('financial-access-ended', close);
+    return () => {
+      mounted.current = false;
+      window.removeEventListener('financial-access-ended', close);
+    };
+  }, []);
+
   const canUsePasswordReauth = !isGoogleOnly && hasPasswordIdentity;
 
   useEffect(() => {
@@ -129,17 +142,20 @@ export default function BalancePinSetupSheet({
   };
 
   const handlePinStepComplete = async (pin: string) => {
+    const scope = pinSignal();
     if (step === 'verify_current') {
       try {
         setIsSubmitting(true);
         setError('');
-        await api.verifyBalancePin(pin);
+        await api.verifyBalancePin(pin, false);
+        if (!mounted.current || scope.aborted) return;
         setCurrentPin(pin);
         setStep('enter_new');
       } catch (err: any) {
+        if (!mounted.current || scope.aborted) return;
         setError(mapBalancePinApiError(err, language, t));
       } finally {
-        setIsSubmitting(false);
+        if (mounted.current && !scope.aborted) setIsSubmitting(false);
       }
       return;
     }
@@ -177,8 +193,9 @@ export default function BalancePinSetupSheet({
         } else {
           await api.updateBalancePin(pin, { current_password: reauthPassword });
         }
-        onSuccess(flowMode);
+        if (mounted.current && !scope.aborted) onSuccess(flowMode);
       } catch (err: any) {
+        if (!mounted.current || scope.aborted) return;
         const msg = mapBalancePinApiError(err, language, t);
         setError(msg);
         if (err?.code === 'CURRENT_PASSWORD_INVALID' || err?.code === 'CURRENT_PASSWORD_REQUIRED') {
@@ -193,7 +210,7 @@ export default function BalancePinSetupSheet({
           setStep('enter_new');
         }
       } finally {
-        setIsSubmitting(false);
+        if (mounted.current && !scope.aborted) setIsSubmitting(false);
       }
     }
   };

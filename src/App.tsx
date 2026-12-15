@@ -1505,7 +1505,7 @@ export default function App() {
                 </div>
               )}
 
-              {visitedTabs.includes('account') && (
+              {activeTab === 'account' && (
                 <div
                   className={
                     activeTab === 'account'
@@ -1517,6 +1517,7 @@ export default function App() {
                   aria-hidden={activeTab !== 'account'}
                 >
                   <AccountProfile
+                    key={currentUser?.id}
                     currentUser={currentUser}
                     onUpdateCurrentUser={setCurrentUser}
                     userRole={userRole}

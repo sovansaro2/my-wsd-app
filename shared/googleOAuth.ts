@@ -472,7 +472,13 @@ export function isOAuthCallbackPathname(pathname: string | null | undefined): bo
   return normalized === GOOGLE_OAUTH_CALLBACK_PATH;
 }
 
+const implicitFields = ['access_token', 'refresh_token', 'token_hash', 'provider_token', 'provider_refresh_token'];
+function hasImplicitCredentials(...parts: URLSearchParams[]) {
+  return parts.some(part => implicitFields.some(key => part.has(key)) || part.get('type') === 'magiclink');
+}
+
 export const OAUTH_FALLBACK_ERROR_URL_PARAMS = [
+  ...implicitFields,
   'error',
   'error_code',
   'error_description',
@@ -579,6 +585,7 @@ export type RootOAuthFallbackParseResult =
 
 function stripOAuthFallbackParamsFromQuery(rawParams: string): string {
   const params = new URLSearchParams(rawParams);
+  if (hasImplicitCredentials(params)) for (const key of ['type','expires_in','expires_at','token_type']) params.delete(key);
   for (const key of OAUTH_FALLBACK_ERROR_URL_PARAMS) {
     params.delete(key);
   }
@@ -618,7 +625,9 @@ export function parseRootOAuthFallbackError(
   const errorDescription =
     searchParams.get('error_description') || hashParams.get('error_description') || '';
 
-  const classified = classifyOAuthErrorParams(error, errorCode, errorDescription);
+  const classified = hasImplicitCredentials(searchParams, hashParams)
+    ? 'GOOGLE_OAUTH_IMPLICIT_FLOW_BLOCKED'
+    : classifyOAuthErrorParams(error, errorCode, errorDescription);
   if (!classified) {
     return { detected: false };
   }
@@ -689,15 +698,15 @@ export function parseOAuthCallbackParams(
     };
   }
 
+  if (hasImplicitCredentials(searchParams, hashParams)) {
+    return {
+      ok: false,
+      code: 'GOOGLE_OAUTH_IMPLICIT_FLOW_BLOCKED',
+      detail: 'Implicit OAuth token fragments are not accepted; PKCE authorization code is required.',
+    };
+  }
   const code = (searchParams.get('code') || '').trim();
   if (!code) {
-    if (hashParams.get('access_token') || hashParams.get('refresh_token')) {
-      return {
-        ok: false,
-        code: 'GOOGLE_OAUTH_IMPLICIT_FLOW_BLOCKED',
-        detail: 'Implicit OAuth token fragments are not accepted; PKCE authorization code is required.',
-      };
-    }
     return {
       ok: false,
       code: 'GOOGLE_OAUTH_MISSING_CODE',
@@ -808,8 +817,10 @@ export function getGoogleOAuthErrorMessage(code: GoogleOAuthErrorCode, isKm: boo
       return isKm
         ? 'ការផ្ទៀងផ្ទាត់អស់ពេលកំណត់។ សូមសាកល្បងម្ដងទៀត។'
         : 'Sign-in timed out. Please try again.';
-    case 'GOOGLE_OAUTH_MISSING_CODE':
     case 'GOOGLE_OAUTH_IMPLICIT_FLOW_BLOCKED':
+      return isKm ? 'តំណនេះមិនអាចប្រើដើម្បីចូលគណនីបានទេ។ សូមចូលដោយប្រើពាក្យសម្ងាត់។'
+        : 'This link cannot sign you in. Please use your password.';
+    case 'GOOGLE_OAUTH_MISSING_CODE':
     case 'GOOGLE_OAUTH_PROVIDER_ERROR':
     case 'GOOGLE_OAUTH_EXCHANGE_FAILED':
       return isKm

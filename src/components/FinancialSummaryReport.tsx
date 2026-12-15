@@ -1,7 +1,7 @@
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useRef } from 'react';
 import { TrendingUp, TrendingDown, DollarSign, Calendar, Printer, Filter, ArrowUpRight, ArrowDownRight, Loader2, Lock as LockIcon, X } from 'lucide-react';
 import { motion, AnimatePresence } from 'motion/react';
-import { api } from '../lib/apiClient';
+import { api, invalidateFinancialAccess, pinSignal, getInMemoryPinAuthToken } from '../lib/apiClient';
 import { useLanguage } from '../contexts/LanguageContext';
 import OfficialReportPrintModal from './OfficialReportPrintModal';
 import PinPad from './PinPad';
@@ -18,6 +18,7 @@ interface MonthlyItem {
 }
 
 interface FinancialSummaryData {
+  access_scope: 'public' | 'privileged';
   selected_year: number;
   selected_quarter: string;
   available_years: number[];
@@ -48,6 +49,7 @@ interface FinancialSummaryData {
 
 export default function FinancialSummaryReport() {
   const { language } = useLanguage();
+  const request = useRef(0);
   const [data, setData] = useState<FinancialSummaryData | null>(null);
   const [loading, setLoading] = useState(true);
   const [selectedYear, setSelectedYear] = useState<number>(new Date().getFullYear());
@@ -106,17 +108,34 @@ export default function FinancialSummaryReport() {
 
   useEffect(() => {
     const handleCleared = () => {
+      request.current++;
+      setShowPrintModal(false);
+      setLoading(false);
+      setIsPinLoading(false);
+      setPinGateCode('PIN_AUTH_EXPIRED');
+      setPinGateMessage(mapPinMessage({code:'PIN_AUTH_EXPIRED'}));
       setData(null);
       setShowPinPad(false);
     };
-    window.addEventListener('auth-token-expired', handleCleared);
-    return () => window.removeEventListener('auth-token-expired', handleCleared);
+    window.addEventListener('financial-access-ended', handleCleared);
+    return () => {
+      window.removeEventListener('financial-access-ended', handleCleared);
+      invalidateFinancialAccess();
+    };
   }, []);
 
   const fetchSummary = async () => {
+    const id = ++request.current;
+    const scope = pinSignal();
+    const privileged = !!getInMemoryPinAuthToken();
+    setData(null);
     setLoading(true);
     try {
-      const res = await api.get<FinancialSummaryData>(`/api/financial-summary?year=${selectedYear}&quarter=${selectedQuarter}`);
+      const res = await api.get<FinancialSummaryData>(`/api/financial-summary?year=${selectedYear}&quarter=${selectedQuarter}`, scope);
+      if (scope.aborted || id !== request.current) return;
+      if (res?.access_scope !== 'privileged' || !privileged || !getInMemoryPinAuthToken()) {
+        return invalidateFinancialAccess();
+      }
       setData(res);
       setPinGateCode(null);
       setPinGateMessage('');
@@ -124,28 +143,33 @@ export default function FinancialSummaryReport() {
         setSelectedYear(res.available_years[0]);
       }
     } catch (err: any) {
+      if (scope.aborted || id !== request.current) return;
       const code = String(err?.code || '');
       if (code.startsWith('PIN_')) {
         setData(null);
         setPinGateCode(code);
         setPinGateMessage(mapPinMessage(err));
       } else {
-        console.error('Failed to load financial summary:', err);
+        setPinGateCode('PIN_RETRY');
+        setPinGateMessage(language === 'en' ? 'Could not load the report. Please try again.'
+          : 'មិនអាចទាញយករបាយការណ៍បានទេ។ សូមព្យាយាមម្ដងទៀត។');
       }
     } finally {
-      setLoading(false);
+      if (id === request.current) setLoading(false);
     }
   };
 
   const handlePinUnlock = async (pin: string) => {
+    const scope = pinSignal();
     try {
       setIsPinLoading(true);
       setPinError('');
       await api.verifyBalancePin(pin);
+      if (scope.aborted) return;
       setShowPinPad(false);
       await fetchSummary();
     } catch (err: any) {
-      setPinError(mapPinMessage(err));
+      if (!scope.aborted) setPinError(mapPinMessage(err));
     } finally {
       setIsPinLoading(false);
     }

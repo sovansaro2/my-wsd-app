@@ -20,7 +20,7 @@ import {
   type ServerGoogleOAuthConfig,
 } from '../shared/googleOAuth';
 
-dotenv.config();
+if (process.env.NODE_ENV !== 'test' && process.env.WSD_MOCK !== '1') dotenv.config({ path: ['.env.local', '.env'], quiet: true });
 
 const ephemeralJwtSecret = crypto.randomBytes(32).toString('hex');
 
@@ -33,19 +33,11 @@ export type {
   SupabaseIsolationDiagnostic,
 };
 
-function inferDefaultServerEnvironment(env: SupabaseEnvSource): AppEnvironment {
-  const appUrl = (env.APP_URL || '').toLowerCase();
-  if (appUrl.includes('ais-dev-') || appUrl.includes('ais-pre-')) {
-    return 'dev';
-  }
-  return env.NODE_ENV === 'production' ? 'production' : 'dev';
-}
-
 export function evaluateServerSupabaseConfig(
   env: SupabaseEnvSource = process.env
 ): { config: ResolvedSupabaseConfig | null; diagnostic: SupabaseIsolationDiagnostic } {
   return evaluateSupabaseConfig(env, {
-    defaultEnv: inferDefaultServerEnvironment(env),
+    defaultEnv: 'dev',
   });
 }
 
@@ -53,7 +45,7 @@ export function resolveServerSupabaseConfig(
   env: SupabaseEnvSource = process.env
 ): ResolvedSupabaseConfig {
   return resolveSupabaseConfigOrThrow(env, {
-    defaultEnv: inferDefaultServerEnvironment(env),
+    defaultEnv: 'dev',
   });
 }
 

@@ -1,6 +1,3 @@
-import dotenv from "dotenv";
-dotenv.config();
-
 import express from "express";
 import path from "path";
 import cors from "cors";
@@ -79,14 +76,14 @@ async function startServer() {
       }
       const isAllowed =
         allowedOrigins.includes(origin) ||
-        origin.endsWith('watsnaydouch.site') ||
+        origin.endsWith('.watsnaydouch.site') ||
         origin.endsWith('.anajak.cloud') ||
         origin.endsWith('.run.app') ||
         origin.endsWith('.google.com') ||
         origin.endsWith('.onrender.com') ||
         origin.endsWith('.pages.dev') ||
         origin.endsWith('.cloudflare.com') ||
-        origin.includes('localhost');
+        /^https?:\/\/(localhost|127\.0\.0\.1)(:\d+)?$/.test(origin);
 
       if (isAllowed) {
         return callback(null, true);
@@ -94,7 +91,7 @@ async function startServer() {
       return callback(null, false);
     },
     methods: ['GET', 'POST', 'PUT', 'DELETE', 'OPTIONS'],
-    allowedHeaders: ['Content-Type', 'Authorization', 'X-Requested-With', 'X-WSD-Pin-Auth'],
+    allowedHeaders: ['Content-Type', 'Authorization', 'X-Requested-With', 'Cache-Control', 'X-WSD-Pin-Auth'],
     exposedHeaders: ['X-WSD-Access-Scope', 'Retry-After'],
     credentials: true,
     maxAge: 86400
@@ -192,7 +189,7 @@ async function startServer() {
       maxAge: '1y',
       immutable: true,
       setHeaders: (res, filePath) => {
-        if (filePath.endsWith('.html')) {
+        if (/\.html$|\/(?:push-)?sw\.js$|\.webmanifest$/.test(filePath)) {
           res.setHeader('Cache-Control', 'no-cache');
         }
       }
@@ -202,7 +199,7 @@ async function startServer() {
     });
   }
 
-  app.listen(PORT, "0.0.0.0", () => {
+  app.listen(PORT, process.env.NODE_ENV === 'development' || process.env.WSD_MOCK === '1' ? '127.0.0.1' : '0.0.0.0', () => {
     console.log(`Express Backend + Vite Frontend is running on port ${PORT}`);
   });
 }
