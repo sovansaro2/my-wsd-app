@@ -1,5 +1,7 @@
 # WSD APP 1.2.0 · Phase 03.3 local verification
 
+> Historical evidence. Phase 03 core development is complete at `b69eb35`. See the [roadmap](ROADMAP.md) for current priorities and the [pre-release checklist](PRE_RELEASE_CHECKLIST.md) for pending live validation.
+
 15 December 2026 · Local branch `dev/phase-033` · Imported baseline `ff55ee7`
 
 ## Recovery and scope

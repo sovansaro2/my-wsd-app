@@ -1,5 +1,7 @@
 # Phase 03 · Live DEV acceptance
 
+> Historical evidence. Phase 03 core development is complete at `b69eb35`. See the [roadmap](ROADMAP.md) for current priorities and the [pre-release checklist](PRE_RELEASE_CHECKLIST.md) for pending live validation.
+
 15 December 2026. Application checkpoint `97e8916`. DEV only. This record updates the live verification boundaries in PHASE_03_3_FINAL.md.
 
 ## Direct checks
