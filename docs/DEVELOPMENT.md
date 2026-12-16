@@ -39,6 +39,8 @@ For authorized DEV sessions, follow the [configuration guide](AI_STUDIO_DEV_SECR
 
 Run `node scripts/offline-browser.mjs` for the [Phase 04A cases](PHASE_04A.md). The test uses real IndexedDB in disposable Chrome tabs and intercepts API calls. The regular browser command includes this suite. The regression runner also exercises both financial routers with an in-memory client. Use a clean export without environment files for full verification.
 
+Run `node scripts/daily-browser.mjs` for the [Phase 04C cases](PHASE_04C.md). The script intercepts API traffic, blocks external requests and uses a fixed clock in a disposable browser. Use `npm test` for the calendar, reminder, inbox and donor logic. Test paper sizes with actual PDF page dimensions and read exported workbooks back with ExcelJS.
+
 ## Deliver one group at a time
 
 Use the [roadmap](ROADMAP.md). Reproduce the risk on synthetic data, add a failing case, implement within the agreed group, verify Express and Worker behavior, then run Chrome and the full suite. Record sanitized results and one local checkpoint per complete group. Keep public high-tier donor amounts visible, protected balances private and Liquid Glass styling intact. Follow the typography rules in AGENTS.md.

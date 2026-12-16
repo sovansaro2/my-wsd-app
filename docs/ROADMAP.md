@@ -1,6 +1,6 @@
 # WSD APP development roadmap
 
-**15 December 2026 · Phase 03 core complete · Phase 04B local validation · Phase 04C next**
+**16 December 2026 · Phase 03 core complete · Phase 04C local validation · Phase 04D next**
 
 The owner accepted `b69eb35` as the Phase 03 core milestone. The local tag `phase-03-core-complete` preserves that commit. Release readiness is tracked separately in the [pre-release checklist](PRE_RELEASE_CHECKLIST.md).
 
@@ -20,7 +20,7 @@ These counts describe the clean Git export. The earlier [live report](PHASE_03_L
 
 ## Feature audit and delivery order
 
-Groups 1 and 2 have synthetic acceptance evidence. Groups 3–4 are source review findings to reproduce with synthetic data. Live acceptance remains separate.
+Groups 1–3 have synthetic acceptance evidence. Reproduce group 4 findings with synthetic media. Live acceptance remains separate.
 
 ### 1 · Phase 04A · Offline writes and device privacy
 
@@ -30,15 +30,11 @@ Groups 1 and 2 have synthetic acceptance evidence. Groups 3–4 are source revie
 
 [Implementation and verification](PHASE_04B.md) cover versioned JSON, read-only restore review, one-sheet append to an existing destination and shared KHR reporting. Database restore, combined folder creation and replacement remain blocked until a transaction can validate and apply the entire operation. Keep the [release checks](PRE_RELEASE_CHECKLIST.md) open.
 
-### 3 · Phase 04C · P1 · Daily workflows and Khmer documents
+### 3 · Phase 04C · Daily workflows and Khmer documents
 
-Existing surfaces include the [dashboard](../src/components/Dashboard.tsx), benefactors, monastery history and structure, calendar events, certificates, invitation letters and printable reports. The [calendar](../src/components/BuddhistCalendar.tsx) reads cached events and supports edits. [Worker scheduling](../worker/index.ts) and [push helpers](../src/lib/pushNotifications.ts) need end-to-end coverage beyond the security suite.
+[Local evidence](PHASE_04C.md) covers dashboard permissions and recovery, Phnom Penh date changes, Seil and event reminders, donor reconciliation and document exports. Keep device notification delivery, native sharing, printer proofing and unresolved list status data on the [pre-release checklist](PRE_RELEASE_CHECKLIST.md).
 
-Group Khmer and English search, donor sorting, event and portrait updates, calendar dates, notification preferences, document previews, print and sharing. Use fake clocks and push transports. Include both denied and granted permission states. Preserve the existing Liquid Glass layout and the Rajdhani, Battambang, Koulen and Moul font rules.
-
-**Exit tests** — A representative Khmer donor and event flow works on desktop and mobile. No duplicate reminders occur at Phnom Penh date boundaries. Long names and Khmer marks remain legible in exported documents. Cancelling a share or denying permission leaves the app usable.
-
-### 4 · P1 · Gallery persistence and delivery performance
+### 4 · Phase 04D · P1 · Gallery persistence and delivery performance
 
 [Photo Gallery](../src/components/PhotoGallery.tsx) and [album editing](../src/components/gallery/AlbumEditorSheet.tsx) use local preview data. [The earlier Supabase and R2 proposal](PHASE_02_2_GALLERY_BACKEND_PLAN.md) is a design document. The reviewed route sets contain no gallery persistence API. Existing portrait support is separate. The current build also flags a large embedded-assets chunk.
 
@@ -48,4 +44,4 @@ Group a mock storage adapter, draft and published visibility, cover selection, f
 
 ## Execution boundaries
 
-Start Phase 04C with the synthetic ledger and document fixtures. Keep live restore work separate. Group 4 can begin with local prototypes while storage decisions remain open. Each group follows the [development guide](DEVELOPMENT.md). The [pre-release checklist](PRE_RELEASE_CHECKLIST.md) runs alongside this work. Defer real payments, new authentication features, live database changes and deployment.
+Start Phase 04D with a disposable gallery adapter and synthetic images. Keep live restore work separate. Each group follows the [development guide](DEVELOPMENT.md). The [pre-release checklist](PRE_RELEASE_CHECKLIST.md) runs alongside this work. Defer real payments, new authentication features, live database changes and deployment.

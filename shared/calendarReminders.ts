@@ -1,3 +1,4 @@
+import { validDay } from './ledger';
 import { calculateKhmerLunar } from '../src/lib/khmerCalendar';
 import type { PushNotificationPayload } from './webPush';
 
@@ -20,12 +21,12 @@ const KHMER_SOLAR_MONTHS = [
  * Returns YYYY-MM-DD and Date object anchored to Cambodia local time (UTC+7).
  */
 export function getCambodiaDateOffset(dayOffset: number, baseNow: Date = new Date()) {
-  const utcMs = baseNow.getTime() + baseNow.getTimezoneOffset() * 60000;
+  const utcMs = baseNow.getTime();
   const cambodiaNow = new Date(utcMs + 7 * 60 * 60000);
   const target = new Date(
-    cambodiaNow.getFullYear(),
-    cambodiaNow.getMonth(),
-    cambodiaNow.getDate() + dayOffset
+    cambodiaNow.getUTCFullYear(),
+    cambodiaNow.getUTCMonth(),
+    cambodiaNow.getUTCDate() + dayOffset
   );
   const y = target.getFullYear();
   const m = String(target.getMonth() + 1).padStart(2, '0');
@@ -53,7 +54,7 @@ export function buildUpcomingReminderPayloads(
 
   // 1. Saved Monastery Events (Today & Tomorrow)
   if (includeEvents && Array.isArray(events)) {
-    const activeEvents = events.filter((e) => !e.is_completed);
+    const activeEvents = scheduledEvents(events).filter((e) => !e.is_completed);
 
     const todayEvents = activeEvents.filter((e) => e.event_date === todayInfo.dateKey);
     const tomorrowEvents = activeEvents.filter((e) => e.event_date === tomorrowInfo.dateKey);
@@ -65,7 +66,7 @@ export function buildUpcomingReminderPayloads(
       payloads.push({
         title: `ថ្ងៃនេះ៖ ${ev.title}`,
         body: `${todayInfo.label} (${lunar.lunarDayStr} ខែ${lunar.lunarMonthStr})${timePart}${locPart}`,
-        tag: `wsd-event-today-${ev.id}`,
+        tag: `wsd-event-today-${todayInfo.dateKey}-${ev.id}`,
         url: '/?open=calendar',
       });
     }
@@ -76,7 +77,7 @@ export function buildUpcomingReminderPayloads(
       payloads.push({
         title: `ស្អែក៖ ${ev.title}`,
         body: `រំលឹកមុន ១ ថ្ងៃ · ${tomorrowInfo.label} (${lunar.lunarDayStr} ខែ${lunar.lunarMonthStr})${timePart}`,
-        tag: `wsd-event-tomorrow-${ev.id}`,
+        tag: `wsd-event-tomorrow-${tomorrowInfo.dateKey}-${ev.id}`,
         url: '/?open=calendar',
       });
     }
@@ -112,4 +113,11 @@ export function buildUpcomingReminderPayloads(
   }
 
   return payloads;
+}
+
+export function scheduledEvents<T extends ReminderEventRow>(events: T[]): T[] {
+  const unique = new Map(events.filter(e => e.id && validDay(e.event_date)).map(e => [e.id, e]));
+  return [...unique.values()].sort((a, b) =>
+    a.event_date.localeCompare(b.event_date) ||
+    (a.event_time || '').localeCompare(b.event_time || '', 'en', { numeric: true }));
 }

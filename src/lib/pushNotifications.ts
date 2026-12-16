@@ -1,5 +1,5 @@
 import { api } from './apiClient';
-import { buildUpcomingReminderPayloads } from '../../shared/calendarReminders';
+import { buildUpcomingReminderPayloads, getCambodiaDateOffset } from '../../shared/calendarReminders';
 import type { MonasteryEvent } from '../types/calendar';
 
 const ALERTS_ENABLED_KEY = 'wsd_calendar_push_enabled';
@@ -287,15 +287,21 @@ export async function checkAndNotifyUpcomingLocally(events: MonasteryEvent[]): P
 
     if (payloads.length === 0) return;
 
-    const todayStamp = new Date().toISOString().slice(0, 10);
-    for (const item of payloads.slice(0, 3)) {
-      const key = `${LOCAL_NOTIFIED_PREFIX}${todayStamp}_${item.tag || item.title}`;
-      if (localStorage.getItem(key)) continue;
-
-      const shown = await showLocalOSNotification(item.title, item.body, item.tag || 'wsd-calendar');
-      if (shown) {
-        localStorage.setItem(key, '1');
+    const worker = (await getReadyServiceWorker())?.active;
+    const todayStamp = getCambodiaDateOffset(0).dateKey;
+    for (const item of payloads) {
+      if (worker) {
+        worker.postMessage({ type: 'WSD_REMINDER', payload: item });
+        continue;
       }
+      const key = LOCAL_NOTIFIED_PREFIX + todayStamp + '_' + item.tag;
+      const notify = async () => {
+        if (localStorage.getItem(key)) return;
+        const shown = await showLocalOSNotification(item.title, item.body, item.tag || 'wsd-calendar');
+        if (shown) localStorage.setItem(key, '1');
+      };
+      if (navigator.locks) await navigator.locks.request(key, notify);
+      else await notify();
     }
   } catch {}
 }

@@ -7,7 +7,7 @@ import {
   type StoredPushSubscription,
   type VapidConfig,
 } from '../../shared/webPush';
-import { buildUpcomingReminderPayloads } from '../../shared/calendarReminders';
+import { buildUpcomingReminderPayloads, getCambodiaDateOffset } from '../../shared/calendarReminders';
 
 const pushRoutes = new Hono<HonoBindings>();
 
@@ -87,19 +87,22 @@ export async function dispatchScheduledReminders(env: WorkerEnv): Promise<{
   }
 
   // 2. Fetch non-completed events
-  const { data: eventsData } = await supabase
+  const now = new Date();
+  const { data: eventsData, error: eventError } = await supabase
     .from('monastery_events')
     .select('id, title, event_type, event_date, event_time, location, is_completed')
+    .in('event_date', [0, 1].map(offset => getCambodiaDateOffset(offset, now).dateKey))
     .eq('is_completed', false);
+  if (eventError) throw new Error('Cannot load reminder events');
 
   const events = Array.isArray(eventsData) ? eventsData : [];
 
   // 3. Build today & tomorrow reminder payloads
-  const seilPayloads = buildUpcomingReminderPayloads(events, {
+  const seilPayloads = buildUpcomingReminderPayloads(events, { now,
     includeSeil: true,
     includeEvents: false,
   });
-  const eventPayloads = buildUpcomingReminderPayloads(events, {
+  const eventPayloads = buildUpcomingReminderPayloads(events, { now,
     includeSeil: false,
     includeEvents: true,
   });
@@ -120,8 +123,11 @@ export async function dispatchScheduledReminders(env: WorkerEnv): Promise<{
   let failed = 0;
   const goneEndpoints = new Set<string>();
 
+  const endpoints = new Set<string>();
   for (const sub of subscribers) {
+    if (endpoints.has(sub.endpoint)) continue;
     if (!sub.endpoint || !sub.p256dh || !sub.auth) continue;
+    endpoints.add(sub.endpoint);
 
     const payloadsToSend = [
       ...(sub.notify_events !== false ? eventPayloads : []),

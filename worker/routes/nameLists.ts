@@ -1,3 +1,4 @@
+import { compareDonors, matchesDonor } from '../../shared/donorSearch';
 import {completeRead} from '../../shared/completeRead';
 import {validWrite} from '../../shared/ledger';
 import { Hono, type MiddlewareHandler } from 'hono';
@@ -118,8 +119,7 @@ export function createWorkerNameListsRoutes(
         const catName = r.category_id ? catMap[r.category_id] : '';
         if (!catName) continue;
         if (isHighTierIndividualDonor(r.name, catName, r.note)) {
-          const norm = normalizeDonorName(r.name) || r.name.trim().toLowerCase();
-          const key = (norm + '_' + r.amount).toLowerCase();
+          const key = 'category:' + r.id;
           donorsMap.set(key, {
             id: r.id,
             name: r.name.trim(),
@@ -136,9 +136,7 @@ export function createWorkerNameListsRoutes(
         if (matchedFinIds.has(f.id)) continue;
         const seilName = seilMap[f.seil_id] || 'ចំណូលទូទៅ';
         if (isHighTierIndividualDonor(f.description, seilName, f.note)) {
-          const norm =
-            normalizeDonorName(f.description) || String(f.description || '').trim().toLowerCase();
-          const key = (norm + '_' + f.amount).toLowerCase();
+          const key = 'seil:' + f.id;
           if (!donorsMap.has(key)) {
             donorsMap.set(key, {
               id: f.id,
@@ -154,7 +152,7 @@ export function createWorkerNameListsRoutes(
       }
 
       const result = Array.from(donorsMap.values());
-      result.sort((a, b) => b.amount - a.amount);
+      result.sort((a, b) => b.amount - a.amount || compareDonors(a, b));
       return c.json(result);
     } catch (error) {
       const mapped = resolveDatabaseErrorResponse(error);
@@ -311,7 +309,7 @@ export function createWorkerNameListsRoutes(
         records: d.records.sort((a, b) => new Date(b.date).getTime() - new Date(a.date).getTime()),
       }));
 
-      donors.sort((a, b) => b.total_amount - a.total_amount);
+      donors.sort((a, b) => b.total_amount - a.total_amount || compareDonors(a, b));
 
       return c.json({
         total_donors: donors.length,
@@ -373,7 +371,7 @@ export function createWorkerNameListsRoutes(
         if (!catName || isNonDonationSource(catName)) return;
         const name = (r.name || '').trim();
         if (!name) return;
-        if (q && !name.toLowerCase().includes(q) && !(r.note || '').toLowerCase().includes(q)) return;
+        if (!matchesDonor(q, name, r.note, catName, r.amount)) return;
         const linked = linkedDetails.get(r.id);
         allItems.push({
           id: r.id,
@@ -396,7 +394,7 @@ export function createWorkerNameListsRoutes(
         if (isNonDonationSource(seilName)) return;
         const name = String(f.description || '').trim();
         if (!name) return;
-        if (q && !name.toLowerCase().includes(q) && !String(f.note || '').toLowerCase().includes(q)) {
+        if (!matchesDonor(q, name, f.note, seilName, f.amount)) {
           return;
         }
         allItems.push({
@@ -444,7 +442,7 @@ export function createWorkerNameListsRoutes(
         ...d,
         locations: Array.from(d.locations),
       }));
-      donors.sort((a, b) => b.total_amount - a.total_amount);
+      donors.sort((a, b) => b.total_amount - a.total_amount || compareDonors(a, b));
 
       return c.json({
         total_donors_found: donors.length,

@@ -1,3 +1,5 @@
+import { uniqueRows } from '../lib/listRows';
+import { getCambodiaDateOffset } from '../../shared/calendarReminders';
 import { scopedStorage, offlineScope } from '../lib/offlineScope';
 import React, { useState, useEffect, useCallback, useRef, lazy, Suspense } from 'react';
 import { api } from '../lib/apiClient';
@@ -24,7 +26,7 @@ const toKhmerNum = (num: number | string) => {
 };
 
 const getKhmerDate = () => {
-  const d = new Date();
+  const d = getCambodiaDateOffset(0).date;
   const day = toKhmerNum(d.getDate().toString().padStart(2, '0'));
   const months = ['មករា', 'កុម្ភៈ', 'មីនា', 'មេសា', 'ឧសភា', 'មិថុនា', 'កក្កដា', 'សីហា', 'កញ្ញា', 'តុលា', 'វិច្ឆិកា', 'ធ្នូ'];
   const month = months[d.getMonth()];
@@ -124,7 +126,7 @@ export default function Records({ userRole, onAddRecord }: RecordsProps = {}) {
   const [periods, setPeriods] = useState<SeilPeriod[]>(() => {
     try {
       const cached = mirror.getItem('cached_seils');
-      return cached ? JSON.parse(cached) : [];
+      return cached ? uniqueRows<SeilPeriod>(JSON.parse(cached)) : [];
     } catch {
       return [];
     }
@@ -179,7 +181,7 @@ export default function Records({ userRole, onAddRecord }: RecordsProps = {}) {
   const [newRecordType, setNewRecordType] = useState<'income' | 'expense'>('expense');
   const [newDescription, setNewDescription] = useState('');
   const [newAmount, setNewAmount] = useState('');
-  const [newDate, setNewDate] = useState(new Date().toISOString().split('T')[0]);
+  const [newDate, setNewDate] = useState(getCambodiaDateOffset(0).dateKey);
   const [newNote, setNewNote] = useState('');
   const [newNotifyPublic, setNewNotifyPublic] = useState(false);
   const [isHighLevel, setIsHighLevel] = useState(false);
@@ -196,6 +198,7 @@ export default function Records({ userRole, onAddRecord }: RecordsProps = {}) {
     if (!certificateRef.current || !certificateRecord) return;
     setIsDownloading(true);
     try {
+      await document.fonts.ready;
       const images = Array.from(certificateRef.current.querySelectorAll('img')) as HTMLImageElement[];
       await Promise.all(
         images.map((img) => {
@@ -228,18 +231,17 @@ export default function Records({ userRole, onAddRecord }: RecordsProps = {}) {
           type: 'image/png',
           blob: blob
         });
-        setShowSuccessPopup(true);
-        playSuccessSound();
-        setTimeout(() => setShowSuccessPopup(false), 3000);
-      } catch (e) {
-        const link = document.createElement('a');
-        link.download = `${certificateRecord.description}.png`;
-        link.href = dataUrl;
-        link.click();
-        setShowSuccessPopup(true);
-        playSuccessSound();
-        setTimeout(() => setShowSuccessPopup(false), 3000);
+      } catch {
+        // The download can still succeed when the local archive is full.
       }
+      const link = document.createElement('a');
+      link.download = `${certificateRecord.description}.png`;
+      link.href = dataUrl;
+      if (exportScope !== offlineScope()) return;
+      link.click();
+      setShowSuccessPopup(true);
+      playSuccessSound();
+      setTimeout(() => setShowSuccessPopup(false), 3000);
     } catch (err) {
       console.error('Error downloading certificate', err);
     } finally {
@@ -251,6 +253,7 @@ export default function Records({ userRole, onAddRecord }: RecordsProps = {}) {
     if (!certificateRef.current || !certificateRecord) return;
     setIsDownloading(true);
     try {
+      await document.fonts.ready;
       const images = Array.from(certificateRef.current.querySelectorAll('img')) as HTMLImageElement[];
       await Promise.all(
         images.map((img) => {
@@ -279,6 +282,7 @@ export default function Records({ userRole, onAddRecord }: RecordsProps = {}) {
       const file = new File([blob], `អនុមោទនាប័ត្រ_${certificateRecord.description}.png`, { type: 'image/png' });
       
       if (navigator.share) {
+        if (exportScope !== offlineScope()) return;
         await navigator.share({
           title: 'អនុមោទនាប័ត្រ',
           files: [file]
@@ -327,7 +331,7 @@ export default function Records({ userRole, onAddRecord }: RecordsProps = {}) {
       
       
       if (Array.isArray(data)) {
-        setPeriods(data);
+        setPeriods(uniqueRows<SeilPeriod>(data));
       }
     } catch (e) {
       console.error('Error fetching periods:', e);
@@ -393,19 +397,17 @@ export default function Records({ userRole, onAddRecord }: RecordsProps = {}) {
           type: 'image/png',
           blob: blob
         });
-        setShowSuccessPopup(true);
-        playSuccessSound();
-        setTimeout(() => setShowSuccessPopup(false), 3000);
-
-      } catch (e) {
-        const link = document.createElement('a');
-        link.download = `របាយការណ៍បច្ច័យ_${selectedPeriod.name}.png`;
-        link.href = dataUrl;
-        link.click();
-        setShowSuccessPopup(true);
-        playSuccessSound();
-        setTimeout(() => setShowSuccessPopup(false), 3000);
+      } catch {
+        // The download can still succeed when the local archive is full.
       }
+      const link = document.createElement('a');
+      link.download = `របាយការណ៍បច្ច័យ_${selectedPeriod.name}.png`;
+      link.href = dataUrl;
+      if (exportScope !== offlineScope()) return;
+      link.click();
+      setShowSuccessPopup(true);
+      playSuccessSound();
+      setTimeout(() => setShowSuccessPopup(false), 3000);
     } catch (err) {
       console.error('Error downloading image:', err);
     } finally {
@@ -514,7 +516,7 @@ export default function Records({ userRole, onAddRecord }: RecordsProps = {}) {
     setNewRecordType(record.type);
     setNewDescription(record.description);
     setNewAmount(record.amount.toString());
-    setNewDate(record.record_date || new Date().toISOString().split('T')[0]);
+    setNewDate(record.record_date || getCambodiaDateOffset(0).dateKey);
     setNewNote(record.note || '');
     setIsHighLevel(record.is_high_level || false);
     setIsEditRecordModalOpen(true);
@@ -651,6 +653,7 @@ export default function Records({ userRole, onAddRecord }: RecordsProps = {}) {
     if (!dateStr) return '-';
     const date = new Date(dateStr);
     return date.toLocaleDateString('en-GB', {
+      timeZone: 'Asia/Phnom_Penh',
       day: '2-digit',
       month: 'short',
       year: 'numeric'
@@ -1008,7 +1011,7 @@ export default function Records({ userRole, onAddRecord }: RecordsProps = {}) {
                     setNewDescription('');
                     setNewAmount('');
                     setNewNote('');
-                    setNewDate(new Date().toISOString().split('T')[0]);
+                    setNewDate(getCambodiaDateOffset(0).dateKey);
                     setNewNotifyPublic(false);
                     setAddToRoofFund(false);
                     setIsHighLevel(false);
@@ -1181,7 +1184,7 @@ export default function Records({ userRole, onAddRecord }: RecordsProps = {}) {
       <div className="absolute top-0 left-[-9999px] opacity-0 pointer-events-none">
         <div ref={reportRef} className="bg-white p-10 font-battambang text-gray-900 w-[800px] shadow-none">
           <div className="text-center mb-8 border-b-2 border-gray-800 pb-6">
-            <h1 className="text-3xl mb-2 text-gray-900" style={{ fontFamily: 'Koulen, "Khmer OS Kulen", sans-serif' }}>វត្តវារីបាការាម (ហៅ វត្តស្នាយដួច)</h1>
+            <h1 className="text-3xl mb-2 text-gray-900" style={{ fontFamily: 'Rajdhani, Moul, serif' }}>វត្តវារីបាការាម (ហៅ វត្តស្នាយដួច)</h1>
             <h2 className="text-3xl font-moul mb-3 text-[#163F48]">របាយការណ៍បច្ច័យ</h2>
             <p className="text-xl ">{selectedPeriod?.name} {selectedPeriod?.date_range_text ? `(${selectedPeriod.date_range_text})` : ''}</p>
           </div>
@@ -1637,7 +1640,7 @@ export default function Records({ userRole, onAddRecord }: RecordsProps = {}) {
                       </div>
 
                       <div className="flex flex-col items-center pt-3">
-                        <h1 className="text-[42px] text-orange-700 mb-2 drop-shadow-none leading-normal " style={{ fontFamily: '"Khmer OS Kulen", Koulen, cursive' }}>លិខិតថ្លែងអំណរគុណ</h1>
+                        <h1 className="text-[42px] text-orange-700 mb-2 drop-shadow-none leading-normal " style={{ fontFamily: 'Rajdhani, Moul, serif' }}>លិខិតថ្លែងអំណរគុណ</h1>
                         <div className="flex items-center justify-center space-x-3">
                           <div className="h-[2px] bg-orange-400/50 w-20 rounded-full"></div>
                           <span className="text-orange-500 text-xl font-moul">៙ ៚</span>
@@ -1653,9 +1656,9 @@ export default function Records({ userRole, onAddRecord }: RecordsProps = {}) {
                       
                       <div className="px-6 py-1 mb-2 border-b border-dashed border-orange-400 min-w-[350px] max-w-[700px] flex justify-center">
                         <h3 
-                          className="text-indigo-900 leading-normal pb-1 whitespace-nowrap" 
+                          className="text-indigo-900 leading-[1.7] pb-1 text-center whitespace-pre-line wrap-anywhere"
                           style={{ 
-                            fontFamily: '"Khmer OS Kulen", Koulen, cursive',
+                            fontFamily: 'Rajdhani, Moul, serif',
                             fontSize: certificateRecord.description.length > 40 ? '22px' : certificateRecord.description.length > 30 ? '26px' : certificateRecord.description.length > 20 ? '32px' : '40px'
                           }}
                         >
@@ -1738,7 +1741,7 @@ export default function Records({ userRole, onAddRecord }: RecordsProps = {}) {
             </div>
             <div>
               <p className="text-emerald-800 dark:text-emerald-300  text-[15px]">ជោគជ័យ!</p>
-              <p className="text-emerald-600/80 dark:text-emerald-400/80 text-[13px] font-medium leading-normal">បានរក្សាទុករបាយការណ៍។ សូមចូលទៅកាន់ផ្ទាំងរបាយការណ៍ដើម្បីមើល។</p>
+              <p className="text-emerald-600/80 dark:text-emerald-400/80 text-[13px] font-medium leading-normal">បានរៀបចំរូបភាពសម្រាប់ទាញយក។</p>
             </div>
           </motion.div>
         )}

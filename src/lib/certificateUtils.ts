@@ -1,4 +1,4 @@
-import { scopedFiles } from './offlineScope';
+import { scopedFiles, offlineScope } from './offlineScope';
 import localforage from 'localforage';
 
 export interface SavedCertificate {
@@ -46,6 +46,7 @@ export const downloadBlob = (blob: Blob, filename: string) => {
 };
 
 export const shareOrDownloadCertificate = async (blob: Blob, filename: string) => {
+  const scope = offlineScope();
   const isMobile = /Android|webOS|iPhone|iPad|iPod|BlackBerry|IEMobile|Opera Mini/i.test(navigator.userAgent);
   if (isMobile) {
     try {
@@ -58,6 +59,7 @@ export const shareOrDownloadCertificate = async (blob: Blob, filename: string) =
           });
           return;
         } catch (e) {
+          if ((e as Error)?.name === 'AbortError') return;
           console.log('Share failed, falling back to download', e);
         }
       }
@@ -65,5 +67,5 @@ export const shareOrDownloadCertificate = async (blob: Blob, filename: string) =
       console.log('File constructor or share API not supported, falling back to download', err);
     }
   }
-  downloadBlob(blob, filename);
+  if (scope === offlineScope()) downloadBlob(blob, filename);
 };

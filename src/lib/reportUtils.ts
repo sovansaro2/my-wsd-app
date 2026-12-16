@@ -1,4 +1,4 @@
-import { scopedFiles } from './offlineScope';
+import { scopedFiles, offlineScope } from './offlineScope';
 import localforage from 'localforage';
 
 export interface SavedReport {
@@ -47,6 +47,7 @@ export const downloadBlob = (blob: Blob, filename: string) => {
 };
 
 export const shareOrDownloadFile = async (blob: Blob, filename: string) => {
+  const scope = offlineScope();
   const isMobile = /Android|webOS|iPhone|iPad|iPod|BlackBerry|IEMobile|Opera Mini/i.test(navigator.userAgent);
 
   if (isMobile) {
@@ -60,6 +61,7 @@ export const shareOrDownloadFile = async (blob: Blob, filename: string) => {
           });
           return;
         } catch (e) {
+          if ((e as Error)?.name === 'AbortError') return;
           console.log('Share failed, falling back to download', e);
         }
       }
@@ -68,5 +70,5 @@ export const shareOrDownloadFile = async (blob: Blob, filename: string) => {
     }
   }
   
-  downloadBlob(blob, filename);
+  if (scope === offlineScope()) downloadBlob(blob, filename);
 };

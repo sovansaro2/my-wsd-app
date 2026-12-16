@@ -1,5 +1,7 @@
+import { uniqueRows } from '../lib/listRows';
+import { useCambodiaToday } from '../lib/useCambodiaToday';
 import { scopedStorage } from '../lib/offlineScope';
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { api } from '../lib/apiClient';
 import {
   CalendarDays,
@@ -69,6 +71,7 @@ export default function Dashboard({
   onNavigateTab,
   onOpenCalendar,
   isActive = true,
+  userRole,
 }: {
   onNavigateTab?: (
     tab:
@@ -92,7 +95,7 @@ export default function Dashboard({
   const [seils, setSeils] = useState<SeilPeriod[]>(() => {
     try {
       const cached = mirror.getItem('cached_seils');
-      return cached ? JSON.parse(cached) : [];
+      return cached ? uniqueRows<any>(JSON.parse(cached)) : [];
     } catch {
       return [];
     }
@@ -100,16 +103,20 @@ export default function Dashboard({
   const [categories, setCategories] = useState<ListCategory[]>(() => {
     try {
       const cached = mirror.getItem('cached_name_list_categories');
-      return cached ? JSON.parse(cached) : [];
+      return cached ? uniqueRows<any>(JSON.parse(cached)) : [];
     } catch {
       return [];
     }
   });
   const [loading, setLoading] = useState(() => seils.length === 0 && categories.length === 0);
+  const { date: today } = useCambodiaToday();
+  const request = useRef(0);
+  const [gifts, setGifts] = useState<Array<{ id: string; source_type: string; name: string; amount: number }>>([]);
+  const [giftError, setGiftError] = useState(false);
   const [error, setError] = useState('');
 
   useEffect(() => {
-    fetchData();
+    if (isActive !== false) fetchData();
 
     const onDataRefreshed = () => {
       fetchData(true);
@@ -117,37 +124,51 @@ export default function Dashboard({
 
     window.addEventListener('wsd-data-refreshed', onDataRefreshed);
     return () => {
+      request.current++;
       window.removeEventListener('wsd-data-refreshed', onDataRefreshed);
     };
-  }, []);
+  }, [isActive]);
 
   const fetchData = async (silent = false) => {
-    try {
-      if (!silent && seils.length === 0 && categories.length === 0) {
-        setLoading(true);
+    const id = ++request.current;
+    if (!silent && !seils.length && !categories.length) setLoading(true);
+    // The public donor endpoint already applies consent and cross-list reconciliation.
+    void api.get100kDonors().then(rows => {
+      if (request.current !== id) return;
+      if (!Array.isArray(rows)) throw Error('Invalid donor response');
+      setGifts(rows);
+      setGiftError(false);
+    }).catch(() => {
+      if (request.current === id) {
+        setGifts([]);
+        setGiftError(true);
       }
-      const [seilData, categoriesData] = await Promise.all([
-        api.getSeilPeriods().catch(() => []),
-        api.getNameListCategories().catch(() => []),
-      ]);
-      const nextSeils = seilData || [];
-      const nextCategories = categoriesData || [];
-      setSeils(nextSeils);
-      setCategories(nextCategories);
+    });
+    const results = await Promise.allSettled([
+      api.getSeilPeriods().then(rows => uniqueRows<SeilPeriod>(rows)),
+      api.getNameListCategories().then(rows => uniqueRows<ListCategory>(rows)),
+    ]);
+    if (request.current !== id) return;
+    let failed = false;
+    const [periods, lists] = results;
+    if (periods.status === 'fulfilled') setSeils(periods.value);
+    if (lists.status === 'fulfilled') setCategories(lists.value);
+    results.forEach((result, index) => {
+      if (result.status === 'rejected') {
+        failed = true;
+        return;
+      }
+      const rows = result.value;
       try {
-        mirror.setItem('cached_seils', JSON.stringify(nextSeils));
-        mirror.setItem('cached_name_list_categories', JSON.stringify(nextCategories));
+        mirror.setItem(index === 0 ? 'cached_seils' : 'cached_name_list_categories', JSON.stringify(rows));
       } catch {}
-    } catch (err: any) {
-      setError(err.message || 'Error loading dashboard');
-    } finally {
-      setLoading(false);
-    }
+    });
+    setError(failed ? (isKm ? 'ទិន្នន័យមិនទាន់ពេញលេញ។ សាកល្បងម្ដងទៀត' : 'Incomplete data. Retry') : '');
+    setLoading(false);
   };
 
   if (loading) return <LoadingScreen />;
 
-  const today = new Date();
   const dayNumber = String(today.getDate()).padStart(2, '0');
   const monthLabel = isKm ? KHMER_MONTHS[today.getMonth()] : EN_MONTHS[today.getMonth()];
 
@@ -199,7 +220,7 @@ export default function Dashboard({
     <div className="flex flex-col space-y-3.5 pb-2">
       {error && (
         <div className="wsd-surface-solid text-[var(--wsd-danger)] px-4 py-3 rounded-[16px] text-sm">
-          {error}
+          <button onClick={() => fetchData()}>{error}</button>
         </div>
       )}
 
@@ -244,7 +265,7 @@ export default function Dashboard({
 
             {/* Compact Horizontal Tiles: Benefactors & Reports */}
             <div className="col-span-7 lg:col-span-4 flex flex-col gap-2.5">
-              {horizontalBentoItems.map((item) => {
+              {horizontalBentoItems.filter(item => item.id !== 'reports' || userRole === 'admin').map((item) => {
                 const Icon = item.icon;
                 return (
                   <button
@@ -296,14 +317,32 @@ export default function Dashboard({
 
         {/* Compact Editorial Statistics Strip + Two Integrated List Rows */}
         <div className="lg:col-span-5 lg:order-2 flex flex-col">
-          <ListSummaryCard
+          {!error && <ListSummaryCard
             seils={seils}
             categories={categories}
             language={language}
             onNavigateTab={(tab) => onNavigateTab?.(tab)}
-          />
+          />}
         </div>
       </div>
+      {giftError && (
+        <button onClick={() => fetchData(true)}>
+          {isKm ? 'មិនអាចផ្ទុកបញ្ជីសប្បុរសជន។ សាកល្បងម្ដងទៀត' : 'Cannot load donors. Retry'}
+        </button>
+      )}
+      {gifts.length > 0 && (
+        <section>
+          <h2 className="font-title">{isKm ? 'សប្បុរសជនចាប់ពី ១០០,០០០ រៀល' : 'Donations of 100,000 KHR and above'}</h2>
+          <ul className="divide-y divide-[var(--wsd-hairline)]">
+            {gifts.map(gift => (
+              <li key={gift.source_type + ':' + gift.id} className="flex justify-between gap-3 py-2 text-sm">
+                <span className="wrap-anywhere">{gift.name}</span>
+                <span className="font-semibold tabular-nums whitespace-nowrap">{gift.amount.toLocaleString('en-US')} ៛</span>
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
     </div>
   );
 }

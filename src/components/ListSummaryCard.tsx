@@ -27,20 +27,17 @@ interface ListSummaryCardProps {
   onNavigateTab?: (tab: 'records' | 'categories') => void;
 }
 
-const CLOSED_CATEGORY_NAMES = new Set([
-  'បញ្ជីឈ្មោះបុណ្យផ្កា',
-  'ទិញកណ្ដឹងដាក់ដំបូលព្រះវិហារ',
-  'ឈ្មោះអ្នកទិញកណ្ដឹងដាក់ព្រះវិហារ',
-  'ទិញកម្រាលព្រំ (វគ្គ១)',
-  'ឈ្មោះអ្នកទិញកម្រាលព្រំ វគ្គ១',
-]);
-
-const isCategoryClosed = (cat: ListCategory): boolean => {
-  if (typeof cat.is_closed === 'boolean') return cat.is_closed;
-  if (cat.status === 'closed' || cat.status === 'completed') return true;
-  if (cat.status === 'open' || cat.status === 'active') return false;
-  return CLOSED_CATEGORY_NAMES.has((cat.name || '').trim());
-};
+function statusCounts(rows: Array<{ is_closed?: boolean; status?: string }>) {
+  let open = 0;
+  let closed = 0;
+  for (const row of rows) {
+    if (typeof row.is_closed === 'boolean') row.is_closed ? closed++ : open++;
+    else if (row.status === 'closed' || row.status === 'completed') closed++;
+    else if (row.status === 'open' || row.status === 'active') open++;
+    else return { open: null, closed: null };
+  }
+  return { open, closed };
+}
 
 const toKhmerNum = (num: number | string): string => {
   const khmerNumbers = ['០', '១', '២', '៣', '៤', '៥', '៦', '៧', '៨', '៩'];
@@ -60,24 +57,15 @@ export const ListSummaryCard: React.FC<ListSummaryCardProps> = ({
   onNavigateTab,
 }) => {
   const isKm = language === 'km';
-  const formatNum = (n: number) => (isKm ? toKhmerNum(n) : n.toString());
+  const formatNum = (n: number | null) => n === null ? '—' : (isKm ? toKhmerNum(n) : n.toString());
 
   const otherTotal = categories.length;
-  const otherClosedCount = categories.filter(isCategoryClosed).length;
-  const otherActiveCount = Math.max(0, otherTotal - otherClosedCount);
-
   const financeTotal = seils.length;
-  const hasExplicitSeilStatus = seils.some((s) => typeof s.is_closed === 'boolean' || !!s.status);
-  const financeActiveCount = hasExplicitSeilStatus
-    ? seils.filter((s) => s.is_closed === false || s.status === 'open' || s.status === 'active').length
-    : financeTotal > 0
-      ? 1
-      : 0;
-  const financeClosedCount = Math.max(0, financeTotal - financeActiveCount);
-
+  const { open: otherActiveCount, closed: otherClosedCount } = statusCounts(categories);
+  const { open: financeActiveCount, closed: financeClosedCount } = statusCounts(seils);
+  const totalOpen = otherActiveCount === null || financeActiveCount === null ? null : otherActiveCount + financeActiveCount;
+  const totalClosed = totalOpen === null ? null : otherTotal + financeTotal - totalOpen;
   const totalAll = otherTotal + financeTotal;
-  const totalOpen = otherActiveCount + financeActiveCount;
-  const totalClosed = otherClosedCount + financeClosedCount;
 
   const breakdownItems: Array<{
     key: 'records' | 'categories';
@@ -85,8 +73,8 @@ export const ListSummaryCard: React.FC<ListSummaryCardProps> = ({
     subtitle: string;
     icon: React.ReactNode;
     total: number;
-    open: number;
-    closed: number;
+    open: number | null;
+    closed: number | null;
   }> = [
     {
       key: 'records',
@@ -122,7 +110,7 @@ export const ListSummaryCard: React.FC<ListSummaryCardProps> = ({
               onClick={() => onNavigateTab('records')}
               className="inline-flex items-center gap-0.5 text-[12px] text-[var(--wsd-accent)] hover:opacity-80 transition-opacity cursor-pointer whitespace-nowrap leading-[1.5]"
             >
-              <span>{isKm ? 'មើលទាំងអស់' : 'View all'}</span>
+              <span>{isKm ? 'បញ្ជីហិរញ្ញវត្ថុ' : 'Finance lists'}</span>
               <ChevronRight className="w-3.5 h-3.5 stroke-[1.8] shrink-0" />
             </button>
           ) : undefined

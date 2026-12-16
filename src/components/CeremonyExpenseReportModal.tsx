@@ -1,10 +1,12 @@
+import { getCambodiaDateOffset } from '../../shared/calendarReminders';
+import { cambodiaTimestamp, printDocument } from '../lib/documentOutput';
 import { offlineScope } from '../lib/offlineScope';
 import { useState, useRef } from 'react';
 import { Download, X, Edit3, Check, FileSpreadsheet, Share2, Loader2, Printer, FileText } from 'lucide-react';
-import { toPng } from 'html-to-image';
+import { expenseCanvas, addExpensePages } from '../lib/expenseOutput';
 import { jsPDF } from 'jspdf';
 import ExcelJS from 'exceljs';
-import { FONT_EMBED_CSS } from '../lib/fontEmbed';
+
 import { saveReport, shareOrDownloadFile, downloadBlob } from '../lib/reportUtils';
 import { playSuccessSound } from '../lib/sound';
 import { khmerNumberToWords } from '../lib/khmerNumberToWords';
@@ -51,15 +53,14 @@ export default function CeremonyExpenseReportModal({
   const [showSuccessToast, setShowSuccessToast] = useState(false);
   const [includeSignatureImage, setIncludeSignatureImage] = useState(true);
 
-  const now = new Date();
+  const now = getCambodiaDateOffset(0).date;
   const monthsKhmer = ['មករា', 'កុម្ភៈ', 'មីនា', 'មេសា', 'ឧសភា', 'មិថុនា', 'កក្កដា', 'សីហា', 'កញ្ញា', 'តុលា', 'វិច្ឆិកា', 'ធ្នូ'];
   const dayStr = toKhmerNum(now.getDate().toString().padStart(2, '0'));
   const monthStr = monthsKhmer[now.getMonth()];
   const yearStr = toKhmerNum(now.getFullYear());
 
   // Formatted date string matching screenshot (e.g. 11/09/2026, 06:42:28)
-  const headerTimestamp = `${now.toLocaleDateString('en-GB')}, ${now.toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit', second: '2-digit' })}`;
-
+  const headerTimestamp = cambodiaTimestamp(new Date());
   // State for editable A5 content
   const [pagodaName, setPagodaName] = useState('វត្តវារីបាការាម (ស្នាយដួច)');
   const [reportTitle, setReportTitle] = useState('របាយការណ៍បច្ច័យ');
@@ -86,28 +87,14 @@ export default function CeremonyExpenseReportModal({
   const col2Total = col2Records.reduce((sum, r) => sum + (Number(r.amount) || 0), 0);
 
   const handlePrint = () => {
-    window.print();
+    void printDocument(reportRef.current, 'A5');
   };
 
   const handleDownloadImage = async () => {
     if (!reportRef.current) return;
     setDownloadingType('image');
     try {
-      await new Promise(r => setTimeout(r, 200));
-      const width = 560;
-      const height = reportRef.current.scrollHeight;
-
-      const dataUrl = await toPng(reportRef.current, {
-        backgroundColor: '#ffffff',
-        width,
-        height,
-        pixelRatio: 2.5,
-        fontEmbedCSS: FONT_EMBED_CSS,
-        style: {
-          width: '560px',
-          margin: '0',
-        },
-      });
+      const dataUrl = (await expenseCanvas(reportRef.current, 2.5)).toDataURL();
 
       const blob = await (await fetch(dataUrl)).blob();
       if (exportScope !== offlineScope()) return;
@@ -117,6 +104,7 @@ export default function CeremonyExpenseReportModal({
         blob: blob,
       });
 
+      if (exportScope !== offlineScope()) return;
       downloadBlob(blob, `របាយការណ៍បច្ច័យ_${categoryName}_A5.png`);
       setShowSuccessToast(true);
       playSuccessSound();
@@ -132,21 +120,7 @@ export default function CeremonyExpenseReportModal({
     if (!reportRef.current) return;
     setDownloadingType('pdf');
     try {
-      await new Promise(r => setTimeout(r, 200));
-      const width = 560;
-      const height = reportRef.current.scrollHeight;
-
-      const dataUrl = await toPng(reportRef.current, {
-        backgroundColor: '#ffffff',
-        width,
-        height,
-        pixelRatio: 2,
-        fontEmbedCSS: FONT_EMBED_CSS,
-        style: {
-          width: '560px',
-          margin: '0',
-        },
-      });
+      const canvas = await expenseCanvas(reportRef.current);
 
       // Genuine A5 standard format in jsPDF
       const pdf = new jsPDF({
@@ -155,11 +129,7 @@ export default function CeremonyExpenseReportModal({
         format: 'a5',
       });
 
-      const imgProps = pdf.getImageProperties(dataUrl);
-      const pdfWidth = pdf.internal.pageSize.getWidth(); // 148 mm
-      const pdfHeight = (imgProps.height * pdfWidth) / imgProps.width;
-
-      pdf.addImage(dataUrl, 'PNG', 0, 0, pdfWidth, pdfHeight);
+      addExpensePages(pdf, canvas);
       const pdfBlob = pdf.output('blob');
 
       if (exportScope !== offlineScope()) return;
@@ -169,6 +139,7 @@ export default function CeremonyExpenseReportModal({
         blob: pdfBlob,
       });
 
+      if (exportScope !== offlineScope()) return;
       downloadBlob(pdfBlob, `របាយការណ៍បច្ច័យ_${categoryName}_A5.pdf`);
       setShowSuccessToast(true);
       playSuccessSound();
@@ -195,12 +166,8 @@ export default function CeremonyExpenseReportModal({
       ];
 
       // Title rows
-      worksheet.spliceRows(1, 0, [
-        [pagodaName],
-        [reportTitle],
-        [subtitleText],
-        [],
-      ]);
+      worksheet.spliceRows(1, 0, [pagodaName], [reportTitle], [subtitleText], []);
+      for (let row = 1; row <= 3; row++) worksheet.mergeCells(row, 1, row, 5);
 
       // Add records
       records.forEach((r, idx) => {
@@ -222,7 +189,19 @@ export default function CeremonyExpenseReportModal({
         note: totalExpenseInWords,
       });
 
-      totalRow.font = { bold: true };
+      worksheet.eachRow((row, index) => {
+        row.eachCell((cell, col) => {
+          const numeric = typeof cell.value === 'number';
+          cell.font = {
+            name: numeric ? 'Rajdhani' : index <= 2 ? 'Moul' : 'Battambang',
+            size: 12, bold: index === 5 || index === totalRow.number,
+          };
+          cell.alignment = { vertical: 'middle', wrapText: true,
+            horizontal: index <= 5 || col === 1 ? 'center' : numeric ? 'right' : 'left' };
+          if (numeric && col === 4) cell.numFmt = '#,##0" ៛"';
+        });
+      });
+      worksheet.pageSetup = { fitToPage: true, fitToWidth: 1, fitToHeight: 0, printTitlesRow: '1:5' };
 
       const buffer = await workbook.xlsx.writeBuffer();
       const blob = new Blob([buffer], { type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' });
@@ -234,6 +213,7 @@ export default function CeremonyExpenseReportModal({
         blob: blob,
       });
 
+      if (exportScope !== offlineScope()) return;
       downloadBlob(blob, `របាយការណ៍បច្ច័យ_${categoryName}.xlsx`);
       setShowSuccessToast(true);
       playSuccessSound();
@@ -249,21 +229,10 @@ export default function CeremonyExpenseReportModal({
     if (!reportRef.current) return;
     setDownloadingType('share');
     try {
-      const width = 560;
-      const height = reportRef.current.scrollHeight;
-      const dataUrl = await toPng(reportRef.current, {
-        backgroundColor: '#ffffff',
-        width,
-        height,
-        pixelRatio: 2,
-        fontEmbedCSS: FONT_EMBED_CSS,
-        style: {
-          width: '560px',
-          margin: '0',
-        },
-      });
+      const dataUrl = (await expenseCanvas(reportRef.current)).toDataURL();
 
       const blob = await (await fetch(dataUrl)).blob();
+      if (exportScope !== offlineScope()) return;
       await shareOrDownloadFile(blob, `របាយការណ៍បច្ច័យ_${categoryName}_A5.png`);
       setShowSuccessToast(true);
       playSuccessSound();
@@ -281,35 +250,6 @@ export default function CeremonyExpenseReportModal({
         onClick={onClose}
         className="w-full h-full flex items-center justify-center px-2 sm:px-4 pt-[max(0.5rem,env(safe-area-inset-top))] pb-[max(0.5rem,env(safe-area-inset-bottom))] bg-[#031F18]/65 dark:bg-black/75 backdrop-blur-md overflow-y-auto"
       >
-        {/* Print CSS specifically for standard A5 Sheet (148mm x 210mm) */}
-        <style>{`
-          @media print {
-            @page {
-              size: A5 portrait;
-              margin: 6mm;
-            }
-            body * {
-              visibility: hidden !important;
-            }
-            #ceremony-expense-a5-sheet, #ceremony-expense-a5-sheet * {
-              visibility: visible !important;
-            }
-            #ceremony-expense-a5-sheet {
-              position: fixed !important;
-              left: 0 !important;
-              top: 0 !important;
-              width: 136mm !important;
-              max-width: 136mm !important;
-              min-height: 198mm !important;
-              box-shadow: none !important;
-              border: none !important;
-              margin: 0 !important;
-              padding: 4mm !important;
-              background: #ffffff !important;
-            }
-          }
-        `}</style>
-
         {/* Modal Card - Floating exactly like screenshot IMG_2855.png */}
         <div
           role="dialog"
@@ -512,7 +452,7 @@ export default function CeremonyExpenseReportModal({
             <div className="text-center mb-4">
               <h1
                 className="text-lg sm:text-xl font-bold mb-1 text-gray-900"
-                style={{ fontFamily: 'Koulen, "Khmer OS Kulen", sans-serif' }}
+                style={{ fontFamily: 'Rajdhani, Moul, serif' }}
               >
                 {pagodaName}
               </h1>
@@ -550,11 +490,12 @@ export default function CeremonyExpenseReportModal({
                   {col1Records.length > 0 ? (
                     col1Records.map(r => (
                       <div
+                        data-expense
                         key={r.id}
                         className="flex justify-between items-start text-xs sm:text-[13px] border-b border-gray-200 pb-1.5 pt-0.5"
                       >
                         <div className="pr-2 min-w-0">
-                          <span className="text-gray-900 font-medium block truncate leading-snug">
+                          <span className="text-gray-900 font-medium block wrap-anywhere leading-relaxed">
                             {r.name}
                           </span>
                           {r.referrer && (
@@ -593,11 +534,12 @@ export default function CeremonyExpenseReportModal({
                   {col2Records.length > 0 ? (
                     col2Records.map(r => (
                       <div
+                        data-expense
                         key={r.id}
                         className="flex justify-between items-start text-xs sm:text-[13px] border-b border-gray-200 pb-1.5 pt-0.5"
                       >
                         <div className="pr-2 min-w-0">
-                          <span className="text-gray-900 font-medium block truncate leading-snug">
+                          <span className="text-gray-900 font-medium block wrap-anywhere leading-relaxed">
                             {r.name}
                           </span>
                           {r.referrer && (

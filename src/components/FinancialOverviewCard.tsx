@@ -1,3 +1,4 @@
+import { uniqueRows } from '../lib/listRows';
 import { cachedProfile as readOwnedProfile, scopedStorage } from '../lib/offlineScope';
 import { useState, useEffect, useCallback, useRef } from 'react';
 import { Eye, EyeOff, ShieldCheck, X, Loader2 } from 'lucide-react';
@@ -105,7 +106,7 @@ export default function FinancialOverviewCard({
   const { t, language } = useLanguage();
   const mirror = scopedStorage();
   const [loading, setLoading] = useState(true);
-  const [seilCount, setSeilCount] = useState(0);
+  const [seilCount, setSeilCount] = useState<number | null>(null);
   // Protected balance numbers stay strictly null until server-side PIN verification succeeds
   const [balanceData, setBalanceData] = useState<ProtectedBalanceData | null>(null);
 
@@ -196,19 +197,21 @@ export default function FinancialOverviewCard({
       const cachedSeils = mirror.getItem('cached_seils');
       if (cachedSeils) {
         const parsed = JSON.parse(cachedSeils);
-        if (Array.isArray(parsed)) setSeilCount(parsed.length);
+        if (Array.isArray(parsed)) setSeilCount(uniqueRows(parsed).length);
       }
       // Remove any legacy privileged financial cache from shared localStorage
       mirror.removeItem('cached_financials');
       mirror.removeItem('cached_financial_balance');
     } catch {}
 
+    let revision = 0;
     const fetchPublicSeilCount = async () => {
+      const current = ++revision;
       try {
         setLoading(true);
         const seilData = await api.getSeilPeriods();
-        if (!cancelled && Array.isArray(seilData)) {
-          setSeilCount(seilData.length);
+        if (!cancelled && revision === current && Array.isArray(seilData)) {
+          setSeilCount(uniqueRows(seilData).length);
           try {
             mirror.setItem('cached_seils', JSON.stringify(seilData));
           } catch {}
@@ -216,12 +219,14 @@ export default function FinancialOverviewCard({
       } catch (err) {
         console.warn('Could not refresh seil count:', err);
       } finally {
-        if (!cancelled) setLoading(false);
+        if (!cancelled && current === revision) setLoading(false);
       }
     };
 
     fetchPublicSeilCount();
+    window.addEventListener('wsd-data-refreshed', fetchPublicSeilCount);
     return () => {
+      window.removeEventListener('wsd-data-refreshed', fetchPublicSeilCount);
       cancelled = true;
     };
   }, [isNonAdmin]);
@@ -341,7 +346,7 @@ export default function FinancialOverviewCard({
         balance: Number(protectedBalance?.balance) || 0,
         total_income: Number(protectedBalance?.total_income) || 0,
         total_expense: Number(protectedBalance?.total_expense) || 0,
-        seil_count: Number(protectedBalance?.seil_count) || seilCount,
+        seil_count: protectedBalance?.seil_count ?? seilCount ?? 0,
       });
       if (typeof protectedBalance?.seil_count === 'number') {
         setSeilCount(protectedBalance.seil_count);
@@ -413,7 +418,7 @@ export default function FinancialOverviewCard({
           <div className="flex items-center justify-between gap-3 pb-3 border-b border-slate-100 dark:border-white/[0.06]">
             <div className="min-w-0">
               <span className="text-[11px] sm:text-xs font-medium text-slate-400 dark:text-slate-400 block">
-                {t('dashboard_total_report', { count: seilCount > 0 ? seilCount : '...' })}
+                {t('dashboard_total_report', { count: seilCount ?? (loading ? '...' : '—') })}
               </span>
               <h2 className="text-[13px] sm:text-sm font-semibold text-[#0F1F1B] dark:text-slate-100 leading-snug mt-0.5">
                 {t('dashboard_actual_balance')}

@@ -1,3 +1,4 @@
+import { getCambodiaDateOffset } from '../../shared/calendarReminders';
 import { scopedStorage, offlineScope } from '../lib/offlineScope';
 import React, { useState, useEffect, useRef, useCallback, lazy, Suspense } from 'react';
 import { api } from '../lib/apiClient';
@@ -27,7 +28,7 @@ const toKhmerNum = (num: number | string) => {
 };
 
 const getKhmerDate = () => {
-  const d = new Date();
+  const d = getCambodiaDateOffset(0).date;
   const day = toKhmerNum(d.getDate().toString().padStart(2, '0'));
   const months = ['មករា', 'កុម្ភៈ', 'មីនា', 'មេសា', 'ឧសភា', 'មិថុនា', 'កក្កដា', 'សីហា', 'កញ្ញា', 'តុលា', 'វិច្ឆិកា', 'ធ្នូ'];
   const month = months[d.getMonth()];
@@ -468,6 +469,7 @@ export default function NameLists({ userRole, onManageNameLists }: { userRole?: 
     if (!certificateRef.current || !certificateRecord) return;
     setDownloadingType('image');
     try {
+      await document.fonts.ready;
       const images = Array.from(certificateRef.current.querySelectorAll('img')) as HTMLImageElement[];
       await Promise.all(
         images.map((img) => {
@@ -506,18 +508,17 @@ export default function NameLists({ userRole, onManageNameLists }: { userRole?: 
           type: 'image/png',
           blob: blob
         });
-        setShowSuccessPopup(true);
-        playSuccessSound();
-        setTimeout(() => setShowSuccessPopup(false), 3000);
-      } catch (e) {
-        const link = document.createElement('a');
-        link.download = `${certificateRecord.name}.png`;
-        link.href = dataUrl;
-        link.click();
-        setShowSuccessPopup(true);
-        playSuccessSound();
-        setTimeout(() => setShowSuccessPopup(false), 3000);
+      } catch {
+        // The download can still succeed when the local archive is full.
       }
+      const link = document.createElement('a');
+      link.download = `${certificateRecord.name}.png`;
+      link.href = dataUrl;
+      if (exportScope !== offlineScope()) return;
+      link.click();
+      setShowSuccessPopup(true);
+      playSuccessSound();
+      setTimeout(() => setShowSuccessPopup(false), 3000);
     } catch (err) {
       console.error('Error downloading certificate', err);
     } finally {
@@ -530,6 +531,7 @@ export default function NameLists({ userRole, onManageNameLists }: { userRole?: 
     if (!certificateRef.current || !certificateRecord) return;
     setDownloadingType('share');
     try {
+      await document.fonts.ready;
       const images = Array.from(certificateRef.current.querySelectorAll('img')) as HTMLImageElement[];
       await Promise.all(
         images.map((img) => {
@@ -563,16 +565,19 @@ export default function NameLists({ userRole, onManageNameLists }: { userRole?: 
       
       if (navigator.share && navigator.canShare && navigator.canShare({ files: [fileObj] })) {
         try {
+          if (exportScope !== offlineScope()) return;
           await navigator.share({
             title: 'អនុមោទនាប័ត្រ',
             files: [fileObj]
           });
         } catch (shareErr: any) {
+          if (shareErr?.name === 'AbortError') return;
           console.warn('Share failed, falling back to download:', shareErr);
           if (shareErr.name !== 'AbortError') {
              const link = document.createElement('a');
              link.download = `អនុមោទនាប័ត្រ_${certificateRecord.name}.png`;
              link.href = dataUrl;
+             if (exportScope !== offlineScope()) return;
              link.click();
           }
         }
@@ -580,6 +585,7 @@ export default function NameLists({ userRole, onManageNameLists }: { userRole?: 
         const link = document.createElement('a');
         link.download = `អនុមោទនាប័ត្រ_${certificateRecord.name}.png`;
         link.href = dataUrl;
+        if (exportScope !== offlineScope()) return;
         link.click();
       }
     } catch (err) {
@@ -593,6 +599,7 @@ export default function NameLists({ userRole, onManageNameLists }: { userRole?: 
     if (!certificateRef.current || !certificateRecord) return;
     setDownloadingType('pdf');
     try {
+      await document.fonts.ready;
       const images = Array.from(certificateRef.current.querySelectorAll('img')) as HTMLImageElement[];
       await Promise.all(
         images.map((img) => {
@@ -1746,7 +1753,7 @@ export default function NameLists({ userRole, onManageNameLists }: { userRole?: 
                         <div className="relative z-30 flex flex-col items-center mt-2 mb-0 space-y-1 text-center">
                           <div className="flex items-center justify-center space-x-3 mb-1">
                             <svg width="24" height="12" viewBox="0 0 30 15" fill="none"><path d="M30 7.5 C20 7.5 15 15 15 15 C15 15 10 7.5 0 7.5 C10 7.5 15 0 15 0 C15 0 20 7.5 30 7.5 Z" fill="#d4af37"/></svg>
-                            <h2 className="text-[38px] text-[#991b1b] font-normal leading-normal  drop-shadow-sm" style={{ fontFamily: '"Khmer OS Kulen", Koulen, cursive', textShadow: '2px 2px 0px rgba(212, 175, 55, 0.4)' }}>
+                            <h2 className="text-[38px] text-[#991b1b] font-normal leading-normal  drop-shadow-sm" style={{ fontFamily: 'Rajdhani, Moul, serif', textShadow: '2px 2px 0px rgba(212, 175, 55, 0.4)' }}>
                               បុណ្យកឋិនទានសាមគ្គី
                             </h2>
                             <svg width="24" height="12" viewBox="0 0 30 15" fill="none" className="transform scale-x-[-1]"><path d="M30 7.5 C20 7.5 15 15 15 15 C15 15 10 7.5 0 7.5 C10 7.5 15 0 15 0 C15 0 20 7.5 30 7.5 Z" fill="#d4af37"/></svg>
@@ -1782,7 +1789,7 @@ export default function NameLists({ userRole, onManageNameLists }: { userRole?: 
                               <h1 
                                 className="text-[#1e3a8a] leading-[1.7] py-0.5 text-center whitespace-pre-line break-words" 
                                 style={{ 
-                                  fontFamily: '"Khmer OS Muol Light", "Moul Light", Moul, serif',
+                                  fontFamily: 'Rajdhani, Moul, serif',
                                   fontSize: certificateRecord.name.includes('\n')
                                     ? (certificateRecord.name.length > 50 ? '20px' : certificateRecord.name.length > 30 ? '24px' : '28px')
                                     : (certificateRecord.name.length > 40 ? '24px' : certificateRecord.name.length > 30 ? '30px' : certificateRecord.name.length > 20 ? '36px' : '44px'),
@@ -1830,14 +1837,14 @@ export default function NameLists({ userRole, onManageNameLists }: { userRole?: 
                         <div className="relative z-30 flex justify-between items-end pb-0 px-8 font-battambang">
                           <div className="text-left">
                             <h4 className="text-[#991b1b] mb-2 text-[14px] font-moul">កម្មវិធីបុណ្យ</h4>
-                            <p className="text-gray-800 text-[14px] leading-[1.6]" style={{ fontFamily: "'Rajdhani', 'Kantumruy', 'Khmer OS Kantumruy', sans-serif" }}>
+                            <p className="text-gray-800 text-[14px] leading-[1.6]" style={{ fontFamily: "'Rajdhani', 'Battambang', 'Khmer OS Battambang', sans-serif" }}>
                               ថ្ងៃសៅរ៍-អាទិត្យ ៥-៦រោច ខែអស្សុជ ឆ្នាំមមី អដ្ឋស័ក ព.ស.២៥៧០<br/>
                               ត្រូវនឹងថ្ងៃទី៣១ ខែតុលា និងថ្ងៃទី០១ ខែវិច្ឆិកា ឆ្នាំ២០២៦
                             </p>
                           </div>
                           <div className="text-right">
                             <h4 className="text-[#991b1b] mb-2 text-[14px] font-moul">ទំនាក់ទំនង</h4>
-                            <p className="text-gray-800 text-[14px] leading-[1.6] text-right" style={{ fontFamily: "'Rajdhani', 'Kantumruy', 'Khmer OS Kantumruy', sans-serif" }}>
+                            <p className="text-gray-800 text-[14px] leading-[1.6] text-right" style={{ fontFamily: "'Rajdhani', 'Battambang', 'Khmer OS Battambang', sans-serif" }}>
                               016 759 264<br/>
                               016 407 774
                             </p>
@@ -1877,7 +1884,7 @@ export default function NameLists({ userRole, onManageNameLists }: { userRole?: 
                       </div>
 
                       <div className="flex flex-col items-center pt-3">
-                        <h1 className="text-[42px] text-orange-700 mb-2 drop-shadow-none leading-normal " style={{ fontFamily: '"Khmer OS Kulen", Koulen, cursive' }}>លិខិតថ្លែងអំណរគុណ</h1>
+                        <h1 className="text-[42px] text-orange-700 mb-2 drop-shadow-none leading-normal " style={{ fontFamily: 'Rajdhani, Moul, serif' }}>លិខិតថ្លែងអំណរគុណ</h1>
                         <div className="flex items-center justify-center space-x-3">
                           <div className="h-[2px] bg-orange-400/50 w-20 rounded-full"></div>
                           <span className="text-orange-500 text-xl font-moul">៙ ៚</span>
@@ -1895,7 +1902,7 @@ export default function NameLists({ userRole, onManageNameLists }: { userRole?: 
                         <h3 
                           className="text-indigo-900 leading-[1.7] pb-1 text-center whitespace-pre-line break-words" 
                           style={{ 
-                            fontFamily: '"Khmer OS Muol Light", "Moul Light", Moul, serif',
+                            fontFamily: 'Rajdhani, Moul, serif',
                             fontSize: certificateRecord.name.includes('\n')
                               ? (certificateRecord.name.length > 50 ? '18px' : certificateRecord.name.length > 30 ? '22px' : '26px')
                               : (certificateRecord.name.length > 40 ? '22px' : certificateRecord.name.length > 30 ? '26px' : certificateRecord.name.length > 20 ? '32px' : '40px')
@@ -1997,7 +2004,7 @@ export default function NameLists({ userRole, onManageNameLists }: { userRole?: 
             <div className="bg-emerald-500 rounded-full p-1">
               <Check className="w-4 h-4 sm:w-[18px] sm:h-[18px] text-white" />
             </div>
-            <span className="font-medium text-sm font-battambang">រក្សាទុកបានជោគជ័យ</span>
+            <span className="font-medium text-sm font-battambang">បានរៀបចំរូបភាពសម្រាប់ទាញយក។</span>
           </motion.div>
         )}
       </>

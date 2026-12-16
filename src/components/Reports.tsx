@@ -1,3 +1,4 @@
+import { cambodiaTimestamp } from '../lib/documentOutput';
 import { useState, useEffect } from 'react';
 import { ArrowLeft, FileText, Download, Trash2, FileImage, FileSpreadsheet, File as FileIcon, AlertTriangle, X, BarChart3, Database, Archive } from 'lucide-react';
 import { getReports, deleteReport, SavedReport, shareOrDownloadFile } from '../lib/reportUtils';
@@ -97,7 +98,7 @@ export default function Reports({ userRole, onBack }: { userRole: 'admin' | 'use
   const formatReportDate = (dateStr: string) => {
     try {
       const d = new Date(dateStr);
-      return d.toLocaleDateString('en-GB') + ', ' + d.toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit', second: '2-digit' });
+      return cambodiaTimestamp(d);
     } catch {
       return dateStr;
     }

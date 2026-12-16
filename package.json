@@ -19,7 +19,7 @@
     "cf:dev": "vite build && npx wrangler dev",
     "cf:deploy": "vite build && npx wrangler deploy",
     "test": "node scripts/regression.mjs",
-    "test:browser": "node scripts/browser.mjs && node scripts/offline-browser.mjs",
+    "test:browser": "node scripts/browser.mjs && node scripts/offline-browser.mjs && node scripts/daily-browser.mjs",
     "verify": "npm run lint && npm run build && npm test && npm run test:browser && npm run test:runtime && node scripts/check-assets.mjs",
     "test:runtime": "node scripts/runtime.mjs",
     "verify:ios": "cap sync ios && node scripts/check-assets.mjs --ios"

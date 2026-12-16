@@ -1,3 +1,5 @@
+import { inbox, noticeKey } from './lib/inbox';
+import { offlineScope } from './lib/offlineScope';
 import { cachedProfile as readOwnedProfile, scopedStorage } from './lib/offlineScope';
 import { useState, useEffect, useLayoutEffect, useRef, useCallback, lazy, Suspense, type ComponentType } from 'react';
 import {
@@ -490,17 +492,17 @@ export default function App() {
     try {
       const params = new URLSearchParams(window.location.search);
       if (params.get('open') === 'calendar') {
-        setActiveTab('calendar');
         params.delete('open');
         const nextQuery = params.toString();
         const nextUrl = `${window.location.pathname}${nextQuery ? `?${nextQuery}` : ''}${window.location.hash}`;
-        window.history.replaceState({}, '', nextUrl);
+        window.history.replaceState(window.history.state, '', nextUrl);
+        navigateToTab('calendar', { silentHaptic: true });
       }
     } catch {}
 
     const handleSwMessage = (event: MessageEvent) => {
       if (event.data?.type === 'OPEN_CALENDAR') {
-        setActiveTab('calendar');
+        navigateToTab('calendar', { silentHaptic: true });
       }
     };
 
@@ -601,31 +603,37 @@ export default function App() {
     } catch {}
     if (token) {
       fetchUserRole();
-      fetchNotifications();
-
-      const onFocus = () => fetchNotifications();
-      window.addEventListener('focus', onFocus);
-      
-      const interval = setInterval(fetchNotifications, 180000);
-      
-      return () => {
-        clearTimeout(prewarmTimer);
-        window.removeEventListener('auth-token-expired', onAuthExpired);
-        window.removeEventListener('storage', onStorageChange);
-        window.removeEventListener('online', handleOnlinePrewarm);
-        window.removeEventListener('focus', onFocus);
-        clearInterval(interval);
-      };
     } else {
       setIsInitializing(false);
-      return () => {
-        clearTimeout(prewarmTimer);
-        window.removeEventListener('auth-token-expired', onAuthExpired);
-        window.removeEventListener('storage', onStorageChange);
-        window.removeEventListener('online', handleOnlinePrewarm);
-      };
     }
+    return () => {
+      clearTimeout(prewarmTimer);
+      window.removeEventListener('auth-token-expired', onAuthExpired);
+      window.removeEventListener('storage', onStorageChange);
+      window.removeEventListener('online', handleOnlinePrewarm);
+    };
   }, []);
+
+  const inboxRequest = useRef(0);
+  useEffect(() => {
+    if (!currentUser?.id) return;
+    const refresh = () => void fetchNotifications();
+    const onRead = (event: StorageEvent) => {
+      if (event.key?.startsWith(offlineScope()) && event.key.includes('notifications')) refresh();
+    };
+    refresh();
+    window.addEventListener('focus', refresh);
+    window.addEventListener('wsd-data-refreshed', refresh);
+    window.addEventListener('storage', onRead);
+    const interval = setInterval(refresh, 180000);
+    return () => {
+      inboxRequest.current++;
+      window.removeEventListener('focus', refresh);
+      window.removeEventListener('wsd-data-refreshed', refresh);
+      window.removeEventListener('storage', onRead);
+      clearInterval(interval);
+    };
+  }, [currentUser?.id]);
 
   useEffect(() => {
     if (currentUser?.id) return syncEngine.startBackgroundSyncListener();
@@ -664,46 +672,37 @@ export default function App() {
   };
 
   const fetchNotifications = async () => {
-    const notificationStorage = scopedStorage();
+    const scope = offlineScope();
+    const notificationStorage = scopedStorage(scope);
+    const request = ++inboxRequest.current;
     try {
       const data = await api.getNotifications();
-      const clearedAt = notificationStorage.getItem('cleared_notifications_at');
-      
-      const list = Array.isArray(data) ? data : [];
-      const activeNotifications = clearedAt 
-        ? list.filter((n: any) => new Date(n.created_at).getTime() > new Date(clearedAt).getTime())
-        : list;
-
-      setNotifications(activeNotifications);
-      const lastRead = notificationStorage.getItem('last_read_notifications');
-      
-      if (activeNotifications.length > 0) {
-        if (!lastRead) {
-          setUnreadCount(activeNotifications.length);
-        } else {
-          const unread = activeNotifications.filter((n: any) => new Date(n.created_at).getTime() > new Date(lastRead).getTime());
-          setUnreadCount(unread.length);
-        }
-      } else {
-        setUnreadCount(0);
-      }
+      if (scope !== offlineScope() || request !== inboxRequest.current || !Array.isArray(data)) return;
+      const result = inbox(data, notificationStorage.getItem('cleared_notifications_at'),
+        notificationStorage.getItem('read_notifications'), notificationStorage.getItem('last_read_notifications'));
+      setNotifications(result.items);
+      setUnreadCount(result.unread);
     } catch (err: any) {
       console.warn('Notifications temporarily unavailable:', err);
     }
   };
 
+  useEffect(() => {
+    if (!showNotifications || !notifications.length) return;
+    const keys = JSON.stringify(notifications.map(noticeKey));
+    if (mirror.getItem('read_notifications') !== keys) mirror.setItem('read_notifications', keys);
+    setUnreadCount(0);
+  }, [showNotifications, notifications]);
+
   const handleOpenNotifications = () => {
     haptic.selection();
     setShowNotifications(true);
-    setUnreadCount(0);
-    if (notifications.length > 0) {
-      mirror.setItem('last_read_notifications', notifications[0].created_at);
-    }
+    void fetchNotifications();
   };
 
   const handleNativeRefresh = async () => {
     window.dispatchEvent(new CustomEvent('wsd-data-refreshed'));
-    await Promise.allSettled([fetchNotifications(), fetchUserRole()]);
+    await fetchUserRole();
   };
 
   const handleClearAllNotifications = async () => {
@@ -759,7 +758,6 @@ export default function App() {
     setUserRole(role);
     setActualRole(role);
     fetchUserRole();
-    fetchNotifications();
     api.prewarmOfflineDatabase().catch(() => {});
   };
 
@@ -1411,7 +1409,9 @@ export default function App() {
                   onClick={() => {
                     if (selectedNotification.target_tab === 'calendar') {
                       navigateToTab('calendar');
-                    } else if (selectedNotification.target_tab) {
+                    } else if (selectedNotification.target_tab === 'manage_name_lists') {
+                      navigateToTab(actualRole === 'admin' ? 'manage_name_lists' : 'categories');
+                    } else if (ROOT_TABS.includes(selectedNotification.target_tab)) {
                       navigateToTab(selectedNotification.target_tab as Tab);
                     }
                     setShowNotifications(false);
@@ -1550,6 +1550,7 @@ export default function App() {
               {visitedTabs.includes('calendar') && (
                 <div className={activeTab === 'calendar' ? 'animate-stack-push' : 'hidden'} aria-hidden={activeTab !== 'calendar'}>
                   <BuddhistCalendar
+                    key={userRole}
                     userRole={userRole}
                     onYearChange={setCalendarYear}
                     onBack={() => handleGoBack()}

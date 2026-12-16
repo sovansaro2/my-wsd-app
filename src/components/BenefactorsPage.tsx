@@ -1,3 +1,4 @@
+import { compareDonors, matchesDonor } from '../../shared/donorSearch';
 import { scopedStorage } from '../lib/offlineScope';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import {
@@ -75,10 +76,7 @@ const formatRecordDate = (dateStr: string) => {
   if (!dateStr) return '';
   const d = new Date(dateStr);
   if (isNaN(d.getTime())) return dateStr.split('T')[0] || dateStr;
-  const day = String(d.getDate()).padStart(2, '0');
-  const month = String(d.getMonth() + 1).padStart(2, '0');
-  const year = d.getFullYear();
-  return `${day}/${month}/${year}`;
+  return d.toLocaleDateString('en-GB', { timeZone: 'Asia/Phnom_Penh' });
 };
 
 const parseTimestamp = (dateStr: string): number => {
@@ -112,7 +110,7 @@ const flattenDonors = (donors: DonorGroup[]): FlatBenefactorRow[] => {
     });
   });
 
-  rows.sort((a, b) => b.timestamp - a.timestamp);
+  rows.sort((a, b) => b.timestamp - a.timestamp || compareDonors(a, b) || a.uid.localeCompare(b.uid));
   return rows;
 };
 
@@ -199,12 +197,7 @@ export default function BenefactorsPage({
   const filteredRecords = useMemo(() => {
     const q = searchTerm.trim().toLowerCase();
     if (!q) return records;
-    return records.filter(
-      (r) =>
-        r.name.toLowerCase().includes(q) ||
-        r.source_name.toLowerCase().includes(q) ||
-        r.note.toLowerCase().includes(q)
-    );
+    return records.filter(r => matchesDonor(q, r.name, r.source_name, r.note, r.amount, formatRecordDate(r.date)));
   }, [records, searchTerm]);
 
   const visibleRecords = useMemo(
@@ -216,7 +209,7 @@ export default function BenefactorsPage({
     setEditingRecord(row);
     setEditName(row.name);
     setEditAmount(row.amount.toString());
-    setEditDate(row.date ? row.date.split('T')[0] : '');
+    setEditDate(row.date ? formatRecordDate(row.date).split('/').reverse().join('-') : '');
     setEditNote(row.note || '');
     setEditError('');
   };
@@ -227,8 +220,8 @@ export default function BenefactorsPage({
       setEditError(isKm ? 'សូមបញ្ចូលឈ្មោះសប្បុរសជន' : 'Please enter benefactor name');
       return;
     }
-    const amt = parseFloat(editAmount);
-    if (isNaN(amt) || amt <= 0) {
+    const amt = Number(editAmount);
+    if (!Number.isSafeInteger(amt) || amt <= 0) {
       setEditError(isKm ? 'សូមបញ្ចូលចំនួនថវិកាត្រឹមត្រូវ' : 'Please enter a valid amount');
       return;
     }
@@ -242,7 +235,6 @@ export default function BenefactorsPage({
           amount: amt,
           note: editNote.trim() || null,
         };
-        if (editDate) payload.created_at = new Date(editDate).toISOString();
         await api.updateNameListRecord(editingRecord.id, payload);
       } else {
         const payload: any = {
@@ -257,7 +249,6 @@ export default function BenefactorsPage({
       playSuccessSound();
       setToastMessage(isKm ? 'បានកែប្រែកំណត់ត្រាដោយជោគជ័យ' : 'Record updated successfully');
       setTimeout(() => setToastMessage(''), 3000);
-      await fetchAllRecords();
       window.dispatchEvent(new Event('wsd-data-refreshed'));
     } catch (err: any) {
       playFailSound();
@@ -281,7 +272,6 @@ export default function BenefactorsPage({
       playSuccessSound();
       setToastMessage(isKm ? 'បានលុបកំណត់ត្រាដោយជោគជ័យ' : 'Record deleted successfully');
       setTimeout(() => setToastMessage(''), 3000);
-      await fetchAllRecords();
       window.dispatchEvent(new Event('wsd-data-refreshed'));
     } catch (err: any) {
       playFailSound();
@@ -570,6 +560,7 @@ export default function BenefactorsPage({
                   <input
                     type="date"
                     value={editDate}
+                    readOnly={editingRecord.source_type === 'category'}
                     onChange={(e) => setEditDate(e.target.value)}
                     className="w-full h-10 px-3 rounded-xl bg-white dark:bg-[#091819] border border-slate-200 dark:border-white/10 text-sm font-rajdhani text-[#0F1F1B] dark:text-white focus:outline-none focus:border-[#0E7466]"
                   />

@@ -1,4 +1,4 @@
-import { scopedFiles } from './offlineScope';
+import { scopedFiles, offlineScope } from './offlineScope';
 import localforage from 'localforage';
 
 export interface SavedInvitationLetter {
@@ -55,6 +55,7 @@ export const downloadPdfBlob = (blob: Blob, filename: string) => {
 };
 
 export const shareOrDownloadPdf = async (blob: Blob, filename: string) => {
+  const scope = offlineScope();
   const isMobile = /Android|webOS|iPhone|iPad|iPod|BlackBerry|IEMobile|Opera Mini/i.test(navigator.userAgent);
   if (isMobile && typeof navigator.canShare === 'function') {
     try {
@@ -67,8 +68,9 @@ export const shareOrDownloadPdf = async (blob: Blob, filename: string) => {
         return;
       }
     } catch (e) {
+      if ((e as Error)?.name === 'AbortError') return;
       console.warn('Share cancelled or not supported, falling back to download', e);
     }
   }
-  downloadPdfBlob(blob, filename);
+  if (scope === offlineScope()) downloadPdfBlob(blob, filename);
 };

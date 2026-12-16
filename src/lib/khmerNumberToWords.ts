@@ -8,6 +8,8 @@ export function khmerNumberToWords(num: number): string {
   const n = Math.floor(num);
 
   function convertGroup(val: number): string {
+    if (val >= 1000000) return convertGroup(Math.floor(val / 1000000)) + 'លាន' + convertGroup(val % 1000000);
+    if (val >= 1000) return convertGroup(Math.floor(val / 1000)) + 'ពាន់' + convertGroup(val % 1000);
     let res = '';
     const hundred = Math.floor(val / 100);
     const remainder = val % 100;
@@ -30,11 +32,8 @@ export function khmerNumberToWords(num: number): string {
   }
 
   let result = '';
-  const billion = Math.floor(n / 1000000000);
-  let rem = n % 1000000000;
-
-  const million = Math.floor(rem / 1000000);
-  rem = rem % 1000000;
+  const million = Math.floor(n / 1000000);
+  let rem = n % 1000000;
 
   const hundredThousand = Math.floor(rem / 100000);
   rem = rem % 100000;
@@ -44,10 +43,6 @@ export function khmerNumberToWords(num: number): string {
 
   const thousand = Math.floor(rem / 1000);
   rem = rem % 1000;
-
-  if (billion > 0) {
-    result += convertGroup(billion) + 'ពាន់លាន';
-  }
 
   if (million > 0) {
     result += convertGroup(million) + 'លាន';

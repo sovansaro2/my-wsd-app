@@ -6,7 +6,7 @@ import {
   type StoredPushSubscription,
   type VapidConfig,
 } from '../../shared/webPush';
-import { buildUpcomingReminderPayloads } from '../../shared/calendarReminders';
+import { buildUpcomingReminderPayloads, getCambodiaDateOffset } from '../../shared/calendarReminders';
 
 const router = Router();
 
@@ -168,21 +168,27 @@ router.post('/send-reminders', requireAuth, requireAdmin, async (_req, res) => {
   }
 
   const subscribers = Array.isArray(subs) ? subs : [];
-  const { data: eventsData } = await supabaseAdmin
+  const now = new Date();
+  const { data: eventsData, error: eventError } = await supabaseAdmin
     .from('monastery_events')
     .select('id, title, event_type, event_date, event_time, location, is_completed')
+    .in('event_date', [0, 1].map(offset => getCambodiaDateOffset(offset, now).dateKey))
     .eq('is_completed', false);
+  if (eventError) throw new Error('Cannot load reminder events');
 
   const events = Array.isArray(eventsData) ? eventsData : [];
-  const seilPayloads = buildUpcomingReminderPayloads(events, { includeSeil: true, includeEvents: false });
-  const eventPayloads = buildUpcomingReminderPayloads(events, { includeSeil: false, includeEvents: true });
+  const seilPayloads = buildUpcomingReminderPayloads(events, { now, includeSeil: true, includeEvents: false });
+  const eventPayloads = buildUpcomingReminderPayloads(events, { now, includeSeil: false, includeEvents: true });
 
   let sent = 0;
   let failed = 0;
   const goneEndpoints = new Set<string>();
 
+  const endpoints = new Set<string>();
   for (const sub of subscribers) {
+    if (endpoints.has(sub.endpoint)) continue;
     if (!sub.endpoint || !sub.p256dh || !sub.auth) continue;
+    endpoints.add(sub.endpoint);
     const payloads = [
       ...(sub.notify_events !== false ? eventPayloads : []),
       ...(sub.notify_seil !== false ? seilPayloads : []),

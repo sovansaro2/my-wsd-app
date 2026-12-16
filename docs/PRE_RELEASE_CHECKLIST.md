@@ -1,6 +1,6 @@
 # Pre-release checklist
 
-**15 December 2026 · Phase 03 core complete · Live release acceptance pending**
+**16 December 2026 · Phase 03 core complete · Live release acceptance pending**
 
 All boxes below are open. This checklist supersedes the release status in earlier reports. [Live evidence](PHASE_03_LIVE_DEV_ACCEPTANCE.md) records what was observed at the accepted checkpoint. The [local results](PHASE_03_3_FINAL.md) include mock coverage. Neither a successful build nor an automated test closes a live check.
 
@@ -21,6 +21,12 @@ All boxes below are open. This checklist supersedes the release status in earlie
 - [ ] Obtain separate approval for a transactional database operation before enabling restore, replacement or combined folder creation. Validate schema, ownership, authorization, expected target versions, duplicate keys, rollback on interruption and idempotent retry inside that operation. Never restore roles or credentials from the archive. Do not use reset as a restore mechanism.
 - [ ] Test representative Khmer workbooks and KHR amounts with the owner’s accounting rules. Confirm treatment of same-day identical gifts, undated transactions, cross-listed donors and overlapping periods. Compare totals in records, reports, exports and the PIN-protected balance. Test competing writers across devices on synthetic fixtures.
 - [ ] Test an installed client with pending and quarantined work. Reconcile pending entries before import. Confirm that a failed or interrupted import can be safely retried on the intended DEV stack before enabling real writes.
+
+## Daily workflows after Phase 04C
+
+- [ ] Check actual subscription renewal, disabled permissions, foreground and background delivery on installed DEV clients across midnight in Phnom Penh. Verify one visible alert per event and lead day, tap navigation, and inbox read state on refresh and account change.
+- [ ] Compare a full approved monastery schedule with a calendar maintained by the monastery. Confirm authoritative open and closed list status where public rows lack these fields. Review ambiguous cross-listed donor names with synthetic equivalents before changing matching rules.
+- [ ] Proof long Khmer names, diacritics, signatures, amounts and page boundaries on actual A4 and A5 printers, iOS sharing and the target spreadsheet viewer with Khmer fonts. Check edits to older saved drafts whose dates are user content.
 
 ## Remaining live observations
 

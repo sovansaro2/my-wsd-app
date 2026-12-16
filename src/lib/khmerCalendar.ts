@@ -171,3 +171,8 @@ export function getNextSeilDate(fromDate: Date = new Date()): { date: Date; luna
     daysRemaining: 0
   };
 }
+
+export function lunarDocumentDate(day: Date) {
+  const lunar = calculateKhmerLunar(day);
+  return `ថ្ងៃ${lunar.dayOfWeekKhmer} ${lunar.lunarDayStr} ខែ${lunar.lunarMonthStr} ឆ្នាំ${lunar.lunarYearStr} ព.ស. ${toKhmerNumber(lunar.buddhistEra)}`;
+}

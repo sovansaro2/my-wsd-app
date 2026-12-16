@@ -1,4 +1,6 @@
-import { scopedStorage } from '../lib/offlineScope';
+import { validDay } from '../../shared/ledger';
+import { useCambodiaToday } from '../lib/useCambodiaToday';
+import { scheduledEvents } from '../../shared/calendarReminders';
 import React, { useState, useEffect, useMemo } from 'react';
 import {
   ArrowLeft,
@@ -64,15 +66,17 @@ function getEventTypeLabel(type: EventType, isKm: boolean): string {
 
 export default function BuddhistCalendar({ onBack, onYearChange, userRole }: BuddhistCalendarProps) {
   const { language } = useLanguage();
-  const mirror = scopedStorage();
+
   const isKm = language === 'km';
   const isAdmin = userRole === 'admin';
 
-  const today = useMemo(() => {
-    const now = new Date();
-    return new Date(now.getFullYear(), now.getMonth(), now.getDate());
-  }, []);
-  const todayDateStr = useMemo(() => formatDateKey(today), [today]);
+  const { date: today, dateKey: todayDateStr } = useCambodiaToday();
+  const previousToday = React.useRef(today);
+  useEffect(() => {
+    if (formatDateKey(selectedDate) === formatDateKey(previousToday.current) && currentYear === selectedDate.getFullYear()
+        && currentMonth === selectedDate.getMonth()) handleGoToday();
+    previousToday.current = today;
+  }, [today]);
 
   // Month navigation & selected date
   const [currentYear, setCurrentYear] = useState<number>(today.getFullYear());
@@ -107,30 +111,33 @@ export default function BuddhistCalendar({ onBack, onYearChange, userRole }: Bud
   const [formMonksCount, setFormMonksCount] = useState<number>(4);
   const [formDescription, setFormDescription] = useState('');
 
+  const request = React.useRef(0);
+  const [unavailable, setUnavailable] = useState(false);
   useEffect(() => {
     fetchEvents();
-  }, []);
+    window.addEventListener('wsd-data-refreshed', fetchEvents);
+    window.addEventListener('online', fetchEvents);
+    return () => {
+      request.current++;
+      window.removeEventListener('wsd-data-refreshed', fetchEvents);
+      window.removeEventListener('online', fetchEvents);
+    };
+  }, [today, isAdmin]);
 
   const fetchEvents = async () => {
+    const id = ++request.current;
     try {
       setLoading(true);
-      const data = await api.getEvents();
-      if (Array.isArray(data)) {
-        setEvents(data);
-        checkAndNotifyUpcomingLocally(data);
-        try {
-          mirror.setItem('cached_monastery_events', JSON.stringify(data));
-        } catch {}
-      }
+      const data: MonasteryEvent[] = await api.getEvents();
+      if (id !== request.current) return;
+      const schedule = scheduledEvents(data);
+      setEvents(schedule);
+      setUnavailable(false);
+      void checkAndNotifyUpcomingLocally(schedule);
     } catch {
-      try {
-        const cached = mirror.getItem('cached_monastery_events');
-        if (cached) {
-          setEvents(JSON.parse(cached));
-        }
-      } catch {}
+      if (id === request.current) setUnavailable(true);
     } finally {
-      setLoading(false);
+      if (id === request.current) setLoading(false);
     }
   };
 
@@ -149,28 +156,15 @@ export default function BuddhistCalendar({ onBack, onYearChange, userRole }: Bud
   const { upcomingEvents, historyEvents } = useMemo(() => {
     const upcoming: MonasteryEvent[] = [];
     const history: MonasteryEvent[] = [];
-    const todayStart = today.getTime();
-
     events.forEach((ev) => {
-      const evDate = parseLocalDate(ev.event_date).getTime();
-      const diffDays = Math.round((evDate - todayStart) / (1000 * 60 * 60 * 24));
-      if (diffDays < 0 || ev.is_completed) {
+      if (ev.event_date < todayDateStr || ev.is_completed) {
         history.push(ev);
       } else {
         upcoming.push(ev);
       }
     });
 
-    upcoming.sort((a, b) => {
-      const cmp = a.event_date.localeCompare(b.event_date);
-      return cmp !== 0 ? cmp : (a.event_time || '').localeCompare(b.event_time || '');
-    });
-
-    history.sort((a, b) => {
-      const cmp = b.event_date.localeCompare(a.event_date);
-      return cmp !== 0 ? cmp : (b.event_time || '').localeCompare(a.event_time || '');
-    });
-
+    history.reverse();
     return { upcomingEvents: upcoming, historyEvents: history };
   }, [events, today]);
 
@@ -318,7 +312,7 @@ export default function BuddhistCalendar({ onBack, onYearChange, userRole }: Bud
       playFailSound();
       return;
     }
-    if (!formDate) {
+    if (!validDay(formDate)) {
       setFormError('សូមជ្រើសរើសថ្ងៃខែ');
       playFailSound();
       return;
@@ -635,11 +629,16 @@ export default function BuddhistCalendar({ onBack, onYearChange, userRole }: Bud
             )}
           </div>
 
+          {unavailable && !loading && (
+            <button type="button" onClick={fetchEvents}>
+              {isKm ? 'មិនអាចផ្ទុកកម្មវិធីបាន។ សាកល្បងម្ដងទៀត' : 'Cannot load events. Retry'}
+            </button>
+          )}
           {loading ? (
             <div className="bg-white dark:bg-[#10252C] rounded-[24px] border border-[#EAE6DC] dark:border-teal-900/40 p-8 text-center text-sm text-[#7D878A]">
               {isKm ? 'កំពុងផ្ទុកកម្មវិធីបុណ្យ...' : 'Loading events...'}
             </div>
-          ) : displayedEventsList.length === 0 ? (
+          ) : unavailable && !events.length ? null : displayedEventsList.length === 0 ? (
             <div className="bg-white dark:bg-[#10252C] rounded-[24px] border border-[#EAE6DC] dark:border-teal-900/40 p-8 text-center space-y-2">
               <CalendarIcon className="w-7 h-7 text-[#B4BCBE] dark:text-slate-600 mx-auto" />
               <p className="text-sm text-[#6B7477] dark:text-slate-400">
@@ -728,7 +727,7 @@ export default function BuddhistCalendar({ onBack, onYearChange, userRole }: Bud
         </section>
 
         {/* Admin Add / Edit Event Modal */}
-        {isModalOpen && (
+        {isAdmin && isModalOpen && (
           <div
             onClick={() => setIsModalOpen(false)}
             className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-[#031F18]/55 dark:bg-black/65 backdrop-blur-md"
@@ -904,7 +903,7 @@ export default function BuddhistCalendar({ onBack, onYearChange, userRole }: Bud
         )}
 
         {/* Delete Event Confirmation Modal */}
-        {confirmDeleteEvent && (
+        {isAdmin && confirmDeleteEvent && (
           <div
             onClick={() => setConfirmDeleteEvent(null)}
             className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-[#031F18]/55 dark:bg-black/65 backdrop-blur-md"

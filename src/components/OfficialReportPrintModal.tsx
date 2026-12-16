@@ -1,3 +1,7 @@
+import { offlineScope } from '../lib/offlineScope';
+import { lunarDocumentDate } from '../lib/khmerCalendar';
+import { getCambodiaDateOffset } from '../../shared/calendarReminders';
+import { printDocument } from '../lib/documentOutput';
 import { useState, useRef } from 'react';
 import { Printer, Download, X, Edit3 } from 'lucide-react';
 import { toPng } from 'html-to-image';
@@ -64,20 +68,21 @@ export default function OfficialReportPrintModal({
   selectedQuarter,
 }: OfficialReportPrintModalProps) {
   const { language } = useLanguage();
+  const exportScope = offlineScope();
   const reportRef = useRef<HTMLDivElement>(null);
   const [isDownloading, setIsDownloading] = useState(false);
   const [showEditControls, setShowEditControls] = useState(false);
   const [includeSignatureImage, setIncludeSignatureImage] = useState(true);
   const [includeTopHighlights, setIncludeTopHighlights] = useState(true);
 
-  const now = new Date();
+  const now = getCambodiaDateOffset(0).date;
   const monthsKhmer = ['មករា', 'កុម្ភៈ', 'មីនា', 'មេសា', 'ឧសភា', 'មិថុនា', 'កក្កដា', 'សីហា', 'កញ្ញា', 'តុលា', 'វិច្ឆិកា', 'ធ្នូ'];
   const dayStr = toKhmerNum(now.getDate().toString().padStart(2, '0'));
   const monthStr = monthsKhmer[now.getMonth()];
   const yearStr = toKhmerNum(now.getFullYear());
-  const buddhistYearStr = toKhmerNum(now.getFullYear() + 544);
+  const lunarText = lunarDocumentDate(now);
 
-  const [lunarDateText, setLunarDateText] = useState(`ថ្ងៃសុក្រ ៨រោច ខែស្រាពណ៍ ឆ្នាំមមី អដ្ឋស័ក ព.ស. ${buddhistYearStr}`);
+  const [lunarDateText, setLunarDateText] = useState(lunarText);
   const [solarDateText, setSolarDateText] = useState(`ត្រូវនឹងថ្ងៃទី ${dayStr} ខែ ${monthStr} ឆ្នាំ ${yearStr}`);
   const [signerTitle, setSignerTitle] = useState('គណៈគ្រប់គ្រងសង្ឃ');
   const [signerName, setSignerName] = useState('ភិក្ខុ សុវណ្ណសរោ រីម រ៉ាវី');
@@ -94,14 +99,14 @@ export default function OfficialReportPrintModal({
   };
 
   const handlePrint = () => {
-    window.print();
+    void printDocument(reportRef.current, 'A4');
   };
 
   const handleDownloadImage = async () => {
     if (!reportRef.current) return;
     setIsDownloading(true);
     try {
-      await new Promise(r => setTimeout(r, 200));
+      await document.fonts.ready;
 
       const reportWidth = reportRef.current.scrollWidth || 794;
       const reportHeight = reportRef.current.scrollHeight || 1123;
@@ -118,6 +123,7 @@ export default function OfficialReportPrintModal({
       const link = document.createElement('a');
       link.download = `របាយការណ៍សង្ខេបហិរញ្ញវត្ថុ_${selectedYear}_Q${selectedQuarter}.png`;
       link.href = dataUrl;
+      if (exportScope !== offlineScope()) return;
       link.click();
     } catch (err) {
       console.error('Error generating report image:', err);

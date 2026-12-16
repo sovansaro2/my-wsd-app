@@ -1,3 +1,4 @@
+import { cambodiaTimestamp } from '../lib/documentOutput';
 import { useState, useEffect } from 'react';
 import { Download, Trash2, Loader2, Search, X, ArrowLeft, FileText, Eye } from 'lucide-react';
 import { getCertificates, deleteCertificate, SavedCertificate, shareOrDownloadCertificate } from '../lib/certificateUtils';
@@ -55,7 +56,7 @@ export default function Certificates({ onBack, userRole = 'user' }: Certificates
 
   const formatDate = (dateString: string) => {
     const d = new Date(dateString);
-    return `${d.getDate().toString().padStart(2, '0')}/${(d.getMonth() + 1).toString().padStart(2, '0')}/${d.getFullYear()}, ${d.getHours().toString().padStart(2, '0')}:${d.getMinutes().toString().padStart(2, '0')}:${d.getSeconds().toString().padStart(2, '0')}`;
+    return cambodiaTimestamp(d);
   };
 
   const filteredCertificates = certificates.filter(cert =>

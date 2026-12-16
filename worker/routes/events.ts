@@ -1,3 +1,4 @@
+import { completeRead } from '../../shared/completeRead';
 import { Hono, type MiddlewareHandler } from 'hono';
 import type { HonoBindings, WorkerEnv } from '../types';
 import { getDirectAdminClient, getSupabaseAdmin } from '../lib/supabase';
@@ -94,17 +95,10 @@ export function createWorkerEventsRoutes(
       const columns = isVerifiedAdmin ? ADMIN_EVENT_COLUMNS : PUBLIC_EVENT_COLUMNS;
 
       const supabaseAdmin = deps.getAdminClient(c.env);
-      const { data, error } = await supabaseAdmin
+      const rows = await completeRead(supabaseAdmin
         .from('monastery_events')
-        .select(columns)
-        .order('event_date', { ascending: true });
-
-      if (error) {
-        const mapped = resolveDatabaseErrorResponse(error);
-        return c.json({ detail: mapped.detail, code: mapped.code }, mapped.status);
-      }
-
-      const rows = Array.isArray(data) ? data : [];
+        .select(columns, { count: 'exact' })
+        .order('event_date', { ascending: true }));
       if (isVerifiedAdmin) {
         c.header(ACCESS_SCOPE_HEADER, ACCESS_SCOPE_PRIVILEGED);
         c.header('Cache-Control', 'private, no-store');

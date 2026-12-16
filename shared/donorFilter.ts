@@ -295,32 +295,6 @@ export function findCrossListedFinancialRecordIds(
     }
   });
 
-  // Second sub-pass for mirrored lists: if an entire seil_period mirrors a name_list_category
-  // (e.g. both have identical purpose title) and there are still unmatched records with exact same amount,
-  // pair remaining 1-to-1 same-amount entries inside the mirrored list so minor Khmer spelling differences never double-count.
-  validNameRecords.forEach((nr) => {
-    if (linkedDetails.has(nr.id)) return;
-    const nrAmt = Number(nr.amount);
-    if (nrAmt <= 0) return;
-    const nrCat = catMap[nr.category_id] || '';
-
-    const match = finRecords.find((fr) => {
-      if (matchedFinIds.has(fr.id)) return false;
-      if (Number(fr.amount) !== nrAmt) return false;
-      const seilName = seilMap[fr.seil_id] || '';
-      return isMirroredEventList(nrCat, seilName);
-    });
-
-    if (match) {
-      matchedFinIds.add(match.id);
-      linkedDetails.set(nr.id, {
-        fin_id: match.id,
-        seil_name: seilMap[match.seil_id] || 'បញ្ជីចំណូលចំណាយ',
-        fr_note: match.note || '',
-        fr_date: match.record_date || match.created_at,
-      });
-    }
-  });
-
+  // Matching periods and equal amounts alone do not establish donor identity.
   return { matchedFinIds, linkedDetails };
 }

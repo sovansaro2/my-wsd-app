@@ -1,3 +1,4 @@
+import { completeRead } from '../../shared/completeRead';
 import { Router, type Request, type RequestHandler } from 'express';
 import { supabaseAdmin, getDirectAdminClient } from '../database';
 import {
@@ -91,18 +92,11 @@ export function createEventsRouter(overrides: Partial<EventsRouterDeps> = {}): R
       const isVerifiedAdmin = isVerifiedAdminSession(authResult.user as any);
       const columns = isVerifiedAdmin ? ADMIN_EVENT_COLUMNS : PUBLIC_EVENT_COLUMNS;
 
-      const { data, error } = await deps
+      const rows = await completeRead(deps
         .getAdminClient()
         .from('monastery_events')
-        .select(columns)
-        .order('event_date', { ascending: true });
-
-      if (error) {
-        const mapped = resolveDatabaseErrorResponse(error);
-        return res.status(mapped.status).json({ detail: mapped.detail, code: mapped.code });
-      }
-
-      const rows = Array.isArray(data) ? data : [];
+        .select(columns, { count: 'exact' })
+        .order('event_date', { ascending: true }));
       if (isVerifiedAdmin) {
         res.setHeader(ACCESS_SCOPE_HEADER, ACCESS_SCOPE_PRIVILEGED);
         res.setHeader('Cache-Control', 'private, no-store');

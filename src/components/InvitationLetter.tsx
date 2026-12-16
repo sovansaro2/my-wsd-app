@@ -1,3 +1,6 @@
+import { lunarDocumentDate } from '../lib/khmerCalendar';
+import { getCambodiaDateOffset } from '../../shared/calendarReminders';
+import { cambodiaTimestamp } from '../lib/documentOutput';
 import { scopedStorage, offlineScope, accountId } from '../lib/offlineScope';
 import { useState, useEffect, useRef } from 'react';
 import { 
@@ -120,12 +123,12 @@ export default function InvitationLetter() {
     loadSavedLetters();
   }, []);
 
-  const now = new Date();
+  const now = getCambodiaDateOffset(0).date;
   const monthsKhmer = ['មករា', 'កុម្ភៈ', 'មីនា', 'មេសា', 'ឧសភា', 'មិថុនា', 'កក្កដា', 'សីហា', 'កញ្ញា', 'តុលា', 'វិច្ឆិកា', 'ធ្នូ'];
   const dayStr = toKhmerNum(now.getDate().toString().padStart(2, '0'));
   const monthStr = monthsKhmer[now.getMonth()];
   const yearStr = toKhmerNum(now.getFullYear());
-  const buddhistYearStr = toKhmerNum(now.getFullYear() + 544);
+  const lunarText = lunarDocumentDate(now);
 
   const defaultData: InvitationData = {
     countryName: 'ព្រះរាជាណាចក្រកម្ពុជា',
@@ -151,7 +154,7 @@ export default function InvitationLetter() {
 
     bodyIntro: 'សេចក្តីដូចមានចែងក្នុងកម្មវត្ថុ និងយោងខាងលើ សូមជម្រាបជូន ឯកឧត្តម លោកជំទាវ លោក លោកស្រី គណៈកម្មការ អាចារ្យវត្ត និងពុទ្ធបរិស័ទទាំងអស់ មេត្តាជ្រាបថា៖ វត្តស្នាយដួច នឹងរៀបចំកិច្ចប្រជុំពិភាក្សាការងារមួយ ដើម្បីពិគ្រោះយោបល់ ឯកភាពលើប្លង់ស្ថាបត្យកម្ម ប៉ាន់ប្រមាណថវិកាចំណាយ ព្រមទាំងរៀបចំគណៈកម្មការទទួលបន្ទុកការងារកសាងដំបូលព្រះវិហារ ឱ្យដំណើរការទៅដោយរលូន និងជោគជ័យ។',
 
-    lunarDate: `ថ្ងៃអាទិត្យ ១០កើត ខែផល្គុន ឆ្នាំរោង ឆស័ក ព.ស. ${buddhistYearStr}`,
+    lunarDate: lunarText,
     solarDate: `ត្រូវនឹងថ្ងៃទី ${dayStr} ខែ ${monthStr} ឆ្នាំ ${yearStr}`,
     meetingTime: 'វេលាម៉ោង ០៨:០០ នាទីព្រឹក',
     location: 'នៅសាលាឆាន់ វត្តស្នាយដួច ឃុំរោងដំរី ស្រុកបាភ្នំ ខេត្តព្រៃវែង',
@@ -165,7 +168,7 @@ export default function InvitationLetter() {
     distributionText: '- ដូចកម្មវត្ថុ «ដើម្បីចូលរួម»\n- គណៈកម្មការវត្ត «ដើម្បីសហការ»\n- ឯកសារ-កាលប្បវត្តិ',
 
     issuingPlace: 'វត្តស្នាយដួច',
-    signingDateLunar: `ថ្ងៃ... ...កើត/រោច ខែ... ឆ្នាំ... ព.ស. ${buddhistYearStr}`,
+    signingDateLunar: lunarText,
     signingDateSolar: `ត្រូវនឹងថ្ងៃទី ${dayStr} ខែ ${monthStr} ឆ្នាំ ${yearStr}`,
     signerRole: 'ព្រះចៅអធិការវត្តស្នាយដួច',
 
@@ -250,17 +253,14 @@ export default function InvitationLetter() {
   };
 
   const createLetterPdf = (dataUrl: string): jsPDF => {
-    const targetNode = letterRef.current;
-    const targetHeight = targetNode ? Math.max(targetNode.scrollHeight, targetNode.offsetHeight, 792) : 792;
-    const pdfHeight = targetHeight <= 800 ? 210 : Math.round((148 * targetHeight) / 560);
-
-    const pdf = new jsPDF({
-      orientation: 'portrait',
-      unit: 'mm',
-      format: targetHeight <= 800 ? 'a5' : [148, pdfHeight]
-    });
-
-    pdf.addImage(dataUrl, 'PNG', 0, 0, 148, targetHeight <= 800 ? 210 : pdfHeight, undefined, 'FAST');
+    const pdf = new jsPDF({ orientation: 'portrait', unit: 'mm', format: 'a5' });
+    const paper = pdf.internal.pageSize;
+    const image = pdf.getImageProperties(dataUrl);
+    const factor = Math.min(paper.getWidth() / image.width, paper.getHeight() / image.height);
+    const width = image.width * factor;
+    const height = image.height * factor;
+    pdf.addImage(dataUrl, 'PNG', (paper.getWidth() - width) / 2, (paper.getHeight() - height) / 2,
+      width, height, undefined, 'FAST');
     return pdf;
   };
 
@@ -270,7 +270,8 @@ export default function InvitationLetter() {
     try {
       const dataUrl = await captureLetterImage(3);
       const pdf = createLetterPdf(dataUrl);
-      const filename = `លិខិតអញ្ជើញ_វត្តស្នាយដួច_${new Date().toISOString().slice(0, 10)}.pdf`;
+      const filename = `លិខិតអញ្ជើញ_វត្តស្នាយដួច_${getCambodiaDateOffset(0).dateKey}.pdf`;
+      if (exportScope !== offlineScope()) return;
       pdf.save(filename);
 
       try {
@@ -281,7 +282,7 @@ export default function InvitationLetter() {
           title: formData.letterTitle || 'លិខិតអញ្ជើញ',
           recipientName: formData.recipientName,
           subject: formData.subject,
-          formattedDate: `ថ្ងៃទី ${dayStr} ខែ ${monthStr} ឆ្នាំ ${yearStr}`,
+          formattedDate: formData.solarDate,
           pdfBlob: pdfBlob,
           previewImage: dataUrl,
           formData: { ...formData },
@@ -317,7 +318,7 @@ export default function InvitationLetter() {
         title: formData.letterTitle || 'លិខិតអញ្ជើញ',
         recipientName: formData.recipientName,
         subject: formData.subject,
-        formattedDate: `ថ្ងៃទី ${dayStr} ខែ ${monthStr} ឆ្នាំ ${yearStr}`,
+        formattedDate: formData.solarDate,
         pdfBlob: pdfBlob,
         previewImage: dataUrl,
         formData: { ...formData },
@@ -387,8 +388,9 @@ export default function InvitationLetter() {
     try {
       const dataUrl = await captureLetterImage(2.5);
       const link = document.createElement('a');
-      link.download = `លិខិតអញ្ជើញ_វត្តស្នាយដួច_${new Date().toISOString().slice(0, 10)}.png`;
+      link.download = `លិខិតអញ្ជើញ_វត្តស្នាយដួច_${getCambodiaDateOffset(0).dateKey}.png`;
       link.href = dataUrl;
+      if (exportScope !== offlineScope()) return;
       link.click();
       setSaveToastMessage('បានទាញយករូបភាពលិខិតអញ្ជើញរួចរាល់!');
       playSuccessSound();
@@ -702,7 +704,7 @@ ${formData.showNote ? `\n${formData.noteText}` : ''}
                           </p>
 
                           <p className="font-rajdhani text-[11px] text-gray-400 mt-auto pt-1">
-                            {new Date(letter.date).toLocaleDateString('en-GB', {
+                            {new Date(letter.date).toLocaleDateString('en-GB', { timeZone: 'Asia/Phnom_Penh',
                               day: '2-digit',
                               month: '2-digit',
                               year: 'numeric',
@@ -1485,7 +1487,7 @@ ${formData.showNote ? `\n${formData.noteText}` : ''}
 
             <div className="px-4 py-2.5 bg-white dark:bg-[#10252C] border-t border-[#EAE6DC] dark:border-teal-900/40 flex items-center justify-between text-xs font-battambang text-gray-500 dark:text-slate-400 shrink-0">
               <span className="font-rajdhani text-[11px]">
-                កាលបរិច្ឆេទរក្សាទុក ៖ {new Date(viewingLetter.date).toLocaleDateString('en-GB')}
+                កាលបរិច្ឆេទរក្សាទុក ៖ {cambodiaTimestamp(new Date(viewingLetter.date)).split(',')[0]}
               </span>
               <div className="flex items-center gap-3">
                 {viewingLetter.formData && (

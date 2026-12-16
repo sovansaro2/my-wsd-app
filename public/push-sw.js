@@ -22,20 +22,50 @@ self.addEventListener('push', function (event) {
     } catch (_) {}
   }
 
+  event.waitUntil(deliver(payload));
+});
+
+// Serialize push and foreground reminders so both paths share one receipt.
+// Store only tags, never names or locations, and only mark successful delivery.
+let pending = Promise.resolve();
+self.addEventListener('message', event => {
+  if (event.data?.type === 'WSD_REMINDER') event.waitUntil(deliver(event.data.payload));
+});
+
+function deliver(payload) {
+  pending = pending.catch(() => {}).then(async () => {
+    if (!/^wsd-(event|seil)-(today|tomorrow)-/.test(payload.tag)) return show(payload);
+    const day = new Date(Date.now() + 7 * 3600000).toISOString().slice(0, 10);
+    let cache;
+    const key = '/__reminders/' + day + '/' + encodeURIComponent(payload.tag);
+    try {
+      cache = await caches.open('wsd-reminders-v1');
+      if (await cache.match(key)) return;
+      for (const old of await cache.keys()) {
+        if (!old.url.includes('/' + day + '/')) await cache.delete(old);
+      }
+    } catch {}
+    await show(payload);
+    if (cache) await cache.put(key, new Response('1'));
+  });
+  return pending;
+}
+
+function show(payload) {
   const options = {
     body: payload.body,
     icon: payload.icon || '/pwa-192x192.png',
     badge: payload.badge || '/icon-192.png',
     tag: payload.tag || 'wsd-calendar-reminder',
-    renotify: true,
+    renotify: false,
     vibrate: [200, 100, 200],
     data: {
       url: payload.url || '/?open=calendar',
     },
   };
 
-  event.waitUntil(self.registration.showNotification(payload.title, options));
-});
+  return self.registration.showNotification(payload.title, options);
+}
 
 self.addEventListener('notificationclick', function (event) {
   event.notification.close();
