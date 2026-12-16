@@ -34,6 +34,7 @@ import {
   clearPkceVerifierStorage,
   completeGoogleOAuthCallback,
   createPkceOnlyStorageAdapter,
+  devLanOAuthOrigins,
   initiateGoogleOAuth,
   resetGoogleOAuthRuntimeGuards,
   type GoogleOAuthRuntimeDeps,
@@ -339,6 +340,20 @@ async function runAll() {
     assert.equal(isGoogleOAuthFailure(localInProd), true);
     const prodWeb = validateOAuthCallbackOrigin({ origin: 'https://watsnaydouch.site', environment: 'production' });
     assert.equal(prodWeb.ok, true);
+  });
+
+  await test('A configured private HTTPS origin permits only its exact DEV callback', () => {
+    const origin = 'https://192.168.8.15:3443';
+    const extraAllowedDevOrigins = devLanOAuthOrigins(origin);
+    assert.deepEqual(validateOAuthCallbackOrigin({ origin, environment: 'dev', extraAllowedDevOrigins }),
+      { ok: true, origin, redirectTo: origin + '/auth/callback' });
+    assert.equal(validateOAuthCallbackOrigin({ origin, environment: 'dev' }).ok, false);
+    assert.equal(validateOAuthCallbackOrigin({ origin, environment: 'production', extraAllowedDevOrigins }).ok, false);
+    assert.equal(validateOAuthCallbackOrigin({ origin: 'https://192.168.8.16:3443', environment: 'dev', extraAllowedDevOrigins }).ok, false);
+    for (const bad of ['http://192.168.8.15:3443', origin + '/more', origin + '?next=/',
+      'https://192.168.008.15:3443', 'https://8.8.8.8', 'https://watsnaydouch.site']) {
+      assert.deepEqual(devLanOAuthOrigins(bad), []);
+    }
   });
 
   // 4. Missing authorization code & implicit flow rejection

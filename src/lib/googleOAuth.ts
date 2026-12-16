@@ -105,6 +105,7 @@ export interface GoogleOAuthRuntimeDeps {
   isNative: boolean;
   isEmbeddedIframe: boolean;
   origin: string;
+  extraAllowedDevOrigins?: readonly string[];
   search: string;
   hash: string;
   fetchServerOAuthConfig: () => Promise<ServerGoogleOAuthConfig | null>;
@@ -397,6 +398,22 @@ async function verifyDefaultOAuthAccessTokenWithBackend(
   }
 }
 
+/** One explicitly configured HTTPS RFC1918 origin for physical DEV devices. */
+export function devLanOAuthOrigins(value: unknown): string[] {
+  if (typeof value !== 'string') return [];
+  const parts = /^https:\/\/(\d{1,3})\.(\d{1,3})\.(\d{1,3})\.(\d{1,3})(?::[1-9]\d{0,4})?$/.exec(value.trim());
+  if (!parts) return [];
+  const [a, b, c, d] = parts.slice(1, 5).map(Number);
+  if ([a, b, c, d].some((octet) => octet > 255) ||
+      !(a === 10 || (a === 172 && b >= 16 && b <= 31) || (a === 192 && b === 168))) return [];
+  try {
+    const url = new URL(value.trim());
+    return url.hostname === [a, b, c, d].join('.') ? [url.origin] : [];
+  } catch {
+    return [];
+  }
+}
+
 function createDefaultRuntimeDeps(): GoogleOAuthRuntimeDeps {
   const publicCfg = getFrontendSupabasePublicConfig();
   let isNative = false;
@@ -417,6 +434,7 @@ function createDefaultRuntimeDeps(): GoogleOAuthRuntimeDeps {
     isNative,
     isEmbeddedIframe: isEmbeddedInIframe(),
     origin: typeof window !== 'undefined' ? window.location.origin : '',
+    extraAllowedDevOrigins: devLanOAuthOrigins(import.meta.env?.VITE_DEV_LAN_OAUTH_ORIGIN),
     search: typeof window !== 'undefined' ? window.location.search : '',
     hash: typeof window !== 'undefined' ? window.location.hash : '',
     fetchServerOAuthConfig: fetchDefaultServerOAuthConfig,
@@ -652,6 +670,7 @@ export async function initiateGoogleOAuth(
       isNative: deps.isNative,
       isEmbeddedIframe: deps.isEmbeddedIframe,
       origin: deps.origin,
+      extraAllowedDevOrigins: deps.extraAllowedDevOrigins,
     });
 
     if (isGoogleOAuthFailure(availability)) {
@@ -1001,6 +1020,7 @@ export function startOrJoinGoogleOAuthCallback(
         isNative: deps.isNative,
         isEmbeddedIframe: deps.isEmbeddedIframe,
         origin: deps.origin,
+        extraAllowedDevOrigins: deps.extraAllowedDevOrigins,
       });
 
       if (isGoogleOAuthFailure(availability)) {
