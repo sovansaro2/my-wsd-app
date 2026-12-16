@@ -1,4 +1,5 @@
 import { createHash } from 'node:crypto';
+import { supabaseGalleryObjects, type GalleryObjects } from './galleryObjects';
 import type { SupabaseClient } from '@supabase/supabase-js';
 import { galleryLimit, galleryMaxPhotos, validAlbumId } from '../shared/gallery';
 import {
@@ -15,7 +16,7 @@ import type { GalleryAlbum } from '../src/components/gallery/galleryPreviewData'
 
 type Entry = { album: GalleryAlbum; receipt: string; archived?: boolean };
 type Pending = { album: string; id: string; owner: string };
-type Snapshot = { version: number; state: { albums: Entry[]; pending: Pending[] } };
+type Snapshot = { version: number; state: { provider?: GalleryObjects['provider']; albums: Entry[]; pending: Pending[] } };
 const key = (album: string, id: string, thumb: boolean) =>
   album + '/' + id + (thumb ? '/thumb.webp' : '/full.webp');
 const hash = (data: Buffer) => createHash('sha256').update(data).digest('hex');
@@ -28,17 +29,23 @@ function current(snapshot: Snapshot, id: string) {
 // One bounded DEV catalogue. Storage objects are immutable and private. Only the
 // metadata compare-and-swap makes a staged pair visible to the editor.
 export class CloudGallery {
-  constructor(private client: SupabaseClient) {}
+  constructor(private client: SupabaseClient, private objects = supabaseGalleryObjects(client)) {}
+  private checkProvider(state: Snapshot['state']) {
+    const provider = state.provider ?? (state.albums.length || state.pending.length ? 'supabase' : undefined);
+    if (provider && provider !== this.objects.provider) throw new GalleryError(503, 'GALLERY_PROVIDER_MISMATCH');
+  }
   private async read() {
     const { data, error } = await this.client.rpc('wsd05_gallery', {});
     if (error || !data) throw new Error('Catalogue unavailable');
-    return data as Snapshot;
+    const snapshot = data as Snapshot;
+    this.checkProvider(snapshot.state);
+    return snapshot;
   }
   private async write(owner: string, s: Snapshot) {
     const { data, error } = await this.client.rpc('wsd05_gallery', {
       p_actor: owner,
       p_version: s.version,
-      p_next: s.state,
+      p_next: { ...s.state, provider: this.objects.provider },
     });
     if (error) throw new Error('Catalogue unavailable');
     if (data?.version !== s.version + 1) throw conflict();
@@ -54,21 +61,9 @@ export class CloudGallery {
         .map((p) => ({ album: p.album, photo: media(p.album, p.id) })),
     };
   }
-  private bucket() {
-    return this.client.storage.from('wsd-gallery-dev');
-  }
   async stage(owner: string, album: string, id: string, pair: ImagePair) {
     if (!validAlbumId(album) || !/^[a-f0-9]{64}$/.test(id)) throw missing();
-    const settings = await this.client.storage.getBucket('wsd-gallery-dev');
-    const bucket = settings.data;
-    if (
-      settings.error ||
-      bucket?.public !== false ||
-      Number(bucket.file_size_limit) !== galleryLimit ||
-      bucket.allowed_mime_types?.length !== 1 ||
-      bucket.allowed_mime_types[0] !== 'image/webp'
-    )
-      throw new GalleryError(503, 'PRIVATE_BUCKET_REQUIRED');
+    await this.objects.checkUpload();
     const s = await this.read();
     const pending = s.state.pending.filter((p) => p.album === album && p.owner === owner);
     if (current(s, album)?.album.photos.some((p) => p.id === id) || pending.some((p) => p.id === id))
@@ -78,12 +73,12 @@ export class CloudGallery {
       const bytes = thumb ? pair.thumb : pair.full;
       if (!bytes.length || bytes.length > galleryLimit) throw new GalleryError(413, 'INVALID_IMAGE');
       const path = key(album, id, thumb);
-      const { error } = await this.bucket().upload(path, bytes, { contentType: 'image/webp', upsert: false });
-      if (error) {
-        // A previous upload may have succeeded despite losing its acknowledgement.
-        const prior = await this.bucket().download(path);
-        if (prior.error || !prior.data || hash(Buffer.from(await prior.data.arrayBuffer())) !== hash(bytes))
-          throw error;
+      try {
+        await this.objects.putIfAbsent(path, bytes);
+      } catch (error) {
+        // A write can commit even if the caller loses the response.
+        const prior = await this.objects.get(path);
+        if (!prior || hash(prior) !== hash(bytes)) throw error;
       }
     }
     s.state.pending.push({ owner, album, id });
@@ -94,12 +89,12 @@ export class CloudGallery {
     if (!validAlbumId(album) || !/^[a-f0-9]{64}$/.test(id)) throw missing();
     const access = await this.client.rpc('wsd05_gallery', {
       p_actor: owner ?? null,
-      p_media: { album, id },
+      p_media: { album, id, provider: this.objects.provider },
     });
     if (access.error || access.data !== true) throw missing();
-    const { data, error } = await this.bucket().download(key(album, id, thumb));
-    if (error || !data) throw missing();
-    return Buffer.from(await data.arrayBuffer());
+    const bytes = await this.objects.get(key(album, id, thumb));
+    if (!bytes) throw missing();
+    return bytes;
   }
   async save(owner: string, input: Parameters<GalleryStore['save']>[1]) {
     const receipt = albumReceipt(owner, input);

@@ -1,0 +1,18 @@
+# Phase 05B · DEV integration approval
+
+Phase 05A checkpoint `f6d977d`. The Express Gallery uses the existing image pipeline and service-only Supabase metadata RPC. R2 and Supabase share the same private object-store contract. The first catalogue write binds the provider. Existing unmarked catalogues with content are treated as Supabase. Moving a populated catalogue requires a separately reviewed transfer and integrity check.
+
+## Evidence before approval
+
+Authenticated, read-only DEV REST checks returned HTTP 200 for the expected columns in the four business tables and profiles. Counts were 1 Seil period, 3 financial records, 2 name list categories, 4 name list records and 1 admin. Both Phase 05 catalogue and receipt relations returned HTTP 404 at the API. Full SQL permissions, triggers, dependencies and an encrypted recovery point still require verification through the DEV database owner or dashboard.
+
+The isolated PostgreSQL suite covers schema setup, access grants, atomic rollback after a late failure, replay, stale previews, provider isolation and the disable procedure. The S3 adapter tests use synthetic keys and intercepted requests. No hosted R2 writes, migrations or cloud provisioning occurred.
+
+## Consolidated approval and access
+
+1. Approve the revised DEV SQL and a private Standard bucket named `wsd-gallery-dev` in the existing Cloudflare account. Confirm R2 Standard is already available on the account and within the shared allowance. Preserve `wsd-library` and leave `r2.dev` and custom domains disabled. The application never creates buckets. [Cloudflare R2 setup](https://developers.cloudflare.com/r2/get-started/s3/)
+2. Provide access through the verified DEV Supabase dashboard or a temporary local database connection for the SQL preflight. Confirm a verified encrypted recovery point and reconcile pending offline work before writes. Run the read-only preflight, stop on schema or grant drift and compare the results to the master seed. Apply the reviewed `01_prepare.sql` only with the DEV guard in the same verified session. Run `02_verify.sql` to verify schema, RPC grants and the empty catalogue. A Supabase Gallery bucket is only needed for the Supabase alternative. [Phase 05A SQL steps](PHASE_05A.md#approval-and-verification-sequence)
+3. Approve disposable synthetic tests. Use bucket-scoped Object Read & Write credentials. Enter the account ID and key pair only in the Git-ignored server environment using the names in `.env.example`. Confirm the bucket is private and a direct unsigned read of a staged fixture is denied. Set `WSD_GALLERY_STORAGE=r2` and start Express locally. Verify interrupted upload, duplicate retry, publication, member denial, account switching and archive. Confirm the storage URLs and all signing credentials stay server-side. Worker Gallery remains on bundled assets. [R2 bucket-scoped tokens](https://developers.cloudflare.com/r2/api/tokens/)
+4. Begin database checks with `WSD_DEV_ATOMIC=preview`. Check projected totals and cancellation against the verified DEV stack. Exercise committed restore, both Excel modes, failure and idempotency on an isolated synthetic dataset. Full restore affects four tables, so leave commit mode disabled on the existing DEV ledger and use a disposable clone or separately authorized dedicated DEV test stack. Reconcile exact KHR totals, IDs and roles before ending the test.
+
+For recovery, disable the environment flags and restart. Retain all storage and receipts. Use the reviewed `03_disable.sql` to revoke the two service grants if approved. Keep the existing DEV data and all backups.

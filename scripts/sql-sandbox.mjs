@@ -246,6 +246,25 @@ check((await g.list()).albums[0].version === 2, 'Stale edit blocked');
 await g.archive(admin, 'a', published.version);
 await assert.rejects(g.image(undefined, 'a', id, true));
 check(!(await g.list()).albums.length && objects.size === 2, 'Archive revokes access without deletion');
+// Check metadata and media access stay bound to the configured object store.
+let reads = 0;
+const r2Objects = {
+  provider: 'r2', checkUpload: async () => {},
+  putIfAbsent: async () => {},
+  get: async () => { reads++; return Buffer.from('r2 bytes'); },
+};
+const r2Gallery = new CloudGallery(client, r2Objects);
+await assert.rejects(r2Gallery.list(), /GALLERY_PROVIDER_MISMATCH/);
+await assert.rejects(r2Gallery.image(admin, 'a', id, false));
+check(reads === 0, 'Alternate provider cannot read existing catalogue objects');
+await db.exec(`update wsd05_catalog set state='{"albums":[],"pending":[]}'`);
+const r2Photo = await r2Gallery.stage(admin, 'r2-pilot', id, pair);
+const r2Draft = await r2Gallery.save(admin, { ...album, id: 'r2-pilot', photos: [r2Photo] });
+await assert.rejects(r2Gallery.image(undefined, 'r2-pilot', id, true));
+await assert.rejects(g.list(), /GALLERY_PROVIDER_MISMATCH/);
+await r2Gallery.save(admin, { ...r2Draft, status: 'published' });
+check((await r2Gallery.image(undefined, 'r2-pilot', id, true)).toString() === 'r2 bytes', 'R2 catalogue publication and private draft');
+
 const verify = await db.exec(read('dev_repairs/phase05a/02_verify.sql'));
 check(
   verify[1].rows.length === 2 &&

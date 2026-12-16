@@ -29,12 +29,12 @@ begin
    if p_actor is not null and not exists(select from public.profiles where id=p_actor and role='admin')
     then return 'false'::jsonb; end if;
    return (select to_jsonb(
-     exists(select from jsonb_array_elements(state->'albums') e
+     coalesce(state->>'provider','supabase')=coalesce(p_media->>'provider','supabase') and (exists(select from jsonb_array_elements(state->'albums') e
        where e->'album'->>'id'=p_media->>'album' and not coalesce((e->>'archived')::boolean,false)
        and (p_actor is not null or e->'album'->>'status'='published')
        and exists(select from jsonb_array_elements(e->'album'->'photos') f where f->>'id'=p_media->>'id'))
      or (p_actor is not null and exists(select from jsonb_array_elements(state->'pending') m
-       where m->>'owner'=p_actor::text and m->>'album'=p_media->>'album' and m->>'id'=p_media->>'id'))
+       where m->>'owner'=p_actor::text and m->>'album'=p_media->>'album' and m->>'id'=p_media->>'id')))
    ) from public.wsd05_catalog);
  end if;
  if p_next is null then

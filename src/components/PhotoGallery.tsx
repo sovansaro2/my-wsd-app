@@ -92,7 +92,7 @@ export default function PhotoGallery({
       if (request!==revision.current) return;
       const enabled=data?.enabled===true;
       if(enabled && !Array.isArray(data.albums))throw Error();
-      setCloud(data?.provider==='supabase');
+      setCloud(data?.provider==='supabase'||data?.provider==='r2');
       setManage(enabled && data.manage===true);
       setPending(enabled && data.manage ? data.pending : []);
       setAlbums(enabled ? data.albums : createInitialPreviewAlbums().filter(a=>a.status==='published'));

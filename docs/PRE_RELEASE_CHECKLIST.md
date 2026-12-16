@@ -34,7 +34,9 @@ All boxes below are open. This checklist supersedes the release status in earlie
 - [ ] On the approved DEV stack, verify current admin privileges, revocation, pending ownership, publication, removal and cache isolation on both Express and Worker. Include copied media URLs and interrupted uploads from another device.
 - [ ] Validate image detail, memory use, network recovery and swipe and pinch gestures on physical devices. Measure startup with the target PWA and real network. Repeat upgrade checks with previously installed assets.
 
-## Phase 05A · Pending DEV acceptance
+## Phase 05B · Pending DEV acceptance
+
+- [ ] Review and approve the private R2 Standard bucket, scoped credentials, verified DEV recovery point and disposable acceptance dataset. [Approval package](PHASE_05B.md)
 
 - [ ] Review schema drift, access policies, retention, quotas, encrypted recovery point and outstanding work on all devices.
 - [ ] Obtain approval before provisioning. Verify private storage, server-only RPCs and client denial. Worker gallery must remain disabled.
