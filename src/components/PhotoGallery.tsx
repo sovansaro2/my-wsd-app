@@ -1,3 +1,6 @@
+import { GalleryImage } from './gallery/GalleryImage';
+import { api } from '../lib/apiClient';
+import { lazy,Suspense } from 'react';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { motion, AnimatePresence } from 'motion/react';
 import {
@@ -23,8 +26,8 @@ import {
   getCoverPhoto,
   type GalleryAlbum,
 } from './gallery/galleryPreviewData';
-import { PhotoLightbox } from './gallery/PhotoLightbox';
-import { AlbumEditorSheet } from './gallery/AlbumEditorSheet';
+const PhotoLightbox = lazy(() => import('./gallery/PhotoLightbox').then(m => ({default:m.PhotoLightbox})));
+const AlbumEditorSheet = lazy(() => import('./gallery/AlbumEditorSheet').then(m => ({default:m.AlbumEditorSheet})));
 
 export interface GalleryHeaderOverride {
   title: string;
@@ -50,7 +53,10 @@ export default function PhotoGallery({
 }: PhotoGalleryProps) {
   const { language } = useLanguage();
   const isKm = language === 'km';
-  const isAdmin = userRole === 'admin';
+  const [manage,setManage]=useState(false);
+  const isAdmin=userRole==='admin' && manage;
+  const [pending,setPending]=useState<Array<{album:string,photo:GalleryAlbum['photos'][number]}>>([]);
+  const revision=useRef(0);
 
   const [albums, setAlbums] = useState<GalleryAlbum[]>([]);
   const [loading, setLoading] = useState(true);
@@ -76,28 +82,37 @@ export default function PhotoGallery({
   }>({ open: false, mode: 'create', album: null });
   const [pendingDeleteAlbum, setPendingDeleteAlbum] = useState<GalleryAlbum | null>(null);
 
-  const loadPreviewAlbums = () => {
+  const loadAlbums = async () => {
+    const request=++revision.current;
     setError('');
     setLoading(true);
     try {
-      const initial = createInitialPreviewAlbums();
-      setAlbums(initial);
+      const data=await api.gallery('/api/gallery/library');
+      if (request!==revision.current) return;
+      const enabled=data?.enabled===true;
+      if(enabled && !Array.isArray(data.albums))throw Error();
+      setManage(enabled && data.manage===true);
+      setPending(enabled && data.manage ? data.pending : []);
+      setAlbums(enabled ? data.albums : createInitialPreviewAlbums().filter(a=>a.status==='published'));
     } catch {
-      setError(
-        isKm
-          ? 'មិនអាចផ្ទុកកម្រងរូបភាពបានទេ។ សូមព្យាយាមម្តងទៀត។'
-          : 'Unable to load photo albums. Please try again.'
-      );
+      if(request!==revision.current)return;
+      setManage(false);
+      setPending([]);
+      // Offline fallback includes only the public slides already bundled with the application.
+      setAlbums(navigator.onLine ? [] : createInitialPreviewAlbums().filter(a=>a.status==='published'));
+      if(navigator.onLine)setError(isKm?'មិនអាចផ្ទុកកម្រងរូបភាពបានទេ។':'Unable to load albums.');
     } finally {
-      setLoading(false);
+      if(request===revision.current)setLoading(false);
     }
   };
 
-  useEffect(() => {
-    const timer = window.setTimeout(loadPreviewAlbums, 160);
-    return () => window.clearTimeout(timer);
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, []);
+  useEffect(()=>{
+    if(!isActive || editorState.open)return;
+    void loadAlbums();
+    const online=()=>void loadAlbums();
+    window.addEventListener('online',online);
+    return ()=>{revision.current++;window.removeEventListener('online',online)};
+  },[isActive,userRole,editorState.open]);
 
   // Dismiss any open overflow popover on outside click or Escape
   useEffect(() => {
@@ -214,25 +229,31 @@ export default function PhotoGallery({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [isActive, selectedAlbum, isKm, isAdmin]);
 
-  // Admin handlers (local synthetic preview state only — no backend mutations)
-  const handleSaveAlbum = (saved: GalleryAlbum) => {
-    if (!isAdmin) return;
-    setAlbums((prev) => {
-      const exists = prev.some((a) => a.id === saved.id);
-      if (exists) {
-        return prev.map((a) => (a.id === saved.id ? saved : a));
-      }
-      return [saved, ...prev];
-    });
+  const resumeAlbumId = editorState.album?.id || pending.find(p=>!albums.some(a=>a.id===p.album))?.album;
+  const handleSaveAlbum = async (input: GalleryAlbum) => {
+    if (!isAdmin) throw Error('Admin required');
+    const saved:GalleryAlbum=await api.gallery('/api/gallery/albums',{method:'PUT',body:JSON.stringify(input)});
+    if(saved?.id!==input.id || saved.version!==(input.version??0)+1)throw Error('Unconfirmed save');
     haptic.success();
     setEditorState({ open: false, mode: 'create', album: null });
-    if (selectedAlbumId === saved.id) {
-      setSelectedAlbumId(saved.id);
-    }
+
   };
 
-  const handleDeleteAlbum = (albumId: string) => {
+  const handleDeleteAlbum = async (albumId: string) => {
     if (!isAdmin) return;
+    const album=editorState.album || pendingDeleteAlbum;
+    if(!album || album.id!==albumId)return;
+    try{
+      const result=await api.gallery('/api/gallery/albums/'+albumId+'?version='+album?.version,{method:'DELETE'});
+      if(!result?.archived)throw Error();
+    } catch {
+      setPendingDeleteAlbum(null);
+      setEditorState({open:false,mode:'create',album:null});
+      setSelectedAlbumId(null);
+      setError(isKm?'មិនអាចលុបបាន។ សូមផ្ទុកឡើងវិញ។':'Cannot archive. Refresh and retry.');
+      return;
+    }
+    setPending(prev=>prev.filter(p=>p.album!==albumId));
     setAlbums((prev) => prev.filter((a) => a.id !== albumId));
     if (selectedAlbumId === albumId) {
       setSelectedAlbumId(null);
@@ -410,8 +431,8 @@ export default function PhotoGallery({
                     }}
                     className="group relative aspect-[4/3] rounded-[14px] overflow-hidden bg-[var(--wsd-surface-secondary)] border border-[var(--wsd-border)] cursor-pointer wsd-pressable focus-visible:outline-2"
                   >
-                    <img
-                      src={photo.src}
+                    <GalleryImage small
+                      src={photo.thumbnail || photo.src}
                       alt={isKm ? photo.captionKm : photo.captionEn}
                       loading="lazy"
                       decoding="async"
@@ -579,7 +600,7 @@ export default function PhotoGallery({
               <div className="wsd-surface-editorial rounded-[18px] p-5 text-center space-y-3">
                 <AlertCircle className="w-7 h-7 text-[var(--wsd-danger)] stroke-[1.7] mx-auto" />
                 <p className="text-[13.5px] text-[var(--wsd-text)]">{error}</p>
-                <SecondaryButton onClick={loadPreviewAlbums}>
+                <SecondaryButton onClick={loadAlbums}>
                   <RefreshCw className="w-4 h-4 stroke-[1.8]" />
                   <span>{isKm ? 'ព្យាយាមម្តងទៀត' : 'Try Again'}</span>
                 </SecondaryButton>
@@ -607,7 +628,7 @@ export default function PhotoGallery({
             {/* Responsive 2-Column Editorial Album Grid */}
             {!loading && !error && filteredAlbums.length > 0 && (
               <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-3 sm:gap-4">
-                {filteredAlbums.map((album) => {
+                {filteredAlbums.map((album,index) => {
                   const cover = getCoverPhoto(album);
                   const photoCount = album.photos.length;
                   const menuOpen = openMenuAlbumId === album.id;
@@ -625,10 +646,10 @@ export default function PhotoGallery({
                         {/* Prominent Unobstructed Album Cover */}
                         <div className="relative w-full aspect-[4/3] bg-[var(--wsd-surface-secondary)] overflow-hidden">
                           {cover ? (
-                            <img
-                              src={cover.src}
+                            <GalleryImage small
+                              src={cover.thumbnail || cover.src}
                               alt={isKm ? album.titleKm : album.titleEn}
-                              loading="lazy"
+                              loading={index<2?"eager":"lazy"}
                               decoding="async"
                               className="w-full h-full object-cover object-center transition-transform duration-300 group-hover:scale-[1.03]"
                             />
@@ -759,6 +780,7 @@ export default function PhotoGallery({
         )}
       </AnimatePresence>
 
+      <Suspense fallback={null}>
       {/* Full-Screen Portal Photo Viewer (Renders Above Entire App Shell) */}
       <AnimatePresence>
         {selectedAlbum && lightboxIndex !== null && (
@@ -781,6 +803,7 @@ export default function PhotoGallery({
             initialAlbum={editorState.album}
             language={language}
             onClose={() => setEditorState({ open: false, mode: 'create', album: null })}
+            pending={pending.filter(item=>item.album===resumeAlbumId)}
             onSave={handleSaveAlbum}
             onDelete={handleDeleteAlbum}
           />
@@ -805,6 +828,7 @@ export default function PhotoGallery({
           />
         )}
       </AnimatePresence>
+      </Suspense>
     </div>
   );
 }

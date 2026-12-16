@@ -133,6 +133,10 @@ app.route('/api/push', pushRoutes);
 app.route('/api/donations', donationsRoutes);
 app.route('/api/structure', structureRoutes);
 
+// The on-disk mock is available only through local Express.
+app.get('/api/gallery/library', c => c.json({ enabled: false }, 200, { 'Cache-Control': 'no-store' }));
+app.all('/api/gallery/*', c => c.json({ code: 'GALLERY_DISABLED' }, 503));
+
 app.all('*', async (c) => {
   if (c.env.ASSETS) {
     return c.env.ASSETS.fetch(c.req.raw);

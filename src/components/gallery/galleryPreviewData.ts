@@ -6,8 +6,7 @@ export interface GalleryPhoto {
   captionKm: string;
   captionEn: string;
   sortOrder: number;
-  /** Local object URL staged in browser memory only (not persisted to backend) */
-  isLocalPreview?: boolean;
+  thumbnail?: string;
   fileName?: string;
   fileSizeLabel?: string;
 }
@@ -19,24 +18,11 @@ export interface GalleryAlbum {
   descriptionKm: string;
   descriptionEn: string;
   eventDate: string; // YYYY-MM-DD
+  version?: number;
   status: GalleryAlbumStatus;
   coverPhotoId: string;
   photos: GalleryPhoto[];
 }
-
-const slideModules = import.meta.glob<string>(
-  '../../assets/slides/*.{webp,jpg,jpeg,png,avif,WEBP,JPG,JPEG,PNG,AVIF}',
-  { eager: true, import: 'default' }
-);
-
-const AUTHENTIC_SLIDES: string[] = Object.entries(slideModules)
-  .sort(([a], [b]) => a.localeCompare(b, undefined, { numeric: true, sensitivity: 'base' }))
-  .map(([, src]) => src);
-
-const slideAt = (index: number): string => {
-  if (AUTHENTIC_SLIDES.length === 0) return '/logo.png';
-  return AUTHENTIC_SLIDES[index % AUTHENTIC_SLIDES.length];
-};
 
 const makePhotos = (
   albumId: string,
@@ -46,7 +32,7 @@ const makePhotos = (
 ): GalleryPhoto[] =>
   slideIndices.map((slideIndex, idx) => ({
     id: `${albumId}-p-${idx + 1}`,
-    src: slideAt(slideIndex),
+    src: 'slide:' + slideIndex,
     captionKm: `${captionPrefixKm} — រូបភាពទី ${idx + 1}`,
     captionEn: `${captionPrefixEn} — Photo ${idx + 1}`,
     sortOrder: idx,

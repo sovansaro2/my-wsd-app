@@ -64,21 +64,6 @@ export default function ImageSlider({ active = true }: { active?: boolean }) {
     return () => clearInterval(interval);
   }, [active, isPaused, nextSlide, total]);
 
-  useEffect(() => {
-    if (total <= 1) return;
-    const toPreload = [
-      (currentIndex + 1) % total,
-      (currentIndex + 2) % total,
-      (currentIndex - 1 + total) % total,
-    ];
-    toPreload.forEach((idx) => {
-      if (failedSet.has(idx)) return;
-      const img = new window.Image();
-      img.decoding = 'async';
-      img.src = SLIDE_IMAGES[idx].src;
-    });
-  }, [currentIndex, total, failedSet]);
-
   const handleImageError = useCallback(
     (idx: number) => {
       const retries = retryMap[idx] || 0;

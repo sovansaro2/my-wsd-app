@@ -41,6 +41,8 @@ Run `node scripts/offline-browser.mjs` for the [Phase 04A cases](PHASE_04A.md). 
 
 Run `node scripts/daily-browser.mjs` for the [Phase 04C cases](PHASE_04C.md). The script intercepts API traffic, blocks external requests and uses a fixed clock in a disposable browser. Use `npm test` for the calendar, reminder, inbox and donor logic. Test paper sizes with actual PDF page dimensions and read exported workbooks back with ExcelJS.
 
+Use Node 26 and `npm run dev:gallery` for the [local gallery mock](PHASE_04D.md) with the existing isolated DEV authentication configuration. Use synthetic images. The mock uses Node SQLite. The command `node --import tsx scripts/gallery-browser.mjs` uses disposable storage and synthetic identities on loopback. Run `node scripts/gallery-benchmark.mjs` after building an isolated DEV export to compare five cold browser contexts. Keep credentials out of test exports.
+
 ## Deliver one group at a time
 
 Use the [roadmap](ROADMAP.md). Reproduce the risk on synthetic data, add a failing case, implement within the agreed group, verify Express and Worker behavior, then run Chrome and the full suite. Record sanitized results and one local checkpoint per complete group. Keep public high-tier donor amounts visible, protected balances private and Liquid Glass styling intact. Follow the typography rules in AGENTS.md.

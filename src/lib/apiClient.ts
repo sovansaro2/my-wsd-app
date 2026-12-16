@@ -274,7 +274,8 @@ async function apiFetch(path: string, options: ApiFetchOptions = {}, retries = 1
     normalizedPathLower.startsWith('/api/financial-balance/');
   const isPinProtectedFinancialPath =
     isSensitiveBalancePath || normalizedPathLower === '/api/financial-summary';
-  const isNoStorePath = normalizedPathLower.startsWith('/api/backup/') || isAuthPath || isPinProtectedFinancialPath;
+  const gallery = normalizedPathLower.startsWith('/api/gallery/');
+  const isNoStorePath = gallery || normalizedPathLower.startsWith('/api/backup/') || isAuthPath || isPinProtectedFinancialPath;
   const isDonationConfigGet = isGetOrHead && (path === '/api/donations/config' || path.startsWith('/api/donations/config?'));
 
   // 0. Fail-closed frontend DEV Payment Kill Switch:
@@ -399,7 +400,7 @@ async function apiFetch(path: string, options: ApiFetchOptions = {}, retries = 1
             });
           }
           if (refreshResult.ok) {
-            if ((isMutationQueueable || path.startsWith('/api/backup/')) && scope !== offlineScope()) throw new Error("Session changed");
+            if ((gallery || isMutationQueueable || path.startsWith('/api/backup/')) && scope !== offlineScope()) throw new Error("Session changed");
             return apiFetch(path, { ...options, retries: 0 }, 0);
           }
           if (refreshResult.staleEpoch) {
@@ -520,6 +521,13 @@ async function apiFetch(path: string, options: ApiFetchOptions = {}, retries = 1
     if (isMutationQueueable && !isGetOrHead && (res.status === 202 || res.redirected)) {
       throw createTypedError('Unconfirmed mutation', {status:409, isHttpResponseError:true});
     }
+    if (gallery && normalizedPathLower.startsWith('/api/gallery/media/')) {
+      const image = await raceWithSignal(res.blob(),controller.signal);
+      if (image.type !== 'image/webp' || scope !== offlineScope() || requestEpoch !== sessionCoordinator.getEpoch()) {
+        throw new Error('Gallery response unavailable');
+      }
+      return image;
+    }
     const text = await raceWithSignal(res.text(), controller.signal);
     if (!isAuthPath && (scope !== offlineScope() || requestEpoch !== sessionCoordinator.getEpoch())) {
       throw createTypedError('Session changed', {code:'SESSION_CHANGED', isHttpResponseError:true});
@@ -609,6 +617,10 @@ async function apiFetch(path: string, options: ApiFetchOptions = {}, retries = 1
 }
 
 export const api = {
+  gallery: (path:string, options:RequestInit={}) => {
+    if (!/^\/api\/gallery\/[a-zA-Z0-9_/?=-]+$/.test(path)) throw new Error('Invalid gallery path');
+    return apiFetch(path, { ...options, timeoutMs:30000, retries:0, skipOfflineQueue:true });
+  },
   get: <T = any>(path: string, signal?: AbortSignal): Promise<T> => apiFetch(path, { method: 'GET', signal }),
   post: <T = any>(path: string, body?: any): Promise<T> => apiFetch(path, { method: 'POST', body: body ? JSON.stringify(body) : undefined }),
 

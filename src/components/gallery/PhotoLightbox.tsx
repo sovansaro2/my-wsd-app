@@ -1,3 +1,5 @@
+import { GalleryImage, galleryBlob } from './GalleryImage';
+import { offlineScope } from '../../lib/offlineScope';
 import React, { useEffect, useRef, useState, useCallback } from 'react';
 import { createPortal } from 'react-dom';
 import { motion } from 'motion/react';
@@ -278,20 +280,7 @@ export const PhotoLightbox: React.FC<PhotoLightboxProps> = ({
     [flushPendingTransition, resetZoom, total]
   );
 
-  // Preload adjacent images for smooth instant swiping
-  useEffect(() => {
-    if (total <= 1) return;
-    const candidates = [currentIndex - 1, currentIndex + 1, currentIndex + 2];
-    candidates.forEach((idx) => {
-      if (idx < 0 || idx >= total) return;
-      const photo = photos[idx];
-      if (!photo?.src) return;
-      const img = new window.Image();
-      img.decoding = 'async';
-      img.src = photo.src;
-    });
-  }, [currentIndex, photos, total]);
-
+  // The adjacent slide elements already preload both neighbours.
   // Automatically scroll active thumbnail into view
   useEffect(() => {
     activeThumbRef.current?.scrollIntoView({
@@ -650,8 +639,9 @@ export const PhotoLightbox: React.FC<PhotoLightboxProps> = ({
     if (!activePhoto || isDownloading) return;
     setIsDownloading(true);
     try {
-      const response = await fetch(activePhoto.src);
-      const blob = await response.blob();
+      const scope = offlineScope();
+      const blob = await galleryBlob(activePhoto.src);
+      if(scope!==offlineScope() || !currentImgRef.current)return;
       const blobUrl = URL.createObjectURL(blob);
       const link = document.createElement('a');
       link.href = blobUrl;
@@ -667,12 +657,7 @@ export const PhotoLightbox: React.FC<PhotoLightboxProps> = ({
       window.setTimeout(() => URL.revokeObjectURL(blobUrl), 1500);
       haptic.success();
     } catch {
-      const link = document.createElement('a');
-      link.href = activePhoto.src;
-      link.download = `wat-snay-duoc-${currentIndex + 1}.webp`;
-      document.body.appendChild(link);
-      link.click();
-      document.body.removeChild(link);
+      haptic.selection();
     } finally {
       setIsDownloading(false);
     }
@@ -874,7 +859,7 @@ export const PhotoLightbox: React.FC<PhotoLightboxProps> = ({
                 transform: `translate3d(calc(-100% - ${LIGHTBOX_SLIDE_GAP_PX}px), 0, 0)`,
               }}
             >
-              <img
+              <GalleryImage
                 src={prevPhoto.src}
                 alt=""
                 draggable={false}
@@ -887,7 +872,7 @@ export const PhotoLightbox: React.FC<PhotoLightboxProps> = ({
             key={`curr-${currentPhoto.id}`}
             className="absolute inset-0 w-full h-full flex items-center justify-center"
           >
-            <img
+            <GalleryImage
               ref={currentImgRef}
               src={currentPhoto.src}
               alt={currentCaption}
@@ -912,7 +897,7 @@ export const PhotoLightbox: React.FC<PhotoLightboxProps> = ({
                 transform: `translate3d(calc(100% + ${LIGHTBOX_SLIDE_GAP_PX}px), 0, 0)`,
               }}
             >
-              <img
+              <GalleryImage
                 src={nextPhoto.src}
                 alt=""
                 draggable={false}
@@ -967,8 +952,8 @@ export const PhotoLightbox: React.FC<PhotoLightboxProps> = ({
                       : 'opacity-45 hover:opacity-80'
                   }`}
                 >
-                  <img
-                    src={photo.src}
+                  <GalleryImage
+                    small src={photo.thumbnail || photo.src}
                     alt=""
                     className="w-full h-full object-cover"
                     loading="lazy"

@@ -28,6 +28,12 @@ All boxes below are open. This checklist supersedes the release status in earlie
 - [ ] Compare a full approved monastery schedule with a calendar maintained by the monastery. Confirm authoritative open and closed list status where public rows lack these fields. Review ambiguous cross-listed donor names with synthetic equivalents before changing matching rules.
 - [ ] Proof long Khmer names, diacritics, signatures, amounts and page boundaries on actual A4 and A5 printers, iOS sharing and the target spreadsheet viewer with Khmer fonts. Check edits to older saved drafts whose dates are user content.
 
+## Gallery after Phase 04D
+
+- [ ] Confirm a DEV storage provider, private bucket policy, retention and quota before authorizing a migration. Keep mock data separate. Review the existing storage proposal before implementing any live adapter.
+- [ ] On the approved DEV stack, verify current admin privileges, revocation, pending ownership, publication, removal and cache isolation on both Express and Worker. Include copied media URLs and interrupted uploads from another device.
+- [ ] Validate image detail, memory use, network recovery and swipe and pinch gestures on physical devices. Measure startup with the target PWA and real network. Repeat upgrade checks with previously installed assets.
+
 ## Remaining live observations
 
 - [ ] **Balance display** — With the owner entering the PIN privately, confirm one successful verification and one authorized balance response. Observe the temporary reveal, manual hide and automatic hide within 30 seconds. Record only status and timing. The earlier audit proves PIN verification, while the earlier browser observation proves the dialog opened.

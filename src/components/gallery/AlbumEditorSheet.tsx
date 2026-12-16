@@ -1,3 +1,8 @@
+import { GalleryImage } from './GalleryImage';
+import { api } from '../../lib/apiClient';
+import { galleryLimit, galleryMaxPhotos, galleryMime } from '../../../shared/gallery';
+import { validDay,localDay } from '../../../shared/ledger';
+import { offlineScope } from '../../lib/offlineScope';
 import React, { useRef, useState } from 'react';
 import { AnimatePresence } from 'motion/react';
 import {
@@ -19,7 +24,8 @@ interface AlbumEditorSheetProps {
   initialAlbum?: GalleryAlbum | null;
   language: 'km' | 'en';
   onClose: () => void;
-  onSave: (album: GalleryAlbum) => void;
+  pending: {album:string,photo:GalleryPhoto}[];
+  onSave: (album: GalleryAlbum & {discarded:string[]}) => Promise<void>;
   onDelete?: (albumId: string) => void;
 }
 
@@ -29,6 +35,7 @@ interface StagingFileItem {
   sizeLabel: string;
   progress: number;
   done: boolean;
+  retry?:File;
 }
 
 const formatFileSize = (bytes: number): string => {
@@ -42,11 +49,20 @@ const FORM_ID = 'wsd-album-editor-form';
 export const AlbumEditorSheet: React.FC<AlbumEditorSheetProps> = ({
   mode,
   initialAlbum,
+  pending,
   language,
   onClose,
   onSave,
   onDelete,
 }) => {
+  const [albumId] = useState(()=>initialAlbum?.id || pending[0]?.album || crypto.randomUUID());
+  const discarded=useRef(new Set<string>());
+  const [saving,setSaving]=useState(false);
+  const [uploading,setUploading]=useState(false);
+  const [resume,setResume]=useState(pending.length>0);
+  const busy=saving || uploading;
+  const active=useRef<AbortController|null>(null);
+  React.useEffect(()=>()=>active.current?.abort(),[]);
   const isKm = language === 'km';
   const fileInputRef = useRef<HTMLInputElement | null>(null);
 
@@ -54,7 +70,7 @@ export const AlbumEditorSheet: React.FC<AlbumEditorSheetProps> = ({
   const [titleEn, setTitleEn] = useState(initialAlbum?.titleEn || '');
   const [descriptionKm, setDescriptionKm] = useState(initialAlbum?.descriptionKm || '');
   const [eventDate, setEventDate] = useState(
-    initialAlbum?.eventDate || new Date().toISOString().slice(0, 10)
+    initialAlbum?.eventDate || localDay(new Date().toISOString())
   );
   const [status, setStatus] = useState<GalleryAlbumStatus>(initialAlbum?.status || 'draft');
   const [photos, setPhotos] = useState<GalleryPhoto[]>(() =>
@@ -67,68 +83,57 @@ export const AlbumEditorSheet: React.FC<AlbumEditorSheetProps> = ({
   const [validationError, setValidationError] = useState('');
   const [confirmDeleteOpen, setConfirmDeleteOpen] = useState(false);
 
-  const handleFilesSelected = (e: React.ChangeEvent<HTMLInputElement>) => {
-    const files = Array.from(e.target.files || []).filter((f) => f.type.startsWith('image/'));
-    if (files.length === 0) return;
-
-    setValidationError('');
-
-    const newStaged: StagingFileItem[] = files.map((file, idx) => ({
-      id: `stage-${Date.now()}-${idx}`,
-      name: file.name,
-      sizeLabel: formatFileSize(file.size),
-      progress: 15,
-      done: false,
-    }));
-    setStagingFiles((prev) => [...newStaged, ...prev].slice(0, 8));
-
-    // Read local files strictly for browser preview (not persisted to backend)
-    files.forEach((file, idx) => {
-      const stageId = newStaged[idx].id;
-      const reader = new FileReader();
-      reader.onprogress = (evt) => {
-        if (evt.lengthComputable) {
-          const pct = Math.min(95, Math.max(20, Math.round((evt.loaded / evt.total) * 100)));
-          setStagingFiles((prev) =>
-            prev.map((item) => (item.id === stageId ? { ...item, progress: pct } : item))
-          );
-        }
-      };
-      reader.onload = () => {
-        const dataUrl = typeof reader.result === 'string' ? reader.result : '';
-        if (!dataUrl) return;
-        const photoId = `local-${Date.now()}-${idx}-${Math.random().toString(36).slice(2, 6)}`;
-        setPhotos((prev) => {
-          const next: GalleryPhoto[] = [
-            ...prev,
-            {
-              id: photoId,
-              src: dataUrl,
-              captionKm: file.name.replace(/\.[^.]+$/, ''),
-              captionEn: file.name.replace(/\.[^.]+$/, ''),
-              sortOrder: prev.length,
-              isLocalPreview: true,
-              fileName: file.name,
-              fileSizeLabel: formatFileSize(file.size),
-            },
-          ];
-          if (!coverPhotoId && next.length > 0) {
-            setCoverPhotoId(next[0].id);
-          }
-          return next;
-        });
-        setStagingFiles((prev) =>
-          prev.map((item) =>
-            item.id === stageId ? { ...item, progress: 100, done: true } : item
-          )
-        );
-      };
-      reader.readAsDataURL(file);
-    });
-
-    if (fileInputRef.current) {
-      fileInputRef.current.value = '';
+  const upload = async (files:File[]) => {
+    if(!files.length || busy || active.current)return;
+    if(photos.length+files.length>galleryMaxPhotos){
+      setValidationError(isKm?'អាល់ប៊ុមអាចដាក់បាន ១០០ រូប។':'Maximum 100 photos per album.');return;
     }
+    const controller=new AbortController();
+    active.current=controller;
+    const scope=offlineScope();
+    setUploading(true);
+    setValidationError('');
+    const known=new Set(photos.map(p=>p.id));
+    try{
+      for(const file of files){
+        if(controller.signal.aborted || scope!==offlineScope())break;
+        if(!galleryMime.includes(file.type)||!file.size||file.size>galleryLimit){
+          setValidationError(isKm?'សូមប្រើ JPEG, PNG ឬ WebP មិនលើស 10 MB។':'Use JPEG, PNG or WebP up to 10 MB.');continue;
+        }
+        const id=crypto.randomUUID();
+        const row={id,name:file.name,sizeLabel:formatFileSize(file.size),progress:15,done:false};
+        setStagingFiles(prev=>[row,...prev.filter(item=>!item.done)]);
+        try{
+          const result:GalleryPhoto=await api.gallery('/api/gallery/stage/'+albumId,{
+            method:'POST',headers:{'Content-Type':file.type},body:file,signal:controller.signal
+          });
+          if(controller.signal.aborted||scope!==offlineScope())break;
+          if(!result?.id||!result.thumbnail)throw Error();
+          if(known.has(result.id)){
+            setValidationError(isKm?'រូបភាពនេះមានរួចហើយ។':'Photo already added.');
+          }else{
+            known.add(result.id);
+            discarded.current.delete(result.id);
+            setPhotos(prev=>[...prev,{...result,sortOrder:prev.length}]);
+            setCoverPhotoId(current=>current||result.id);
+          }
+          setStagingFiles(prev=>prev.map(item=>item.id===id?{...item,done:true,progress:100}:item));
+        }catch(err:any){
+          if(controller.signal.aborted)break;
+          const invalid=[400,413,415].includes(err.status);
+          setValidationError(invalid?(isKm?'រូបភាពមិនត្រឹមត្រូវ។':'Invalid image.'):(isKm?'ផ្ទុកមិនបាន។ សូមព្យាយាមម្ដងទៀត។':'Upload failed. Retry.'));
+          setStagingFiles(prev=>invalid?prev.filter(item=>item.id!==id):prev.map(item=>item.id===id?{...item,retry:file}:item));
+        }
+      }
+    }finally{
+      active.current=null;
+      setUploading(false);
+    }
+  };
+  const handleFilesSelected = (e:React.ChangeEvent<HTMLInputElement>)=>{
+    const files=Array.from(e.target.files||[]);
+    e.target.value='';
+    void upload(files);
   };
 
   const movePhoto = (index: number, direction: -1 | 1) => {
@@ -143,6 +148,8 @@ export const AlbumEditorSheet: React.FC<AlbumEditorSheetProps> = ({
   };
 
   const removePhoto = (photoId: string) => {
+    if(busy)return;
+    discarded.current.add(photoId);
     setPhotos((prev) => {
       const remaining = prev
         .filter((p) => p.id !== photoId)
@@ -154,8 +161,12 @@ export const AlbumEditorSheet: React.FC<AlbumEditorSheetProps> = ({
     });
   };
 
-  const handleSubmit = (e: React.FormEvent) => {
+  const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
+    if (busy || resume || stagingFiles.some(f=>f.retry))return;
+    if(!validDay(eventDate)){
+      setValidationError(isKm?'សូមពិនិត្យកាលបរិច្ឆេទ។':'Check album date.');return;
+    }
     const trimmedKm = titleKm.trim();
     const trimmedEn = titleEn.trim();
     if (!trimmedKm && !trimmedEn) {
@@ -170,18 +181,23 @@ export const AlbumEditorSheet: React.FC<AlbumEditorSheetProps> = ({
       '';
 
     const album: GalleryAlbum = {
-      id: initialAlbum?.id || `alb-preview-${Date.now()}`,
+      id: albumId,
+      version:initialAlbum?.version??0,
       titleKm: trimmedKm || trimmedEn,
       titleEn: trimmedEn || trimmedKm,
       descriptionKm: descriptionKm.trim(),
-      descriptionEn: descriptionKm.trim(),
-      eventDate: eventDate || new Date().toISOString().slice(0, 10),
+      descriptionEn: initialAlbum?.descriptionEn && initialAlbum.descriptionEn!==initialAlbum.descriptionKm ? initialAlbum.descriptionEn : descriptionKm.trim(),
+      eventDate: eventDate || localDay(new Date().toISOString()),
       status,
       coverPhotoId: resolvedCoverId,
       photos: normalizedPhotos,
     };
 
-    onSave(album);
+    setSaving(true);
+    try{await onSave({...album,discarded:[...discarded.current]})}
+    catch(err:any){
+      setValidationError(err.status===409?(isKm?'អាល់ប៊ុមបានផ្លាស់ប្ដូរ។ បើកម្ដងទៀត។':'Album changed. Reopen to review.'):(isKm?'មិនទាន់រក្សាទុកបានទេ។ សូមព្យាយាមម្ដងទៀត។':'Save not confirmed. Retry.'));
+    }finally{setSaving(false)}
   };
 
   const sheetTitle =
@@ -225,22 +241,22 @@ export const AlbumEditorSheet: React.FC<AlbumEditorSheetProps> = ({
             <SecondaryButton onClick={onClose} className="flex-1">
               {isKm ? 'បោះបង់' : 'Cancel'}
             </SecondaryButton>
-            <PrimaryButton type="submit" form={FORM_ID} className="flex-1">
+            <PrimaryButton type="submit" disabled={busy||resume||stagingFiles.some(f=>!!f.retry)} form={FORM_ID} className="flex-1">
               {isKm ? 'រក្សាទុក' : 'Save'}
             </PrimaryButton>
           </div>
         }
       >
         <form id={FORM_ID} onSubmit={handleSubmit} className="space-y-3 pb-1">
-          {/* Concise, truthful preview-only notice */}
-          <div className="flex items-center gap-2 px-3 py-2 rounded-[12px] bg-[var(--wsd-accent-soft)] border border-[var(--wsd-hairline)] text-[12px] text-[var(--wsd-text-secondary)] leading-[1.5]">
-            <AlertCircle className="w-3.5 h-3.5 text-[var(--wsd-accent)] shrink-0 stroke-[1.8]" />
-            <span>
-              {isKm
-                ? 'ទម្រង់សាកល្បង៖ ការកែប្រែរក្សាទុកតែក្នុងអេក្រង់នេះប៉ុណ្ណោះ។'
-                : 'Preview only: changes stay in this session.'}
-            </span>
-          </div>
+          <p className="text-xs text-[var(--wsd-text-secondary)]">
+            {isKm?'សាកល្បងលើម៉ាស៊ីន DEV · JPEG, PNG, WebP ≤ 10 MB':'Local DEV mock · JPEG, PNG, WebP ≤ 10 MB'}
+          </p>
+          {resume && <button type="button" onClick={()=>{
+            const restored=pending.map(p=>p.photo).filter(p=>!photos.some(item=>item.id===p.id));
+            setPhotos([...photos,...restored]);
+            setCoverPhotoId(coverPhotoId||restored[0]?.id||'');
+            setResume(false);
+          }}>{isKm?'ពិនិត្យរូបភាពមិនទាន់រក្សាទុក':'Review pending photos'} ({pending.length})</button>}
 
           {validationError && (
             <div className="text-[12.5px] text-[var(--wsd-danger)] px-3 py-2 rounded-[12px] bg-[var(--wsd-danger-soft)]">
@@ -344,7 +360,7 @@ export const AlbumEditorSheet: React.FC<AlbumEditorSheetProps> = ({
               <input
                 ref={fileInputRef}
                 type="file"
-                accept="image/*"
+                accept={galleryMime.join(',')} disabled={busy||resume}
                 multiple
                 onChange={handleFilesSelected}
                 className="hidden"
@@ -379,7 +395,12 @@ export const AlbumEditorSheet: React.FC<AlbumEditorSheetProps> = ({
                       </span>
                       <span className="shrink-0 font-rajdhani text-[var(--wsd-text-muted)] flex items-center gap-1">
                         <span>{file.sizeLabel}</span>
-                        {file.done ? (
+                        {file.retry ? <>
+                          <button type="button" disabled={busy} onClick={()=>{
+                            setStagingFiles(prev=>prev.filter(f=>f.id!==file.id));void upload([file.retry!]);
+                          }}>{isKm?'ព្យាយាមម្ដងទៀត':'Retry'}</button>
+                          <button type="button" disabled={busy} onClick={()=>setStagingFiles(prev=>prev.filter(f=>f.id!==file.id))}>{isKm?'ដកចេញ':'Remove'}</button>
+                        </> : file.done ? (
                           <Check className="w-3.5 h-3.5 text-[var(--wsd-success)]" />
                         ) : (
                           <span>{file.progress}%</span>
@@ -412,8 +433,8 @@ export const AlbumEditorSheet: React.FC<AlbumEditorSheetProps> = ({
                       }`}
                     >
                       <div className="relative aspect-[4/3] bg-[var(--wsd-surface-secondary)]">
-                        <img
-                          src={photo.src}
+                        <GalleryImage small loading="lazy"
+                          src={photo.thumbnail||photo.src}
                           alt=""
                           className="w-full h-full object-cover"
                         />

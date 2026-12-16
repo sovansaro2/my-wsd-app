@@ -273,35 +273,7 @@ export default function App() {
     return () => window.removeEventListener('scroll', onScroll);
   }, []);
 
-  // Background idle prefetch of main tab chunks so first navigation is instant without spinner flash
-  useEffect(() => {
-    if (!currentUser) return;
-    const prefetchAll = () => {
-      preloadRecords().catch(() => {});
-      preloadNameLists().catch(() => {});
-      preloadDonationsPage().catch(() => {});
-      preloadBenefactorsPage().catch(() => {});
-      preloadMonasteryStructure().catch(() => {});
-      preloadAccountProfile().catch(() => {});
-      preloadBuddhistCalendar().catch(() => {});
-      preloadMonasteryHistory().catch(() => {});
-      preloadPhotoGallery().catch(() => {});
-      preloadReports().catch(() => {});
-    };
-
-    const win = window as Window & {
-      requestIdleCallback?: (cb: () => void, opts?: { timeout: number }) => number;
-      cancelIdleCallback?: (id: number) => void;
-    };
-
-    if (typeof win.requestIdleCallback === 'function') {
-      const id = win.requestIdleCallback(prefetchAll, { timeout: 1500 });
-      return () => win.cancelIdleCallback?.(id);
-    }
-    const timer = window.setTimeout(prefetchAll, 700);
-    return () => window.clearTimeout(timer);
-  }, [currentUser]);
-
+  // Workbox precaches route assets. Import route code only when the tab is visited.
   const pendingScrollYRef = useRef<number | null>(null);
 
   // Restore or reset scroll position synchronously BEFORE browser paint so tabs never twitch for 1 frame
@@ -1590,6 +1562,7 @@ export default function App() {
               {visitedTabs.includes('gallery') && (
                 <div className={activeTab === 'gallery' ? 'animate-stack-push' : 'hidden'} aria-hidden={activeTab !== 'gallery'}>
                   <PhotoGallery
+                    key={userRole}
                     userRole={userRole}
                     isActive={activeTab === 'gallery'}
                     onBack={() => handleGoBack()}

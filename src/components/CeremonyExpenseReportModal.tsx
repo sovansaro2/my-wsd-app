@@ -4,8 +4,6 @@ import { offlineScope } from '../lib/offlineScope';
 import { useState, useRef } from 'react';
 import { Download, X, Edit3, Check, FileSpreadsheet, Share2, Loader2, Printer, FileText } from 'lucide-react';
 import { expenseCanvas, addExpensePages } from '../lib/expenseOutput';
-import { jsPDF } from 'jspdf';
-import ExcelJS from 'exceljs';
 
 import { saveReport, shareOrDownloadFile, downloadBlob } from '../lib/reportUtils';
 import { playSuccessSound } from '../lib/sound';
@@ -123,6 +121,7 @@ export default function CeremonyExpenseReportModal({
       const canvas = await expenseCanvas(reportRef.current);
 
       // Genuine A5 standard format in jsPDF
+      const { jsPDF } = await import('jspdf');
       const pdf = new jsPDF({
         orientation: 'portrait',
         unit: 'mm',
@@ -154,6 +153,7 @@ export default function CeremonyExpenseReportModal({
   const handleExportExcel = async () => {
     setDownloadingType('excel');
     try {
+      const { default: ExcelJS } = await import('exceljs');
       const workbook = new ExcelJS.Workbook();
       const worksheet = workbook.addWorksheet('របាយការណ៍បច្ច័យ');
 

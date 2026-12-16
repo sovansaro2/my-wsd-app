@@ -1,6 +1,6 @@
 # WSD APP development roadmap
 
-**16 December 2026 · Phase 03 core complete · Phase 04C local validation · Phase 04D next**
+**16 December 2026 · Phase 03 core complete · Phase 04D local mock validation · Live gallery pending**
 
 The owner accepted `b69eb35` as the Phase 03 core milestone. The local tag `phase-03-core-complete` preserves that commit. Release readiness is tracked separately in the [pre-release checklist](PRE_RELEASE_CHECKLIST.md).
 
@@ -20,7 +20,7 @@ These counts describe the clean Git export. The earlier [live report](PHASE_03_L
 
 ## Feature audit and delivery order
 
-Groups 1–3 have synthetic acceptance evidence. Reproduce group 4 findings with synthetic media. Live acceptance remains separate.
+Groups 1–4 have synthetic acceptance evidence. Live acceptance remains separate.
 
 ### 1 · Phase 04A · Offline writes and device privacy
 
@@ -34,14 +34,14 @@ Groups 1–3 have synthetic acceptance evidence. Reproduce group 4 findings with
 
 [Local evidence](PHASE_04C.md) covers dashboard permissions and recovery, Phnom Penh date changes, Seil and event reminders, donor reconciliation and document exports. Keep device notification delivery, native sharing, printer proofing and unresolved list status data on the [pre-release checklist](PRE_RELEASE_CHECKLIST.md).
 
-### 4 · Phase 04D · P1 · Gallery persistence and delivery performance
+### 4 · Phase 04D · Gallery persistence and delivery performance
 
-[Photo Gallery](../src/components/PhotoGallery.tsx) and [album editing](../src/components/gallery/AlbumEditorSheet.tsx) use local preview data. [The earlier Supabase and R2 proposal](PHASE_02_2_GALLERY_BACKEND_PLAN.md) is a design document. The reviewed route sets contain no gallery persistence API. Existing portrait support is separate. The current build also flags a large embedded-assets chunk.
+[Local mock implementation and performance evidence](PHASE_04D.md) cover the Express gallery provider, access checks, image processing, staged uploads, viewer gestures and app loading. Storage is local to the DEV machine. The Worker serves the read-only bundled gallery until a cloud adapter is approved.
 
-Group a mock storage adapter, draft and published visibility, cover selection, failed upload recovery, image sizing and lazy loading. Measure bundle and offline cache cost before and after. Keep the preview isolated until a backend, retention policy and storage budget are approved. Any schema or external storage changes require separate authorization.
+### Next · Shared gallery storage and device acceptance
 
-**Exit tests** — Drafts stay private, published albums keep their order, reload and interrupted upload recover against a disposable adapter, and gallery loading does not delay the dashboard. Record before and after measurements and distinguish simulated persistence from a live backend.
+Review the [earlier storage proposal](PHASE_02_2_GALLERY_BACKEND_PLAN.md) with the actual DEV storage, retention and budget constraints. Group database policies, private object reads, upload receipts and atomic publication into one approved adapter change. Reuse the mock provider tests for parity. Validate on disposable DEV media and actual mobile devices before enabling shared storage.
 
 ## Execution boundaries
 
-Start Phase 04D with a disposable gallery adapter and synthetic images. Keep live restore work separate. Each group follows the [development guide](DEVELOPMENT.md). The [pre-release checklist](PRE_RELEASE_CHECKLIST.md) runs alongside this work. Defer real payments, new authentication features, live database changes and deployment.
+Keep [release checks](PRE_RELEASE_CHECKLIST.md) separate from mock acceptance. Preserve the Phase 03 tag and all Phase 04A–C protections. Atomic restore, replacement and combined imports remain blocked. Cloud storage, schema changes, deployments and paid services need separate approval.

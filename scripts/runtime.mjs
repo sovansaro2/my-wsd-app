@@ -43,7 +43,17 @@ try {
   });
   assert.match(preflight.headers.get('access-control-allow-headers') || '', /cache-control/i);
   assert.equal(preflight.headers.get('access-control-allow-origin'), 'capacitor://localhost');
-  console.log('Native preflight accepted');
+  const galleryPreflight = await fetch(base + '/api/gallery/stage/sample', {
+    method: 'OPTIONS',
+    headers: {
+      Origin: 'capacitor://localhost',
+      'Access-Control-Request-Method': 'POST',
+      'Access-Control-Request-Headers': 'authorization,content-type,cache-control',
+    },
+  });
+  assert.equal(galleryPreflight.headers.get('access-control-allow-origin'), 'capacitor://localhost');
+  assert.match(galleryPreflight.headers.get('access-control-allow-methods') || '', /POST/);
+  console.log('Native preflight accepted including gallery');
   assert.match((await fetch(base + '/sw.js')).headers.get('cache-control'), /no-cache/);
   browser = await chromium.launch({
     channel: 'chrome',
@@ -54,9 +64,7 @@ try {
     ],
   });
   const context = await browser.newContext();
-  await context.route('**/*', (r) =>
-    new URL(r.request().url()).origin === base ? r.continue() : r.abort(),
-  );
+  await context.route('**/*', (r) => (new URL(r.request().url()).origin === base ? r.continue() : r.abort()));
   const page = await context.newPage();
   await page.goto(base, { waitUntil: 'domcontentloaded' });
   await page.waitForFunction(() => navigator.serviceWorker.controller !== null, null, {
@@ -66,7 +74,11 @@ try {
     const keys = (
       await Promise.all((await caches.keys()).map(async (key) => (await caches.open(key)).keys()))
     ).flat();
-    return [keys.length, keys.filter((r) => /\/api\/|server\.cjs/.test(r.url)).length];
+    return [
+      keys.length,
+      keys.filter((r) => /\/api\/|server\.cjs/.test(r.url)).length,
+      keys.find((r) => r.url.includes('/assets/thumb-slide-'))?.url,
+    ];
   });
   assert(stats[0] > 10 && stats[1] === 0);
   await context.setOffline(true);
@@ -79,6 +91,18 @@ try {
       ),
     ),
   );
+  assert.ok(stats[2]);
+  assert.equal(await page.evaluate(async (url) => (await fetch(url)).ok, stats[2]), true);
+  assert.equal(
+    await page.evaluate(() =>
+      fetch('/api/gallery/library').then(
+        () => true,
+        () => false,
+      ),
+    ),
+    false,
+  );
+  console.log('Offline gallery thumbnail available, gallery API excluded');
   console.log('Offline PWA reload, cached assets', stats[0], 'sensitive entries', stats[1]);
 } finally {
   await browser?.close();

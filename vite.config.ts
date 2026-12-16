@@ -38,8 +38,9 @@ export default defineConfig({
     chunkSizeWarningLimit: 1200,
     rollupOptions: {
       output: {
+        onlyExplicitManualChunks: true,
         manualChunks(id) {
-          if (id.includes('logoBase64') || id.includes('fontEmbed')) {
+          if (id.includes('fontEmbed')) {
             return 'heavy-embeds';
           }
           if (id.includes('node_modules')) {
@@ -53,6 +54,19 @@ export default defineConfig({
     }
   },
   plugins: [
+    {
+      name: 'gallery-slide-thumbnails',
+      apply: 'build',
+      async generateBundle(_, bundle) {
+        const { default: sharp } = await import('sharp');
+        for (const asset of Object.values(bundle)) {
+          if (asset.type !== 'asset' || !/^assets\/slide-[^/]+\.webp$/.test(asset.fileName)) continue;
+          const source = await sharp(Buffer.from(asset.source)).resize({width:560,withoutEnlargement:true})
+            .webp({quality:82}).toBuffer();
+          this.emitFile({type:'asset', fileName:asset.fileName.replace('assets/', 'assets/thumb-'), source});
+        }
+      },
+    },
     {
       name: 'wsd-dev-env-sanitization',
       configResolved(resolvedConfig) {
@@ -122,12 +136,13 @@ export default defineConfig({
       workbox: {
         importScripts: ['/push-sw.js'],
         maximumFileSizeToCacheInBytes: 10000000,
-        globPatterns: ['**/*.{js,css,html,ico,png,svg,woff,woff2,ttf,mp3}'],
+        globPatterns: ['**/*.{js,css,html,ico,png,svg,woff,woff2,ttf,mp3}', 'assets/thumb-*.webp'],
         navigateFallback: '/index.html',
         navigateFallbackDenylist: [/^\/api/, /^\/auth\/callback/],
         runtimeCaching: [
           {
             urlPattern: ({ url }) =>
+              url.pathname.startsWith('/api/gallery/') ||
               url.pathname.startsWith('/api/auth/') ||
               url.pathname === '/auth/callback' ||
               url.pathname === '/api/financial-balance' ||
