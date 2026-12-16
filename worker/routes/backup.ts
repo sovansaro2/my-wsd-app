@@ -8,7 +8,16 @@ import { getDirectAdminClient, getSupabaseAdmin } from '../lib/supabase';
 import { requireAdmin, requireAuth } from '../middleware/auth';
 import { executeExcelImportBatch, executeResetFinancialData } from '../../server/excelImportEngine';
 
+import {atomic} from '../../server/atomic';
+import {getWorkerSupabaseDiagnostics} from '../lib/supabase';
+
 const backupRoutes = new Hono<HonoBindings>();
+backupRoutes.post('/atomic',requireAuth,requireAdmin,async c=>{
+  c.header('Cache-Control','private, no-store');
+  const reply=await atomic(await c.req.json().catch(()=>null),{user:c.get('user'),mode:c.env.WSD_DEV_ATOMIC,
+    diagnostics:getWorkerSupabaseDiagnostics(c.env),client:()=>getSupabaseAdmin(c.env)});
+  return c.json(reply.body,reply.status);
+});
 
 backupRoutes.get('/data', requireAuth, requireAdmin, async (c) => {
   try {

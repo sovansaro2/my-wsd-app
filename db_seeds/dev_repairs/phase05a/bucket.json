@@ -1,0 +1,8 @@
+{
+  "name": "wsd-gallery-dev",
+  "options": {
+    "public": false,
+    "fileSizeLimit": 10485760,
+    "allowedMimeTypes": ["image/webp"]
+  }
+}

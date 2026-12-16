@@ -1,6 +1,6 @@
 # WSD APP development roadmap
 
-**16 December 2026 · Phase 03 core complete · Phase 04D local mock validation · Live gallery pending**
+**16 December 2026 · Phase 03 core complete · Phase 05A prepared · Live DEV acceptance pending**
 
 The owner accepted `b69eb35` as the Phase 03 core milestone. The local tag `phase-03-core-complete` preserves that commit. Release readiness is tracked separately in the [pre-release checklist](PRE_RELEASE_CHECKLIST.md).
 
@@ -38,10 +38,14 @@ Groups 1–4 have synthetic acceptance evidence. Live acceptance remains separat
 
 [Local mock implementation and performance evidence](PHASE_04D.md) cover the Express gallery provider, access checks, image processing, staged uploads, viewer gestures and app loading. Storage is local to the DEV machine. The Worker serves the read-only bundled gallery until a cloud adapter is approved.
 
-### Next · Shared gallery storage and device acceptance
+### Phase 05A · Backend integration prepared
 
-Review the [earlier storage proposal](PHASE_02_2_GALLERY_BACKEND_PLAN.md) with the actual DEV storage, retention and budget constraints. Group database policies, private object reads, upload receipts and atomic publication into one approved adapter change. Reuse the mock provider tests for parity. Validate on disposable DEV media and actual mobile devices before enabling shared storage.
+The [DEV review package](PHASE_05A.md) covers private Supabase Gallery persistence on Express and atomic business restore, replacement and list creation on Express and Worker. The adapter and RPCs have isolated evidence only.
+
+### Next · Owner-approved DEV acceptance
+
+Review the consolidated SQL and private bucket configuration. Verify the isolated DEV grants, recovery point, preview-only workflow and disposable media before approving write tests. Retain the device acceptance checklist.
 
 ## Execution boundaries
 
-Keep [release checks](PRE_RELEASE_CHECKLIST.md) separate from mock acceptance. Preserve the Phase 03 tag and all Phase 04A–C protections. Atomic restore, replacement and combined imports remain blocked. Cloud storage, schema changes, deployments and paid services need separate approval.
+Keep [release checks](PRE_RELEASE_CHECKLIST.md) separate from mock acceptance. Preserve the Phase 03 tag and all Phase 04A–C protections. Live atomic writes remain disabled. Multi-sheet writes remain blocked. Cloud storage, schema changes, deployments and paid services need separate approval.

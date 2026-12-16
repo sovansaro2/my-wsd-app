@@ -5,6 +5,7 @@ import assert from 'node:assert/strict';
 const ref = 'nsneeisugsqdymbadkeh';
 Object.assign(process.env, {
   VITE_APP_ENV: 'dev',
+  VITE_WSD_ATOMIC: process.argv.includes('--atomic')?'1':'0',
   VITE_EXPECTED_SUPABASE_REF: ref,
   VITE_API_BASE_URL: '',
   VITE_SUPABASE_URL: '',
@@ -101,6 +102,12 @@ try {
     }, ref);
   };
   await boot();
+  if(process.argv.includes('--atomic')){
+    renderUser='dara';
+    const {checkAtomic}=await import('./atomic-browser.mjs');
+    await checkAtomic(page,origin,pass);
+  }else await checkOffline();
+  async function checkOffline(){
   const observed = await page.evaluate(async () => {
     sign('alice');
     await store.setCache('/api/events', [{ id: 1 }]);
@@ -335,6 +342,7 @@ try {
   );
   pass('Khmer review message and open outbox removed on cross-tab account change');
   await checkDataFlows(page,phone,origin,pass);
+  }
   console.log('Offline and data browser cases', passed);
 } finally {
   await browser?.close();

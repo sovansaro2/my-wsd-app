@@ -30,9 +30,15 @@ All boxes below are open. This checklist supersedes the release status in earlie
 
 ## Gallery after Phase 04D
 
-- [ ] Confirm a DEV storage provider, private bucket policy, retention and quota before authorizing a migration. Keep mock data separate. Review the existing storage proposal before implementing any live adapter.
+- [ ] Confirm a DEV storage provider, private bucket policy, retention and quota before authorizing a migration. Keep mock data separate. Review the [Phase 05A package](PHASE_05A.md) before enabling the adapter.
 - [ ] On the approved DEV stack, verify current admin privileges, revocation, pending ownership, publication, removal and cache isolation on both Express and Worker. Include copied media URLs and interrupted uploads from another device.
 - [ ] Validate image detail, memory use, network recovery and swipe and pinch gestures on physical devices. Measure startup with the target PWA and real network. Repeat upgrade checks with previously installed assets.
+
+## Phase 05A · Pending DEV acceptance
+
+- [ ] Review schema drift, access policies, retention, quotas, encrypted recovery point and outstanding work on all devices.
+- [ ] Obtain approval before provisioning. Verify private storage, server-only RPCs and client denial. Worker gallery must remain disabled.
+- [ ] Confirm preview-only behavior, then separately authorize disposable write and rollback tests. Reconcile row counts, amounts, role isolation and lost responses. Verify the disable procedure.
 
 ## Remaining live observations
 

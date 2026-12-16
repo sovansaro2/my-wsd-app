@@ -7,7 +7,16 @@ import { requireAuth, requireAdmin } from '../auth/dependencies';
 import ExcelJS from 'exceljs';
 import { executeExcelImportBatch, executeResetFinancialData } from '../excelImportEngine';
 
+import {atomic} from '../atomic';
+import {getServerSupabaseDiagnostics} from '../config';
+
 const router = Router();
+router.post('/atomic',requireAuth,requireAdmin,async(req,res)=>{
+  res.set('Cache-Control','private, no-store');
+  const reply=await atomic(req.body,{user:req.user,mode:process.env.WSD_DEV_ATOMIC,
+    diagnostics:getServerSupabaseDiagnostics(),client:()=>supabaseAdmin});
+  res.status(reply.status).json(reply.body);
+});
 
 router.get('/data', requireAuth, requireAdmin, async (req, res) => {
   try {

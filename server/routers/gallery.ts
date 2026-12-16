@@ -39,7 +39,12 @@ async function optimize(bytes: Buffer, mime: string) {
   }
 }
 
-export function galleryRouter(store: GalleryStore, guards: Guards) {
+type Provider = {
+  [K in keyof GalleryStore]: (
+    ...args: Parameters<GalleryStore[K]>
+  ) => ReturnType<GalleryStore[K]> | Promise<ReturnType<GalleryStore[K]>>;
+};
+export function galleryRouter(store: Provider, guards: Guards, provider = 'mock') {
   const router = express.Router();
   router.use((_req, res, next) => {
     res.set('Cache-Control', 'private, no-store');
@@ -54,11 +59,16 @@ export function galleryRouter(store: GalleryStore, guards: Guards) {
     if (verified(auth.user)) res.locals.owner = auth.user!.id;
     next();
   };
-  router.get('/library', read, (_req, res) =>
-    res.json({ enabled: true, manage: !!res.locals.owner, ...store.list(res.locals.owner) }),
+  router.get('/library', read, async (_req, res) =>
+    res.json({
+      enabled: true,
+      provider,
+      manage: !!res.locals.owner,
+      ...(await store.list(res.locals.owner)),
+    }),
   );
-  router.get(['/media/:album/:id', '/media/:album/:id/thumb'], read, (req, res) => {
-    const data = store.image(
+  router.get(['/media/:album/:id', '/media/:album/:id/thumb'], read, async (req, res) => {
+    const data = await store.image(
       res.locals.owner,
       String(req.params.album),
       String(req.params.id),
@@ -82,12 +92,12 @@ export function galleryRouter(store: GalleryStore, guards: Guards) {
       if (!validAlbumId(album)) throw new GalleryError(400, 'INVALID_ALBUM');
       const pair = await optimize(req.body, req.get('Content-Type') || '');
       const id = createHash('sha256').update(req.body).digest('hex');
-      res.json(store.stage(res.locals.owner, album, id, pair));
+      res.json(await store.stage(res.locals.owner, album, id, pair));
     },
   );
-  router.put('/albums', (req, res) => res.json(store.save(res.locals.owner, req.body)));
-  router.delete('/albums/:id', (req, res) => {
-    store.archive(res.locals.owner, req.params.id, Number(req.query.version));
+  router.put('/albums', async (req, res) => res.json(await store.save(res.locals.owner, req.body)));
+  router.delete('/albums/:id', async (req, res) => {
+    await store.archive(res.locals.owner, req.params.id, Number(req.query.version));
     res.json({ archived: true });
   });
   const errors: express.ErrorRequestHandler = (error, _req, res, _next) => {

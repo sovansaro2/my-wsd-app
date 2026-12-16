@@ -53,6 +53,7 @@ export default function PhotoGallery({
 }: PhotoGalleryProps) {
   const { language } = useLanguage();
   const isKm = language === 'km';
+  const [cloud,setCloud]=useState(false);
   const [manage,setManage]=useState(false);
   const isAdmin=userRole==='admin' && manage;
   const [pending,setPending]=useState<Array<{album:string,photo:GalleryAlbum['photos'][number]}>>([]);
@@ -91,6 +92,7 @@ export default function PhotoGallery({
       if (request!==revision.current) return;
       const enabled=data?.enabled===true;
       if(enabled && !Array.isArray(data.albums))throw Error();
+      setCloud(data?.provider==='supabase');
       setManage(enabled && data.manage===true);
       setPending(enabled && data.manage ? data.pending : []);
       setAlbums(enabled ? data.albums : createInitialPreviewAlbums().filter(a=>a.status==='published'));
@@ -799,6 +801,7 @@ export default function PhotoGallery({
       <AnimatePresence>
         {isAdmin && editorState.open && (
           <AlbumEditorSheet
+            cloud={cloud}
             mode={editorState.mode}
             initialAlbum={editorState.album}
             language={language}

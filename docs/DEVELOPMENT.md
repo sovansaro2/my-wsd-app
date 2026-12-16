@@ -48,3 +48,7 @@ Use Node 26 and `npm run dev:gallery` for the [local gallery mock](PHASE_04D.md)
 Use the [roadmap](ROADMAP.md). Reproduce the risk on synthetic data, add a failing case, implement within the agreed group, verify Express and Worker behavior, then run Chrome and the full suite. Record sanitized results and one local checkpoint per complete group. Keep public high-tier donor amounts visible, protected balances private and Liquid Glass styling intact. Follow the typography rules in AGENTS.md.
 
 Move unresolved live checks to the [pre-release checklist](PRE_RELEASE_CHECKLIST.md). Escalate only decisions that need owner authority, private input or a change in product scope.
+
+## Phase 05A
+
+Follow the [isolated PostgreSQL and Storage test procedure](PHASE_05A.md#reproduction). The verification command includes atomic browser cases. Keep the optional database suite separate from application dependencies. Never point regression tests at live credentials.

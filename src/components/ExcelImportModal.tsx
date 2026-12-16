@@ -1,3 +1,5 @@
+import {atomicEnabled,reviewAtomic} from '../lib/atomic';
+import {offlineScope} from '../lib/offlineScope';
 import {verifiedWorkbook} from '../lib/verifiedExport';
 import React, { useState, useEffect, useMemo, useRef } from 'react';
 import {
@@ -152,6 +154,7 @@ export default function ExcelImportModal({
     seil_periods: number;
   } | null>(null);
 
+  const draftOwner = useRef(offlineScope());
   const fileInputRef = useRef<HTMLInputElement>(null);
   const folderInputRef = useRef<HTMLInputElement>(null);
 
@@ -435,7 +438,7 @@ export default function ExcelImportModal({
     if (!activeDraft || !activeExtracted) return;
     setGlobalError('');
 
-    if (activeExtracted.columnError || activeExtracted.issues.length || activeDraft.mode!=='append_new' || isImporting) return;
+    if (activeExtracted.columnError || activeExtracted.issues.length || (!atomicEnabled && activeDraft.mode!=='append_new') || isImporting) return;
     if (activeExtracted.customSchema.length === 0) {
       setGlobalError(
         isEn
@@ -454,7 +457,7 @@ export default function ExcelImportModal({
       return;
     }
 
-    if (!activeDraft.targetId) {
+    if (activeDraft.mode==='create_new' ? !activeDraft.newFolderName.trim() : !activeDraft.targetId) {
       setGlobalError(
         isEn ? 'Please choose an existing destination folder.' : 'សូមជ្រើសរើស Folder គោលដៅដែលមានស្រាប់។'
       );
@@ -469,7 +472,8 @@ export default function ExcelImportModal({
           sourceFileName: activeDraft.sourceFileName,
           targetType: activeDraft.targetType,
           mode: activeDraft.mode,
-          targetId: activeDraft.targetId,
+          targetId: activeDraft.mode==='create_new'?undefined:activeDraft.targetId,
+          newFolderName: activeDraft.mode==='create_new'?activeDraft.newFolderName:undefined,
           customSchema: activeDraft.targetType === 'category' ? activeExtracted.customSchema : undefined,
           rows: activeExtracted.rows.map((r) => ({
             name: r.name,
@@ -486,7 +490,19 @@ export default function ExcelImportModal({
 
     setIsImporting(true);
     try {
-      const res: BatchImportResponse = await api.importExcelBatch(payload);
+      let res: BatchImportResponse;
+      if(activeDraft.mode==='append_new') res=await api.importExcelBatch(payload);
+      else {
+        const destination=activeExistingList.find(f=>f.id===activeDraft.targetId)?.name;
+        const r=await reviewAtomic({batch:payload,destination},draftOwner.current,activeDraft.mode);
+        if(!r)return;
+        res={success:true,summary:{totalSheets:1,succeededSheets:1,failedSheets:0,totalInserted:r.insertedCount,
+          totalSkippedDuplicates:0,totalReplacedOld:r.oldCount},results:[{
+          sheetTitle:activeDraft.sheetName,targetType:activeDraft.targetType,mode:activeDraft.mode,
+          folderId:r.folderId!,folderName:r.label!,insertedCount:r.insertedCount,skippedDuplicates:0,
+          replacedOldCount:r.oldCount,totalAmount:activeExtracted.rows.reduce((sum,x)=>sum+x.amount,0),status:'success'
+        }]};
+      }
       const summary = res?.summary;
       if (!res?.success || summary?.succeededSheets!==1 || summary?.failedSheets!==0 ||
           summary.totalInserted + summary.totalSkippedDuplicates !== activeExtracted.rows.length ||
@@ -1115,7 +1131,12 @@ export default function ExcelImportModal({
                     <label className="block text-[11px] font-medium text-[#5C7378] dark:text-slate-400">
                       {isEn ? 'Import Mode' : 'វិធីនាំចូល'}
                     </label>
-                    <p className="text-xs font-battambang">បន្ថែមក្នុងបញ្ជីមានស្រាប់ · KHR</p>
+                    {atomicEnabled ? <select aria-label="វិធីនាំចូល" className="w-full text-xs" value={activeDraft.mode}
+                      onChange={e=>updateActiveDraft(d=>({...d,mode:e.target.value as ImportMode}))}>
+                      <option value="append_new">បន្ថែម · KHR</option>
+                      <option value="replace_existing">ជំនួស · KHR</option>
+                      <option value="create_new">បង្កើតថ្មី · KHR</option>
+                    </select> : <p className="text-xs font-battambang">បន្ថែមក្នុងបញ្ជីមានស្រាប់ · KHR</p>}
                   </div>
 
                   {/* Folder Name / Existing Selector */}
@@ -1123,6 +1144,8 @@ export default function ExcelImportModal({
                     <label className="block text-[11px] font-medium text-[#5C7378] dark:text-slate-400">
                       {isEn ? 'Target Folder' : 'Folder គោលដៅ'}
                     </label>
+                      {activeDraft.mode==='create_new'?<input aria-label="ឈ្មោះបញ្ជីថ្មី" className="w-full text-xs" maxLength={220}
+                        value={activeDraft.newFolderName} onChange={e=>updateActiveDraft(d=>({...d,newFolderName:e.target.value}))}/>:
                       <select
                         value={activeDraft.targetId}
                         onChange={(e) =>
@@ -1136,7 +1159,7 @@ export default function ExcelImportModal({
                             {f.date_range_text ? `${f.name} (${f.date_range_text})` : f.name}
                           </option>
                         ))}
-                      </select>
+                      </select>}
                   </div>
                 </div>
 
@@ -1856,7 +1879,7 @@ export default function ExcelImportModal({
                     disabled={
                       isImporting ||
                       !!activeExtracted.columnError || activeExtracted.issues.length>0 ||
-                      !activeDraft.targetId || activeExtracted.rows.length === 0 ||
+                      (activeDraft.mode==='create_new'?!activeDraft.newFolderName.trim():!activeDraft.targetId) || activeExtracted.rows.length === 0 ||
                       activeExtracted.customSchema.length === 0
                     }
                     onClick={handleExecuteSingleSheetImport}
@@ -1871,7 +1894,7 @@ export default function ExcelImportModal({
                       <>
                         <Check className="w-4 h-4" />
                         <span>
-                          {isEn
+                          {activeDraft.mode!=='append_new'?'ពិនិត្យមុននាំចូល':isEn
                             ? `Append (${activeExtracted.rows.length})`
                             : `បន្ថែម (${activeExtracted.rows.length} ជួរ)`}
                         </span>

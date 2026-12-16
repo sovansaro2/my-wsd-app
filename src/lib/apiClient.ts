@@ -924,6 +924,17 @@ export const api = {
   triggerPushReminders: () =>
     apiFetch('/api/push/send-reminders', { method: 'POST', skipOfflineQueue: true }),
 
+  atomic: (payload: unknown, owner:string) => {
+
+    return exclusive(owner,async()=>{
+      if(!isBrowserOnline() || await getPendingOutboxCount() || owner!==offlineScope())
+        throw new Error('សូមភ្ជាប់អ៊ីនធឺណិត និងផ្ទៀងផ្ទាត់ជួររង់ចាំមុននាំចូល');
+      return apiFetch('/api/backup/atomic', {
+        method:'POST',body:JSON.stringify(payload),skipOfflineQueue:true,timeoutMs:45000
+      });
+    });
+  },
+
   importExcelBatch: (payload: any) => {
     const owner=offlineScope();
     return exclusive(owner,async()=>{

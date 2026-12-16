@@ -4,6 +4,7 @@ export interface AssetsFetcher {
 
 export interface WorkerEnv {
   ASSETS?: AssetsFetcher;
+  WSD_DEV_ATOMIC?: string;
   WSD_APP_ENV?: string;
   APP_ENV?: string;
   WSD_EXPECTED_SUPABASE_REF?: string;

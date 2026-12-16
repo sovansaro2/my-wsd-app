@@ -24,7 +24,7 @@ const KNOWN_VILLAGES_OR_AREAS = new Set([
   'ភូមិព្រៃរបង',
 ]);
 
-function isHighTierIndividualDonor(name: string, categoryName?: string): boolean {
+export function isHighTierIndividualDonor(name: string, categoryName?: string): boolean {
   if (!name) return false;
   const n = name.trim();
   if (n === 'ខ្ចី' || n === 'មិនស្គាល់ឈ្មោះ') return false;

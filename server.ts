@@ -133,14 +133,16 @@ async function startServer() {
     return next();
   });
 
-  // Opt-in local provider only. No gallery writes are routed to Supabase.
+  const provider = process.env.WSD_GALLERY_STORAGE;
   const diagnostics = getServerSupabaseDiagnostics();
-  if (process.env.WSD_GALLERY_STORAGE === 'mock' && diagnostics.ok &&
+  if ((provider === 'mock' || provider === 'supabase') && diagnostics.ok &&
       diagnostics.environment === 'dev' && diagnostics.supabaseProjectRef === 'nsneeisugsqdymbadkeh') {
     const { galleryRouter } = await import('./server/routers/gallery');
     const { openMockGallery } = await import('./server/galleryStore');
     const guards = await import('./server/auth/dependencies');
-    app.use('/api/gallery', galleryRouter(openMockGallery(), guards));
+    const store = provider === 'mock' ? openMockGallery() :
+      new (await import('./server/cloudGallery')).CloudGallery((await import('./server/database')).getValidatedAdminClient());
+    app.use('/api/gallery', galleryRouter(store, guards, provider));
   } else {
     app.get('/api/gallery/library', (_req,res) => res.set('Cache-Control','no-store').json({ enabled:false }));
     app.use('/api/gallery', (_req,res) => res.status(503).json({ code:'GALLERY_DISABLED' }));
