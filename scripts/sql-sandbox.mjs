@@ -38,6 +38,22 @@ check(true, 'Client roles denied');
 await db.exec('reset role');
 const objects = new Map();
 let interrupt = true;
+const verify = await db.exec(read('dev_repairs/phase05a/02_verify.sql'));
+check(
+  verify[2].rows.length === 2 &&
+    verify[2].rows.every((r) => !r.anonymous_access && !r.member_access && r.server_access) &&
+    verify[3].rows.length === 6 &&
+    verify[3].rows.every((r) => r.relrowsecurity && !r.direct_access),
+  'Verification grants and RLS',
+);
+const verificationBody = read('dev_repairs/phase05a/02_verify.sql')
+  .match(/do \$verify\$[\s\S]+?\$verify\$;/)[0];
+await db.exec("begin; insert into public.wsd05_receipts(ticket,actor,fingerprint,result,prior) values ('fixture','a0000000-0000-4000-8000-000000000001','fixture','{}','{}')");
+await assert.rejects(db.exec(verificationBody), /receipts table is not empty/);
+await db.exec('rollback; begin; grant select on public.wsd05_catalog to authenticated');
+await assert.rejects(db.exec(verificationBody), /unexpected table grants/);
+await db.exec('rollback');
+check(true, 'Fresh verifier rejects non-empty receipts and unexpected table grants');
 const client = {
   storage: {
     getBucket: async () => ({
@@ -265,14 +281,6 @@ await assert.rejects(g.list(), /GALLERY_PROVIDER_MISMATCH/);
 await r2Gallery.save(admin, { ...r2Draft, status: 'published' });
 check((await r2Gallery.image(undefined, 'r2-pilot', id, true)).toString() === 'r2 bytes', 'R2 catalogue publication and private draft');
 
-const verify = await db.exec(read('dev_repairs/phase05a/02_verify.sql'));
-check(
-  verify[1].rows.length === 2 &&
-    verify[1].rows.every((r) => !r.anonymous_access && !r.member_access && r.server_access) &&
-    verify[2].rows.length === 6 &&
-    verify[2].rows.every((r) => r.relrowsecurity && !r.direct_access),
-  'Verification grants and RLS',
-);
 await db.exec(read('dev_repairs/phase05a/03_disable.sql'));
 await db.exec('set role service_role');
 await assert.rejects(query('select public.wsd05_gallery()'), /permission denied/);
