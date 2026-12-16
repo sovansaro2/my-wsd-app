@@ -1,6 +1,6 @@
 import { AwsClient } from 'aws4fetch';
 import { galleryLimit } from '../shared/gallery';
-import { GalleryError } from './galleryStore';
+import { GalleryError } from './galleryModel';
 import { galleryBucket, type GalleryObjects } from './galleryObjects';
 
 export function r2GalleryObjects(env: NodeJS.ProcessEnv = process.env): GalleryObjects {

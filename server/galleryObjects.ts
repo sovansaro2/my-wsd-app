@@ -1,6 +1,6 @@
 import type { SupabaseClient } from '@supabase/supabase-js';
 import { galleryLimit } from '../shared/gallery';
-import { GalleryError } from './galleryStore';
+import { GalleryError } from './galleryModel';
 
 export const galleryBucket = 'wsd-gallery-dev';
 

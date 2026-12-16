@@ -11,7 +11,7 @@ import {
   missing,
   type GalleryStore,
   type ImagePair,
-} from './galleryStore';
+} from './galleryModel';
 import type { GalleryAlbum } from '../src/components/gallery/galleryPreviewData';
 
 type Entry = { album: GalleryAlbum; receipt: string; archived?: boolean };
@@ -61,7 +61,10 @@ export class CloudGallery {
         .map((p) => ({ album: p.album, photo: media(p.album, p.id) })),
     };
   }
-  async stage(owner: string, album: string, id: string, pair: ImagePair) {
+  stage(owner: string, album: string, id: string, pair: ImagePair) {
+    return this.stageWithImages(owner, album, id, async () => pair);
+  }
+  async stageWithImages(owner: string, album: string, id: string, encode: () => Promise<ImagePair>) {
     if (!validAlbumId(album) || !/^[a-f0-9]{64}$/.test(id)) throw missing();
     await this.objects.checkUpload();
     const s = await this.read();
@@ -69,6 +72,7 @@ export class CloudGallery {
     if (current(s, album)?.album.photos.some((p) => p.id === id) || pending.some((p) => p.id === id))
       return media(album, id);
     if (pending.length >= galleryMaxPhotos) throw new GalleryError(413, 'ALBUM_FULL');
+    const pair = await encode();
     for (const thumb of [false, true]) {
       const bytes = thumb ? pair.thumb : pair.full;
       if (!bytes.length || bytes.length > galleryLimit) throw new GalleryError(413, 'INVALID_IMAGE');

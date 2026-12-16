@@ -1,3 +1,4 @@
+import { phase05Allowed } from '../shared/phase05Release';
 import type { SupabaseClient } from '@supabase/supabase-js';
 import { z } from 'zod';
 import { ExcelImportBatchSchema, isHighTierIndividualDonor } from './excelImportEngine';
@@ -59,14 +60,13 @@ async function plan(input: z.infer<typeof request>) {
 type Context = {
   user?: { id: string; role?: string; admin_session_verified?: boolean };
   mode?: string;
+  approvedProductionRef?: string;
   diagnostics: { ok: boolean; environment?: string; supabaseProjectRef?: string | null };
   client: () => SupabaseClient;
 };
-export async function atomic(body: unknown, { user, mode, diagnostics: d, client }: Context) {
+export async function atomic(body: unknown, { user, mode, approvedProductionRef, diagnostics: d, client }: Context) {
   if (
-    !d.ok ||
-    d.environment !== 'dev' ||
-    d.supabaseProjectRef !== 'nsneeisugsqdymbadkeh' ||
+    !phase05Allowed(d, approvedProductionRef) ||
     (mode !== 'enabled' && mode !== 'preview')
   )
     return { status: 503 as const, body: { detail: 'មុខងារនេះមិនទាន់បើកទេ' } };

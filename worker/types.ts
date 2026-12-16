@@ -1,3 +1,6 @@
+import type { CloudGallery } from '../server/cloudGallery';
+import type { GalleryBucketBinding, GalleryImagesBinding } from './lib/galleryBindings';
+
 export interface AssetsFetcher {
   fetch(input: Request | string, init?: RequestInit): Promise<Response>;
 }
@@ -5,6 +8,11 @@ export interface AssetsFetcher {
 export interface WorkerEnv {
   ASSETS?: AssetsFetcher;
   WSD_DEV_ATOMIC?: string;
+  WSD_ATOMIC_MODE?: string;
+  WSD_PHASE05_RELEASE_REF?: string;
+  WSD_GALLERY_STORAGE?: string;
+  GALLERY_BUCKET?: GalleryBucketBinding;
+  GALLERY_IMAGES?: GalleryImagesBinding;
   WSD_APP_ENV?: string;
   APP_ENV?: string;
   WSD_EXPECTED_SUPABASE_REF?: string;
@@ -54,5 +62,6 @@ export interface HonoBindings {
   Bindings: WorkerEnv;
   Variables: {
     user?: AuthUser;
+    gallery?: CloudGallery;
   };
 }

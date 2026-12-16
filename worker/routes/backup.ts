@@ -8,14 +8,28 @@ import { getDirectAdminClient, getSupabaseAdmin } from '../lib/supabase';
 import { requireAdmin, requireAuth } from '../middleware/auth';
 import { executeExcelImportBatch, executeResetFinancialData } from '../../server/excelImportEngine';
 
+import { boundedBody } from '../lib/boundedBody';
 import {atomic} from '../../server/atomic';
 import {getWorkerSupabaseDiagnostics} from '../lib/supabase';
 
 const backupRoutes = new Hono<HonoBindings>();
 backupRoutes.post('/atomic',requireAuth,requireAdmin,async c=>{
   c.header('Cache-Control','private, no-store');
-  const reply=await atomic(await c.req.json().catch(()=>null),{user:c.get('user'),mode:c.env.WSD_DEV_ATOMIC,
-    diagnostics:getWorkerSupabaseDiagnostics(c.env),client:()=>getSupabaseAdmin(c.env)});
+  let body: unknown;
+  try {
+    const bytes = await boundedBody(c.req.raw, 10 * 1024 * 1024);
+    body = JSON.parse(new TextDecoder('utf-8', { fatal: true }).decode(bytes));
+  } catch (error) {
+    return c.json({ detail: 'ឯកសារនាំចូលមិនត្រឹមត្រូវ ឬធំពេក' }, error instanceof RangeError ? 413 : 400);
+  }
+  const diagnostics = getWorkerSupabaseDiagnostics(c.env);
+  const reply = await atomic(body, {
+    user: c.get('user'),
+    mode: diagnostics.environment === 'dev' ? c.env.WSD_ATOMIC_MODE ?? c.env.WSD_DEV_ATOMIC : c.env.WSD_ATOMIC_MODE,
+    approvedProductionRef: c.env.WSD_PHASE05_RELEASE_REF,
+    diagnostics,
+    client: () => getSupabaseAdmin(c.env),
+  });
   return c.json(reply.body,reply.status);
 });
 

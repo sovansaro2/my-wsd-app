@@ -1,12 +1,14 @@
+import { phase05Allowed } from '../../shared/phase05Release';
 import { receipt } from '../../shared/atomic';
 import { api } from './apiClient';
 import { FRONTEND_API_ISOLATION as env } from './envIsolation';
 import { requireOwner } from './offlineScope';
 export const atomicEnabled =
   import.meta.env.VITE_WSD_ATOMIC === '1' &&
-  env.ok &&
-  env.environment === 'dev' &&
-  (env.supabaseProjectRef || env.expectedProjectRef) === 'nsneeisugsqdymbadkeh';
+  phase05Allowed(
+    { ...env, supabaseProjectRef: env.supabaseProjectRef || env.expectedProjectRef },
+    import.meta.env.VITE_WSD_PHASE05_RELEASE_REF,
+  );
 
 export async function reviewAtomic(payload: object, owner: string, action: string) {
   if (!atomicEnabled) throw Error('មុខងារនេះមិនទាន់បើកទេ');
@@ -23,7 +25,7 @@ export async function reviewAtomic(payload: object, owner: string, action: strin
     window.alert(detail + '\nពិនិត្យតែប៉ុណ្ណោះ');
     return null;
   }
-  if (!window.confirm(detail + '\nបញ្ជាក់ការសរសេរចូល DEV?')) return null;
+  if (!window.confirm(detail + (env.environment === 'dev' ? '\nបញ្ជាក់ការសរសេរចូល DEV?' : '\nបញ្ជាក់ការសរសេរចូល Production?'))) return null;
   const reply = await api.atomic({ ...payload, confirm: p.ticket }, requireOwner(owner));
   requireOwner(owner);
   const r = receipt.parse(reply?.result);

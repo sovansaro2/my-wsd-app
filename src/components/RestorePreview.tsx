@@ -1,3 +1,4 @@
+import { FRONTEND_API_ISOLATION } from '../lib/envIsolation';
 import { atomicEnabled, reviewAtomic } from '../lib/atomic';
 import { useRef, useState } from 'react';
 import { inspectBackup, tables } from '../../shared/backup';
@@ -88,7 +89,7 @@ export default function RestorePreview() {
                 }
               }}
             >
-              ពិនិត្យជាមួយម៉ាស៊ីនមេ DEV
+              {FRONTEND_API_ISOLATION.environment === 'dev' ? 'ពិនិត្យជាមួយម៉ាស៊ីនមេ DEV' : 'ពិនិត្យជាមួយម៉ាស៊ីនមេ Production'}
             </button>
           )}
           {confirmed && !atomicEnabled && (

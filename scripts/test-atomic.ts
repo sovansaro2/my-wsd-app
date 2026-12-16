@@ -1,3 +1,4 @@
+import { BLOCKED_PRODUCTION_PROJECT_REF, DEV_SUPABASE_PROJECT_REF } from '../shared/supabaseIsolation';
 import assert from 'node:assert/strict';
 import { atomic } from '../server/atomic';
 import { makeBackup } from '../shared/backup';
@@ -76,5 +77,20 @@ const reply = await atomic(
 );
 assert.equal(reply.status, 200);
 assert.equal(reply.body.canApply, false);
+passed++;
+const production = { ...diagnostics, environment: 'production', supabaseProjectRef: BLOCKED_PRODUCTION_PROJECT_REF };
+await reject(batch(), 503, { diagnostics: production });
+await reject(batch(), 503, { diagnostics: production, approvedProductionRef: DEV_SUPABASE_PROJECT_REF });
+await reject({ ...batch(), confirm: ticket }, 400, {
+  diagnostics: production, approvedProductionRef: BLOCKED_PRODUCTION_PROJECT_REF, mode: 'preview',
+});
+const productionPreview = await atomic(batch(), {
+  user, diagnostics: production, approvedProductionRef: BLOCKED_PRODUCTION_PROJECT_REF, mode: 'preview',
+  client: () => ({
+    rpc: async () => ({ data: { action: 'create_new', applied: false, insertedCount: 1, oldCount: 0, label: 'test', ticket } }),
+  }) as any,
+});
+assert.equal(productionPreview.status, 200);
+assert.equal(productionPreview.body.canApply, false);
 passed++;
 console.log('Summary: ' + passed + ' passed');

@@ -251,7 +251,7 @@ export const AlbumEditorSheet: React.FC<AlbumEditorSheetProps> = ({
       >
         <form id={FORM_ID} onSubmit={handleSubmit} className="space-y-3 pb-1">
           <p className="text-xs text-[var(--wsd-text-secondary)]">
-            {cloud?'DEV Gallery':isKm?'សាកល្បងលើម៉ាស៊ីន DEV':'Local DEV mock'} · JPEG, PNG, WebP ≤ 10 MB
+            {cloud?'Gallery':isKm?'សាកល្បងលើម៉ាស៊ីន DEV':'Local DEV mock'} · JPEG, PNG, WebP ≤ 10 MB
           </p>
           {resume && <button type="button" onClick={()=>{
             const restored=pending.map(p=>p.photo).filter(p=>!photos.some(item=>item.id===p.id));
