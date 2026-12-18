@@ -127,7 +127,7 @@ try {
   await render('Dashboard', { userRole: 'user' });
   await text('ព័ត៌មានបញ្ជី').waitFor();
   assert.equal(await text('របាយការណ៍').count(), 0);
-  assert.match(await page.locator('section[aria-label="ព័ត៌មានបញ្ជី"]').innerText(), /សរុប\s*២/);
+  assert.match(await page.locator('section[aria-label="ព័ត៌មានបញ្ជី"]').innerText(), /សរុប\s*2/);
   pass('Unique dashboard counts and restricted reports');
   await text('125,000 ៛').waitFor();
   pass('Public high-tier gift amount visible');

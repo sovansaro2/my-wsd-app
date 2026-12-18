@@ -65,7 +65,7 @@ try {
       ({ profile, token }) => {
         if (location.pathname === '/' && !location.hash)
           Object.assign(localStorage, {
-            active_tab: 'account',
+            active_tab: 'home',
             access_token: token,
             refresh_token: 'mock',
             cached_user_profile: JSON.stringify(profile),
