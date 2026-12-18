@@ -16,6 +16,7 @@ import pushRoutes from "./server/routers/push";
 import donationsRoutes from "./server/routers/donations";
 import structureRoutes from "./server/routers/structure";
 import { getServerPaymentSafety, getServerSupabaseDiagnostics } from "./server/config";
+import { buildServerCspHeader } from "./server/csp";
 
 import "./server/types.d";
 
@@ -37,18 +38,7 @@ async function startServer() {
     res.setHeader('Permissions-Policy', 'camera=(), microphone=(), geolocation=()');
     res.removeHeader('X-Powered-By');
     res.removeHeader('Server');
-    res.setHeader(
-      'Content-Security-Policy',
-      "default-src 'self' https: data: blob:; " +
-      "script-src 'self' 'unsafe-inline' 'unsafe-eval' blob: https:; " +
-      "style-src 'self' 'unsafe-inline' https://fonts.googleapis.com https:; " +
-      "font-src 'self' data: https://fonts.gstatic.com https:; " +
-      "img-src 'self' data: blob: https:; " +
-      "connect-src 'self' https: wss: ws: blob: data:; " +
-      "media-src 'self' data: blob: https:; " +
-      "frame-src 'self' https:; " +
-      "frame-ancestors 'self' https: http:;"
-    );
+    res.setHeader('Content-Security-Policy', buildServerCspHeader(PORT));
     next();
   });
 

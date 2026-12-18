@@ -136,8 +136,8 @@ export default function Reports({ userRole, onBack }: { userRole: 'admin' | 'use
 
   return (
     <div className="w-full p-2 sm:p-4 md:p-0 space-y-3 sm:space-y-4">
-      <div className="flex items-center justify-between gap-2 pb-1 sm:pb-2 border-b border-[#F0ECE2] dark:border-teal-900/40">
-        <div className="flex items-center gap-1 sm:gap-4 overflow-x-auto scrollbar-none">
+      <div className="flex flex-wrap items-center justify-between gap-x-2 gap-y-2 pb-1.5 sm:pb-2 border-b border-[#F0ECE2] dark:border-teal-900/40">
+        <div className="flex items-center gap-1 sm:gap-4 min-w-0 overflow-x-auto scrollbar-none">
           {onBack && (
             <button
               type="button"

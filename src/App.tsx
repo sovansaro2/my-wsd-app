@@ -137,9 +137,12 @@ type Role = 'admin' | 'user' | null;
 
 const ROOT_TABS: Tab[] = ['home', 'records', 'categories', 'donations', 'account'];
 
+const getReportsParentTab = (stack: Tab[]): 'home' | 'account' =>
+  stack[0] === 'account' ? 'account' : 'home';
+
 const getDefaultParentTab = (tab: Tab): Tab => {
-  if (tab === 'calendar' || tab === 'history' || tab === 'benefactors' || tab === 'structure' || tab === 'gallery') return 'home';
-  if (tab === 'reports' || tab === 'certificates' || tab === 'admin_panel' || tab === 'users') return 'account';
+  if (tab === 'calendar' || tab === 'history' || tab === 'benefactors' || tab === 'structure' || tab === 'gallery' || tab === 'reports') return 'home';
+  if (tab === 'certificates' || tab === 'admin_panel' || tab === 'users') return 'account';
   return 'home';
 };
 
@@ -379,15 +382,21 @@ export default function App() {
   }, [activeTab]);
 
   const handleMobileTabClick = (tab: Tab) => {
-    // If tapping Home while on a pushed Home child (Calendar / History), pop cleanly to Home
-    if (tab === 'home' && (activeTab === 'calendar' || activeTab === 'history')) {
+    const reportsParent = getReportsParentTab(navStackRef.current);
+    // If tapping Home while on a pushed Home child, pop cleanly to Home
+    if (
+      tab === 'home' &&
+      (['calendar', 'history', 'benefactors', 'structure', 'gallery'].includes(activeTab) ||
+        (activeTab === 'reports' && reportsParent === 'home'))
+    ) {
       handleGoBack();
       return;
     }
-    // If tapping Account while on a pushed Account child (Reports / Certificates / Admin), pop cleanly to Account
+    // If tapping Account while on a pushed Account child, pop cleanly to Account
     if (
       tab === 'account' &&
-      ['reports', 'certificates', 'admin_panel', 'users'].includes(activeTab)
+      (['certificates', 'admin_panel', 'users'].includes(activeTab) ||
+        (activeTab === 'reports' && reportsParent === 'account'))
     ) {
       handleGoBack();
       return;
@@ -805,11 +814,15 @@ export default function App() {
     );
   }
 
+  const reportsParentTab = getReportsParentTab(navStack);
+
   const desktopPrimaryLinks: Array<{ id: Tab; label: string; active: boolean }> = [
     {
       id: 'home',
       label: t('nav_home'),
-      active: ['home', 'history', 'calendar', 'benefactors', 'structure', 'gallery'].includes(activeTab),
+      active:
+        ['home', 'history', 'calendar', 'benefactors', 'structure', 'gallery'].includes(activeTab) ||
+        (activeTab === 'reports' && reportsParentTab === 'home'),
     },
     {
       id: 'records',
@@ -829,7 +842,9 @@ export default function App() {
     {
       id: 'account',
       label: t('nav_account'),
-      active: ['account', 'users', 'certificates', 'reports', 'admin_panel'].includes(activeTab),
+      active:
+        ['account', 'users', 'certificates', 'admin_panel'].includes(activeTab) ||
+        (activeTab === 'reports' && reportsParentTab === 'account'),
     },
   ];
 
@@ -1686,7 +1701,8 @@ export default function App() {
                   activeTab === 'calendar' ||
                   activeTab === 'benefactors' ||
                   activeTab === 'structure' ||
-                  activeTab === 'gallery',
+                  activeTab === 'gallery' ||
+                  (activeTab === 'reports' && reportsParentTab === 'home'),
               },
               {
                 id: 'records' as const,
@@ -1714,7 +1730,9 @@ export default function App() {
                 label: t('nav_account'),
                 ariaLabel: t('nav_account'),
                 icon: User,
-                active: ['account', 'users', 'certificates', 'reports', 'admin_panel'].includes(activeTab),
+                active:
+                  ['account', 'users', 'certificates', 'admin_panel'].includes(activeTab) ||
+                  (activeTab === 'reports' && reportsParentTab === 'account'),
               },
             ];
 

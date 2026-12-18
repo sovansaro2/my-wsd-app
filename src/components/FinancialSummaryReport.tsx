@@ -1,6 +1,6 @@
 import { localDay } from '../../shared/ledger';
 import { useState, useEffect, useRef } from 'react';
-import { TrendingUp, TrendingDown, DollarSign, Calendar, Printer, Filter, ArrowUpRight, ArrowDownRight, Loader2, Lock as LockIcon, X } from 'lucide-react';
+import { TrendingUp, TrendingDown, DollarSign, Calendar, Printer, Filter, ArrowUpRight, ArrowDownRight, Loader2, Lock as LockIcon, ShieldAlert, AlertCircle, RefreshCw, X } from 'lucide-react';
 import { motion, AnimatePresence } from 'motion/react';
 import { api, invalidateFinancialAccess, pinSignal, getInMemoryPinAuthToken } from '../lib/apiClient';
 import { useLanguage } from '../contexts/LanguageContext';
@@ -48,60 +48,110 @@ interface FinancialSummaryData {
   total_records_count: number;
 }
 
+export type FinancialSummaryViewState =
+  | 'loading'
+  | 'success'
+  | 'pin_required'
+  | 'forbidden'
+  | 'error';
+
+export function mapFinancialSummaryPinMessage(err: any, language: string): string {
+  const code = String(err?.code || '');
+  const retrySec = typeof err?.retryAfterSeconds === 'number' ? err.retryAfterSeconds : 0;
+  const remaining = typeof err?.remainingAttempts === 'number' ? err.remainingAttempts : null;
+
+  if (code === 'PIN_NOT_CONFIGURED') {
+    return language === 'en'
+      ? 'Please set up a 4-digit Balance PIN in Account > Password & Security before viewing this summary.'
+      : 'សូមកំណត់ PIN សុវត្ថិភាព ៤ ខ្ទង់នៅក្នុង គណនី > ពាក្យសម្ងាត់ និងសុវត្ថិភាព ជាមុនសិន។';
+  }
+  if (code === 'PIN_LOCKED_OUT' || code === 'PIN_RATE_LIMITED') {
+    const mins = retrySec > 0 ? Math.max(1, Math.ceil(retrySec / 60)) : 5;
+    return language === 'en'
+      ? `PIN verification is temporarily locked. Please wait ~${mins} min.`
+      : `លេខកូដ PIN ត្រូវបានផ្អាកបណ្ដោះអាសន្ន។ សូមរង់ចាំប្រហែល ${mins} នាទី។`;
+  }
+  if (code === 'PIN_INCORRECT') {
+    return remaining !== null
+      ? language === 'en'
+        ? `Incorrect PIN (${remaining} attempts left).`
+        : `PIN មិនត្រឹមត្រូវ (នៅសល់ ${remaining} ដង)។`
+      : language === 'en'
+      ? 'Incorrect PIN.'
+      : 'PIN មិនត្រឹមត្រូវ។';
+  }
+  if (code === 'PIN_AUTH_EXPIRED' || code === 'PIN_AUTH_REVOKED' || code === 'PIN_AUTH_SESSION_MISMATCH') {
+    return language === 'en'
+      ? 'PIN authorization expired. Please enter your PIN again.'
+      : 'សិទ្ធិមើលរបាយការណ៍បានផុតកំណត់។ សូមបញ្ចូល PIN ម្ដងទៀត។';
+  }
+  if (code === 'PIN_PEPPER_UNAVAILABLE' || code === 'PIN_SECURITY_UNAVAILABLE') {
+    return language === 'en'
+      ? 'Balance PIN security service is temporarily unavailable.'
+      : 'សេវាសុវត្ថិភាព PIN មិនអាចប្រើប្រាស់បានជាបណ្ដោះអាសន្ន។';
+  }
+  return language === 'en'
+    ? 'Enter your 4-digit Balance PIN to unlock the financial summary.'
+    : 'សូមបញ្ចូល PIN សុវត្ថិភាព ៤ ខ្ទង់ ដើម្បីមើលរបាយការណ៍សង្ខេបហិរញ្ញវត្ថុ។';
+}
+
+export function classifyFinancialSummaryError(
+  err: any,
+  language: string
+): { viewState: 'pin_required' | 'forbidden' | 'error'; code: string; message: string } {
+  const code = String(err?.code || '');
+  const status = typeof err?.status === 'number' ? err.status : 0;
+
+  if (code.startsWith('PIN_')) {
+    return {
+      viewState: 'pin_required',
+      code,
+      message: mapFinancialSummaryPinMessage(err, language),
+    };
+  }
+
+  if (
+    status === 403 ||
+    status === 401 ||
+    code === 'FORBIDDEN_ADMIN_REQUIRED' ||
+    code === 'AUTH_TOKEN_MISSING'
+  ) {
+    return {
+      viewState: 'forbidden',
+      code: code || (status === 401 ? 'AUTH_TOKEN_MISSING' : 'FORBIDDEN_ADMIN_REQUIRED'),
+      message:
+        language === 'en'
+          ? 'You do not have permission to view this protected financial summary.'
+          : 'អ្នកមិនមានសិទ្ធិចូលមើលរបាយការណ៍សង្ខេបហិរញ្ញវត្ថុនេះទេ។',
+    };
+  }
+
+  return {
+    viewState: 'error',
+    code: code || 'REPORT_LOAD_FAILED',
+    message:
+      language === 'en'
+        ? 'Could not load the report. Please try again.'
+        : 'មិនអាចទាញយករបាយការណ៍បានទេ។ សូមព្យាយាមម្ដងទៀត។',
+  };
+}
+
 export default function FinancialSummaryReport() {
   const { language } = useLanguage();
   const request = useRef(0);
   const [data, setData] = useState<FinancialSummaryData | null>(null);
-  const [loading, setLoading] = useState(true);
+  const [viewState, setViewState] = useState<FinancialSummaryViewState>('loading');
   const [selectedYear, setSelectedYear] = useState<number>(() => Number(localDay(new Date().toISOString()).slice(0,4)));
   const [selectedQuarter, setSelectedQuarter] = useState<string>('all');
   const [showPrintModal, setShowPrintModal] = useState(false);
   const [activeTableTab, setActiveTableTab] = useState<'monthly' | 'seils'>('monthly');
   const [pinGateCode, setPinGateCode] = useState<string | null>(null);
-  const [pinGateMessage, setPinGateMessage] = useState('');
+  const [statusMessage, setStatusMessage] = useState('');
   const [showPinPad, setShowPinPad] = useState(false);
   const [pinError, setPinError] = useState('');
   const [isPinLoading, setIsPinLoading] = useState(false);
 
-  const mapPinMessage = (err: any): string => {
-    const code = String(err?.code || '');
-    const retrySec = typeof err?.retryAfterSeconds === 'number' ? err.retryAfterSeconds : 0;
-    const remaining = typeof err?.remainingAttempts === 'number' ? err.remainingAttempts : null;
-
-    if (code === 'PIN_NOT_CONFIGURED') {
-      return language === 'en'
-        ? 'Please set up a 4-digit Balance PIN in Account > Password & Security before viewing this summary.'
-        : 'សូមកំណត់ PIN សុវត្ថិភាព ៤ ខ្ទង់នៅក្នុង គណនី > ពាក្យសម្ងាត់ និងសុវត្ថិភាព ជាមុនសិន។';
-    }
-    if (code === 'PIN_LOCKED_OUT' || code === 'PIN_RATE_LIMITED') {
-      const mins = retrySec > 0 ? Math.max(1, Math.ceil(retrySec / 60)) : 5;
-      return language === 'en'
-        ? `PIN verification is temporarily locked. Please wait ~${mins} min.`
-        : `លេខកូដ PIN ត្រូវបានផ្អាកបណ្ដោះអាសន្ន។ សូមរង់ចាំប្រហែល ${mins} នាទី។`;
-    }
-    if (code === 'PIN_INCORRECT') {
-      return remaining !== null
-        ? language === 'en'
-          ? `Incorrect PIN (${remaining} attempts left).`
-          : `PIN មិនត្រឹមត្រូវ (នៅសល់ ${remaining} ដង)។`
-        : language === 'en'
-        ? 'Incorrect PIN.'
-        : 'PIN មិនត្រឹមត្រូវ។';
-    }
-    if (code === 'PIN_AUTH_EXPIRED' || code === 'PIN_AUTH_REVOKED' || code === 'PIN_AUTH_SESSION_MISMATCH') {
-      return language === 'en'
-        ? 'PIN authorization expired. Please enter your PIN again.'
-        : 'សិទ្ធិមើលរបាយការណ៍បានផុតកំណត់។ សូមបញ្ចូល PIN ម្ដងទៀត។';
-    }
-    if (code === 'PIN_PEPPER_UNAVAILABLE' || code === 'PIN_SECURITY_UNAVAILABLE') {
-      return language === 'en'
-        ? 'Balance PIN security service is temporarily unavailable.'
-        : 'សេវាសុវត្ថិភាព PIN មិនអាចប្រើប្រាស់បានជាបណ្ដោះអាសន្ន។';
-    }
-    return language === 'en'
-      ? 'Enter your 4-digit Balance PIN to unlock the financial summary.'
-      : 'សូមបញ្ចូល PIN សុវត្ថិភាព ៤ ខ្ទង់ ដើម្បីមើលរបាយការណ៍សង្ខេបហិរញ្ញវត្ថុ។';
-  };
+  const mapPinMessage = (err: any): string => mapFinancialSummaryPinMessage(err, language);
 
   useEffect(() => {
     fetchSummary();
@@ -111,10 +161,10 @@ export default function FinancialSummaryReport() {
     const handleCleared = () => {
       request.current++;
       setShowPrintModal(false);
-      setLoading(false);
       setIsPinLoading(false);
       setPinGateCode('PIN_AUTH_EXPIRED');
-      setPinGateMessage(mapPinMessage({code:'PIN_AUTH_EXPIRED'}));
+      setStatusMessage(mapFinancialSummaryPinMessage({ code: 'PIN_AUTH_EXPIRED' }, language));
+      setViewState('pin_required');
       setData(null);
       setShowPinPad(false);
     };
@@ -123,40 +173,52 @@ export default function FinancialSummaryReport() {
       window.removeEventListener('financial-access-ended', handleCleared);
       invalidateFinancialAccess();
     };
-  }, []);
+  }, [language]);
 
   const fetchSummary = async () => {
     const id = ++request.current;
     const scope = pinSignal();
     const privileged = !!getInMemoryPinAuthToken();
     setData(null);
-    setLoading(true);
+    setViewState('loading');
+    setPinGateCode(null);
+    setStatusMessage('');
     try {
-      const res = await api.get<FinancialSummaryData>(`/api/financial-summary?year=${selectedYear}&quarter=${selectedQuarter}`, scope);
-      if (scope.aborted || id !== request.current) return;
+      const res = await api.get<FinancialSummaryData>(
+        `/api/financial-summary?year=${selectedYear}&quarter=${selectedQuarter}&scope=private`,
+        scope
+      );
+      if (id !== request.current) return;
+      if (scope.aborted) {
+        setPinGateCode('PIN_AUTH_EXPIRED');
+        setStatusMessage(mapPinMessage({ code: 'PIN_AUTH_EXPIRED' }));
+        setViewState('pin_required');
+        return;
+      }
       if (res?.access_scope !== 'privileged' || !privileged || !getInMemoryPinAuthToken()) {
-        return invalidateFinancialAccess();
+        invalidateFinancialAccess();
+        return;
       }
       setData(res);
       setPinGateCode(null);
-      setPinGateMessage('');
+      setStatusMessage('');
+      setViewState('success');
       if (res.available_years && res.available_years.length > 0 && !res.available_years.includes(selectedYear)) {
         setSelectedYear(res.available_years[0]);
       }
     } catch (err: any) {
-      if (scope.aborted || id !== request.current) return;
-      const code = String(err?.code || '');
-      if (code.startsWith('PIN_')) {
-        setData(null);
-        setPinGateCode(code);
-        setPinGateMessage(mapPinMessage(err));
-      } else {
-        setPinGateCode('PIN_RETRY');
-        setPinGateMessage(language === 'en' ? 'Could not load the report. Please try again.'
-          : 'មិនអាចទាញយករបាយការណ៍បានទេ។ សូមព្យាយាមម្ដងទៀត។');
+      if (id !== request.current) return;
+      if (scope.aborted || err?.code === 'REQUEST_CANCELLED') {
+        setPinGateCode('PIN_AUTH_EXPIRED');
+        setStatusMessage(mapPinMessage({ code: 'PIN_AUTH_EXPIRED' }));
+        setViewState('pin_required');
+        return;
       }
-    } finally {
-      if (id === request.current) setLoading(false);
+      const classified = classifyFinancialSummaryError(err, language);
+      setData(null);
+      setPinGateCode(classified.viewState === 'pin_required' ? classified.code : null);
+      setStatusMessage(classified.message);
+      setViewState(classified.viewState);
     }
   };
 
@@ -190,7 +252,7 @@ export default function FinancialSummaryReport() {
               <span className="whitespace-nowrap">{language === 'en' ? 'Period:' : 'ចន្លោះពេល៖'}</span>
             </div>
 
-            <div className="grid grid-cols-2 gap-2 sm:flex sm:items-center">
+            <div className="grid grid-cols-[minmax(0,6rem)_minmax(0,1fr)] gap-2 sm:flex sm:items-center">
               <select
                 value={selectedYear}
                 onChange={e => setSelectedYear(parseInt(e.target.value, 10))}
@@ -233,7 +295,8 @@ export default function FinancialSummaryReport() {
 
           <button
             onClick={handlePrint}
-            className="w-full sm:w-auto flex items-center justify-center gap-1.5 px-3.5 py-1.5 text-xs sm:text-sm font-medium text-gray-700 dark:text-slate-300 hover:text-gray-900 dark:hover:text-white border border-[#EAE6DC] dark:border-teal-900/40 hover:border-gray-300 dark:hover:border-slate-700 rounded-xl transition-colors cursor-pointer whitespace-nowrap"
+            disabled={viewState !== 'success' || !data}
+            className="w-full sm:w-auto flex items-center justify-center gap-1.5 px-3.5 py-1.5 text-xs sm:text-sm font-medium text-gray-700 dark:text-slate-300 hover:text-gray-900 dark:hover:text-white border border-[#EAE6DC] dark:border-teal-900/40 hover:border-gray-300 dark:hover:border-slate-700 rounded-xl transition-colors cursor-pointer disabled:opacity-45 disabled:cursor-not-allowed whitespace-nowrap"
           >
             <Printer className="w-4 h-4 text-gray-500 shrink-0" />
             <span>{language === 'en' ? 'Print Summary' : 'បោះពុម្ពសង្ខេប'}</span>
@@ -241,33 +304,67 @@ export default function FinancialSummaryReport() {
         </div>
       </div>
 
-      {loading && (
+      {viewState === 'loading' && (
         <div className="py-12 flex flex-col items-center justify-center text-gray-400">
           <Loader2 className="w-6 h-6 animate-spin mb-2 text-[#163F48] dark:text-[#E2BD42]" />
           <span className="text-xs sm:text-sm">{language === 'en' ? 'Calculating summary...' : 'កំពុងគណនារបាយការណ៍...'}</span>
         </div>
       )}
 
-      {!loading && !data && pinGateCode && (
+      {viewState === 'pin_required' && !data && (
         <div className="py-10 px-5 bg-white dark:bg-[#10252C] rounded-2xl border border-[#EAE6DC] dark:border-teal-900/40 flex flex-col items-center text-center space-y-3">
           <LockIcon className="w-7 h-7 text-[#0A7355] dark:text-[#34D399]" />
           <h3 className="text-base font-semibold text-[#0F1F1B] dark:text-white">
             {language === 'en' ? 'Balance PIN Required' : 'ត្រូវការ PIN សុវត្ថិភាព'}
           </h3>
           <p className="text-xs sm:text-sm text-gray-500 dark:text-slate-400 max-w-md leading-relaxed">
-            {pinGateMessage}
+            {statusMessage}
           </p>
-          {pinGateCode !== 'PIN_NOT_CONFIGURED' && pinGateCode !== 'PIN_PEPPER_UNAVAILABLE' && (
-            <button
-              onClick={() => {
-                setPinError('');
-                setShowPinPad(true);
-              }}
-              className="mt-1 px-4 py-2 rounded-xl text-xs sm:text-sm font-medium text-white bg-[#0A7355] hover:bg-[#065F46] transition-colors cursor-pointer"
-            >
-              {language === 'en' ? 'Enter PIN to Unlock' : 'បញ្ចូល PIN ដើម្បីមើល'}
-            </button>
-          )}
+          {pinGateCode !== 'PIN_NOT_CONFIGURED' &&
+            pinGateCode !== 'PIN_PEPPER_UNAVAILABLE' &&
+            pinGateCode !== 'PIN_SECURITY_UNAVAILABLE' && (
+              <button
+                onClick={() => {
+                  setPinError('');
+                  setShowPinPad(true);
+                }}
+                className="mt-1 px-4 py-2 rounded-xl text-xs sm:text-sm font-medium text-white bg-[#0A7355] hover:bg-[#065F46] transition-colors cursor-pointer"
+              >
+                {language === 'en' ? 'Enter PIN to Unlock' : 'បញ្ចូល PIN ដើម្បីមើល'}
+              </button>
+            )}
+        </div>
+      )}
+
+      {viewState === 'forbidden' && !data && (
+        <div className="py-10 px-5 bg-white dark:bg-[#10252C] rounded-2xl border border-[#EAE6DC] dark:border-teal-900/40 flex flex-col items-center text-center space-y-3" role="alert">
+          <ShieldAlert className="w-7 h-7 text-[#B53D3D] dark:text-[#E67D7D]" />
+          <h3 className="text-base font-semibold text-[#0F1F1B] dark:text-white">
+            {language === 'en' ? 'Access Restricted' : 'គ្មានសិទ្ធិចូលមើល'}
+          </h3>
+          <p className="text-xs sm:text-sm text-gray-500 dark:text-slate-400 max-w-md leading-relaxed">
+            {statusMessage}
+          </p>
+        </div>
+      )}
+
+      {viewState === 'error' && !data && (
+        <div className="py-10 px-5 bg-white dark:bg-[#10252C] rounded-2xl border border-[#EAE6DC] dark:border-teal-900/40 flex flex-col items-center text-center space-y-3" role="alert">
+          <AlertCircle className="w-7 h-7 text-[#A36B16] dark:text-[#E5B45B]" />
+          <h3 className="text-base font-semibold text-[#0F1F1B] dark:text-white">
+            {language === 'en' ? 'Unable to Load Report' : 'មិនអាចទាញយករបាយការណ៍បានទេ'}
+          </h3>
+          <p className="text-xs sm:text-sm text-gray-500 dark:text-slate-400 max-w-md leading-relaxed">
+            {statusMessage}
+          </p>
+          <button
+            type="button"
+            onClick={() => fetchSummary()}
+            className="mt-1 inline-flex items-center gap-1.5 px-4 py-2 rounded-xl text-xs sm:text-sm font-medium text-white bg-[#3D5E52] hover:bg-[#2E4A40] transition-colors cursor-pointer"
+          >
+            <RefreshCw className="w-4 h-4" />
+            <span>{language === 'en' ? 'Try Again' : 'ព្យាយាមម្ដងទៀត'}</span>
+          </button>
         </div>
       )}
 
@@ -335,7 +432,7 @@ export default function FinancialSummaryReport() {
         )}
       </AnimatePresence>
 
-      {!loading && data && (
+      {viewState === 'success' && data && (
         <div className="space-y-4">
           <div className="grid grid-cols-2 lg:grid-cols-4 gap-2.5 sm:gap-3.5">
             <div className="p-3 sm:p-5 bg-white dark:bg-[#10252C] rounded-2xl border border-[#EAE6DC] dark:border-teal-900/40 flex flex-col justify-between">
