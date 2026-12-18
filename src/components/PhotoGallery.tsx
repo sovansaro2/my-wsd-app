@@ -371,7 +371,7 @@ export default function PhotoGallery({
 
             {/* Full Multi-Line Title on Mobile (for long Khmer titles) + Single Compact Metadata Strip */}
             <div className="px-0.5 space-y-1.5">
-              <h2 className="md:hidden font-title text-[17px] text-[var(--wsd-text)] leading-[1.58] break-words">
+              <h2 className="md:hidden font-title text-[17px] text-[var(--wsd-heading)] leading-[1.58] break-words">
                 {isKm ? selectedAlbum.titleKm : selectedAlbum.titleEn}
               </h2>
               <div className="flex items-center flex-wrap gap-x-2.5 gap-y-1 text-[12px] text-[var(--wsd-text-secondary)]">
@@ -444,7 +444,7 @@ export default function PhotoGallery({
                 ))}
               </div>
             ) : (
-              <div className="wsd-surface-editorial rounded-[20px] py-12 px-5 text-center space-y-2.5">
+              <div className="wsd-matte-card rounded-[16px] py-12 px-5 text-center space-y-2.5">
                 <Images className="w-8 h-8 text-[var(--wsd-text-muted)] stroke-[1.5] mx-auto" />
                 <p className="text-[14px] text-[var(--wsd-text-secondary)]">
                   {isKm ? 'មិនទាន់មានរូបភាពក្នុងអាល់ប៊ុមនេះនៅឡើយទេ' : 'No photos in this album yet'}
@@ -485,12 +485,12 @@ export default function PhotoGallery({
                     type="button"
                     onClick={onBack}
                     aria-label={isKm ? 'ត្រឡប់ក្រោយ' : 'Back'}
-                    className="w-10 h-10 rounded-full wsd-glass-control flex items-center justify-center text-[var(--wsd-text)] hover:text-[var(--wsd-accent)] cursor-pointer wsd-pressable"
+                    className="w-10 h-10 rounded-full wsd-matte-card flex items-center justify-center text-[var(--wsd-text)] hover:text-[var(--wsd-accent)] cursor-pointer wsd-pressable"
                   >
                     <ChevronLeft className="w-5 h-5 stroke-[2]" />
                   </button>
                 )}
-                <h2 className="font-title text-[20px] text-[var(--wsd-text)] leading-[1.45]">
+                <h2 className="font-title text-[20px] text-[var(--wsd-heading)] leading-[1.45]">
                   {isKm ? 'កម្រងរូបភាព' : 'Photo Gallery'}
                 </h2>
               </div>
@@ -551,7 +551,7 @@ export default function PhotoGallery({
                       className={`min-h-[36px] px-3.5 rounded-full text-[12.5px] transition-all cursor-pointer wsd-pressable whitespace-nowrap ${
                         active
                           ? 'bg-[var(--wsd-accent)] text-[var(--wsd-accent-fg)] font-semibold'
-                          : 'wsd-glass-control text-[var(--wsd-text-secondary)] hover:text-[var(--wsd-text)]'
+                          : 'wsd-matte-card text-[var(--wsd-text-secondary)] hover:text-[var(--wsd-text)]'
                       } ${year !== 'all' ? 'font-rajdhani tabular-nums' : ''}`}
                     >
                       {year === 'all' ? (isKm ? 'ទាំងអស់' : 'All Years') : year}
@@ -560,12 +560,12 @@ export default function PhotoGallery({
                 })}
               </div>
 
-              {/* Row 2 (Admin Only): Separate Publication Status Segmented Control */}
+              {/* Row 2 (Admin Only): Clean Underline Status Filter (Zero White Boxes) */}
               {isAdmin && (
                 <div
                   role="group"
                   aria-label={isKm ? 'ស្ថានភាពការផ្សព្វផ្សាយ' : 'Publication status'}
-                  className="grid grid-cols-3 gap-1 p-1 rounded-[14px] bg-[var(--wsd-surface-secondary)]/75 border border-[var(--wsd-hairline)] sm:max-w-xs"
+                  className="grid grid-cols-3 border-b border-[var(--wsd-hairline)] sm:max-w-xs"
                 >
                   {(
                     [
@@ -583,10 +583,10 @@ export default function PhotoGallery({
                           haptic.selection();
                           setStatusFilter(opt.id);
                         }}
-                        className={`min-h-[34px] px-2 rounded-[10px] text-[12px] transition-all cursor-pointer truncate ${
+                        className={`min-h-[38px] px-2 pb-1.5 text-[12.5px] border-b-2 transition-colors cursor-pointer truncate ${
                           active
-                            ? 'bg-[var(--wsd-surface)] text-[var(--wsd-accent)] font-semibold shadow-xs'
-                            : 'text-[var(--wsd-text-secondary)] hover:text-[var(--wsd-text)]'
+                            ? 'border-[var(--wsd-accent)] text-[var(--wsd-heading)] font-semibold'
+                            : 'border-transparent text-[var(--wsd-text-muted)] hover:text-[var(--wsd-text)]'
                         }`}
                       >
                         {opt.label}
@@ -599,7 +599,7 @@ export default function PhotoGallery({
 
             {/* Error State */}
             {error && (
-              <div className="wsd-surface-editorial rounded-[18px] p-5 text-center space-y-3">
+              <div className="wsd-matte-card rounded-[16px] p-5 text-center space-y-3">
                 <AlertCircle className="w-7 h-7 text-[var(--wsd-danger)] stroke-[1.7] mx-auto" />
                 <p className="text-[13.5px] text-[var(--wsd-text)]">{error}</p>
                 <SecondaryButton onClick={loadAlbums}>
@@ -615,7 +615,7 @@ export default function PhotoGallery({
                 {[0, 1, 2, 3].map((idx) => (
                   <div
                     key={idx}
-                    className="wsd-surface-editorial rounded-[18px] overflow-hidden"
+                    className="wsd-matte-card rounded-[16px] overflow-hidden"
                   >
                     <Skeleton className="w-full aspect-[4/3] rounded-none" />
                     <div className="p-3 space-y-2">
@@ -638,12 +638,12 @@ export default function PhotoGallery({
                   return (
                     <article
                       key={album.id}
-                      className="group relative wsd-surface-editorial rounded-[18px] flex flex-col"
+                      className="group relative wsd-matte-card rounded-[16px] flex flex-col"
                     >
                       <button
                         type="button"
                         onClick={() => openAlbumDetail(album)}
-                        className="flex-1 flex flex-col text-left cursor-pointer wsd-pressable rounded-[18px] overflow-hidden"
+                        className="flex-1 flex flex-col text-left cursor-pointer wsd-pressable rounded-[16px] overflow-hidden"
                       >
                         {/* Prominent Unobstructed Album Cover */}
                         <div className="relative w-full aspect-[4/3] bg-[var(--wsd-surface-secondary)] overflow-hidden">
@@ -716,7 +716,7 @@ export default function PhotoGallery({
                                 animate={{ opacity: 1, y: 0, scale: 1 }}
                                 exit={{ opacity: 0, y: 2, scale: 0.96 }}
                                 transition={{ duration: 0.14 }}
-                                className="absolute right-0 mt-1.5 w-40 wsd-glass-sheet rounded-[14px] py-1 z-30 overflow-hidden"
+                                className="absolute right-0 mt-1.5 w-40 bg-[var(--wsd-bg)]/95 backdrop-blur-xl border border-[var(--wsd-border)] shadow-[0_0_20px_0_rgba(22,28,26,0.14)] dark:shadow-[0_0_24px_0_rgba(0,0,0,0.58)] rounded-[14px] py-1 z-30 overflow-hidden"
                               >
                                 <button
                                   type="button"
@@ -758,7 +758,7 @@ export default function PhotoGallery({
 
             {/* Empty State */}
             {!loading && !error && filteredAlbums.length === 0 && (
-              <div className="wsd-surface-editorial rounded-[20px] py-12 px-5 text-center space-y-2.5">
+              <div className="wsd-matte-card rounded-[16px] py-12 px-5 text-center space-y-2.5">
                 <Images className="w-8 h-8 text-[var(--wsd-text-muted)] stroke-[1.5] mx-auto" />
                 <p className="text-[14px] text-[var(--wsd-text)]">
                   {searchQuery || selectedYear !== 'all' || statusFilter !== 'all'

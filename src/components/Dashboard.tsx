@@ -1,7 +1,8 @@
 import { uniqueRows } from '../lib/listRows';
 import { useCambodiaToday } from '../lib/useCambodiaToday';
+import { calculateKhmerLunar } from '../lib/khmerCalendar';
 import { scopedStorage } from '../lib/offlineScope';
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { api } from '../lib/apiClient';
 import {
   CalendarDays,
@@ -12,9 +13,8 @@ import {
   Network,
   Images,
   ChevronRight,
-  ArrowUpRight,
 } from 'lucide-react';
-import ImageSlider from './ImageSlider';
+import FinancialOverviewCard from './FinancialOverviewCard';
 import { ListSummaryCard } from './ListSummaryCard';
 import { LoadingScreen } from './ui/LoadingScreen';
 import { useLanguage } from '../contexts/LanguageContext';
@@ -167,180 +167,228 @@ export default function Dashboard({
     setLoading(false);
   };
 
+  const lunarInfo = useMemo(() => {
+    try {
+      return calculateKhmerLunar(today);
+    } catch {
+      return null;
+    }
+  }, [today]);
+
   if (loading) return <LoadingScreen />;
 
   const dayNumber = String(today.getDate()).padStart(2, '0');
   const monthLabel = isKm ? KHMER_MONTHS[today.getMonth()] : EN_MONTHS[today.getMonth()];
+  const lunarText = lunarInfo
+    ? `${lunarInfo.lunarDayStr} ${lunarInfo.lunarMonthStr}`
+    : isKm
+      ? 'ប្រតិទិនពុទ្ធសាសនា'
+      : 'Buddhist Calendar';
+  const holyDayAccent = lunarInfo?.shortHoliday
+    ? lunarInfo.shortHoliday
+    : lunarInfo?.isSeil
+      ? isKm
+        ? 'ថ្ងៃសីល'
+        : 'Seil Day'
+      : null;
 
-  const horizontalBentoItems = [
-    {
-      id: 'benefactors',
-      title: isKm ? 'សប្បុរសជន' : 'Benefactors',
-      meta: isKm ? 'បញ្ជីសប្បុរសជន' : 'Contributors',
-      icon: Users,
-      onClick: () => onNavigateTab?.('benefactors'),
-    },
-    {
-      id: 'reports',
-      title: isKm ? 'របាយការណ៍' : 'Reports',
-      meta: isKm ? 'សង្ខេបហិរញ្ញវត្ថុ' : 'Financial brief',
-      icon: BarChart3,
-      onClick: () => onNavigateTab?.('reports'),
-    },
-  ];
-
-  const lightweightShortcuts = [
+  const quickActions = [
     {
       id: 'history',
       title: isKm ? 'ប្រវត្តិវត្ត' : 'History',
       icon: Landmark,
+      iconColor: 'text-orange-600 dark:text-orange-400',
       onClick: () => onNavigateTab?.('history'),
-    },
-    {
-      id: 'donations',
-      title: isKm ? 'បរិច្ចាគ' : 'Donations',
-      icon: HeartHandshake,
-      onClick: () => onNavigateTab?.('donations'),
     },
     {
       id: 'structure',
       title: isKm ? 'រចនាសម្ព័ន្ធ' : 'Structure',
       icon: Network,
+      iconColor: 'text-indigo-600 dark:text-indigo-400',
       onClick: () => onNavigateTab?.('structure'),
     },
     {
+      id: 'donations',
+      title: isKm ? 'បរិច្ចាគ' : 'Donations',
+      icon: HeartHandshake,
+      iconColor: 'text-rose-600 dark:text-rose-400',
+      onClick: () => onNavigateTab?.('donations'),
+    },
+    {
+      id: 'benefactors',
+      title: isKm ? 'សប្បុរសជន' : 'Benefactors',
+      icon: Users,
+      iconColor: 'text-amber-600 dark:text-amber-400',
+      onClick: () => onNavigateTab?.('benefactors'),
+    },
+    {
       id: 'gallery',
-      title: isKm ? 'កម្រងរូបភាព' : 'Photo Gallery',
+      title: isKm ? 'កម្រងរូបភាព' : 'Gallery',
       icon: Images,
+      iconColor: 'text-sky-600 dark:text-sky-400',
       onClick: () => onNavigateTab?.('gallery'),
     },
-  ];
+    {
+      id: 'reports',
+      title: isKm ? 'របាយការណ៍' : 'Reports',
+      icon: BarChart3,
+      iconColor: 'text-emerald-600 dark:text-emerald-400',
+      onClick: () => onNavigateTab?.('reports'),
+    },
+  ].filter((item) => item.id !== 'reports' || userRole === 'admin');
 
   return (
     <div className="flex flex-col space-y-3.5 pb-2">
       {error && (
-        <div className="wsd-surface-solid text-[var(--wsd-danger)] px-4 py-3 rounded-[16px] text-sm">
-          <button onClick={() => fetchData()}>{error}</button>
+        <div className="wsd-matte-card text-[var(--wsd-danger)] px-4 py-3 rounded-[14px] text-sm">
+          <button type="button" onClick={() => fetchData()} className="cursor-pointer">
+            {error}
+          </button>
         </div>
       )}
 
-      {/* Editorial Bento & Liquid Glass Home Composition */}
+      {/* V2 Native Editorial Layout */}
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-3.5 lg:gap-5 items-stretch">
-        {/* Hero Authentic Monastery Media Showcase */}
-        <div className="lg:col-span-7 lg:order-1 flex flex-col">
-          <ImageSlider active={isActive} />
-        </div>
+        {/* Monastery Balance Hero Card (Moved from Account — PIN Protected for Admin) */}
+        {userRole === 'admin' && (
+          <div className="lg:col-span-6 flex flex-col">
+            <FinancialOverviewCard userRole={userRole} variant="hero" />
+          </div>
+        )}
 
-        {/* Asymmetric Editorial Bento + Lightweight Icon Shortcuts */}
-        <section
-          aria-label={isKm ? 'មុខងារសំខាន់ៗ' : 'Quick Access'}
-          className="lg:col-span-12 lg:order-3 space-y-2.5"
-        >
-          <div className="grid grid-cols-12 gap-2.5 items-stretch">
-            {/* Larger Feature Tile: Buddhist Calendar */}
-            <button
-              type="button"
-              onClick={() => onOpenCalendar?.()}
-              className="group col-span-5 lg:col-span-4 wsd-bento-feature rounded-[20px] min-h-[116px] p-3.5 flex flex-col justify-between text-left cursor-pointer wsd-pressable"
-            >
-              <div className="flex items-center justify-between gap-2 w-full">
-                <CalendarDays className="w-[20px] h-[20px] text-[var(--wsd-accent)] stroke-[1.75] shrink-0" />
-                <ArrowUpRight className="w-4 h-4 text-[var(--wsd-text-muted)] group-hover:text-[var(--wsd-accent)] group-hover:translate-x-0.5 group-hover:-translate-y-0.5 transition-all shrink-0" />
+        {/* Integrated Single-Row Date Ribbon + Separated 3x2 Matte Action Cards */}
+        <div className={`${userRole === 'admin' ? 'lg:col-span-6' : 'lg:col-span-12'} flex flex-col gap-3.5`}>
+          <button
+            type="button"
+            onClick={() => onOpenCalendar?.()}
+            className="group w-full wsd-matte-card rounded-[14px] px-3.5 py-2.5 min-h-[46px] flex items-center justify-between gap-2 text-left hover:border-[var(--wsd-accent)]/40 transition-colors cursor-pointer wsd-pressable"
+          >
+            <div className="flex items-center gap-2.5 min-w-0 flex-1">
+              <CalendarDays className="w-[18px] h-[18px] text-amber-600 dark:text-amber-400 stroke-[1.85] shrink-0" />
+              <div className="flex items-baseline gap-1.5 min-w-0 truncate">
+                <span className="text-[20px] font-bold font-rajdhani tabular-nums text-[var(--wsd-text)] leading-none shrink-0">
+                  {dayNumber}
+                </span>
+                <span className="text-[13px] font-bold text-emerald-700 dark:text-emerald-400 leading-none shrink-0">
+                  {monthLabel}
+                </span>
+                <span className="text-[12px] text-[var(--wsd-text-muted)] shrink-0" aria-hidden="true">
+                  ·
+                </span>
+                <span className="text-[12.5px] text-[var(--wsd-text-secondary)] truncate">
+                  {lunarText}
+                </span>
+                {holyDayAccent && (
+                  <>
+                    <span className="text-[12px] text-[var(--wsd-text-muted)] shrink-0" aria-hidden="true">
+                      ·
+                    </span>
+                    <span className="text-[12px] font-semibold text-amber-700 dark:text-amber-400 whitespace-nowrap shrink-0">
+                      {holyDayAccent}
+                    </span>
+                  </>
+                )}
               </div>
+            </div>
+            <span className="inline-flex items-center gap-0.5 text-[12px] text-emerald-700 dark:text-emerald-400 font-medium group-hover:opacity-80 transition-opacity whitespace-nowrap shrink-0">
+              <span>{isKm ? 'ប្រតិទិន' : 'Calendar'}</span>
+              <ChevronRight className="w-3.5 h-3.5 stroke-[1.8]" />
+            </span>
+          </button>
 
-              <div className="mt-2">
-                <div className="flex items-baseline gap-1.5">
-                  <span className="text-[26px] font-bold font-rajdhani tabular-nums text-[var(--wsd-text)] leading-none">
-                    {dayNumber}
-                  </span>
-                  <span className="text-[11.5px] text-[var(--wsd-accent)] leading-[1.45] truncate">
-                    {monthLabel}
-                  </span>
-                </div>
-                <div className="text-[13.5px] font-medium text-[var(--wsd-text)] leading-[1.5] mt-1 truncate">
-                  {isKm ? 'ប្រតិទិន' : 'Calendar'}
-                </div>
-              </div>
-            </button>
-
-            {/* Compact Horizontal Tiles: Benefactors & Reports */}
-            <div className="col-span-7 lg:col-span-4 flex flex-col gap-2.5">
-              {horizontalBentoItems.filter(item => item.id !== 'reports' || userRole === 'admin').map((item) => {
+          <section aria-label={isKm ? 'មុខងារសំខាន់ៗ' : 'Quick Access'}>
+            <div className="grid grid-cols-6 gap-2.5">
+              {quickActions.map((item, idx) => {
                 const Icon = item.icon;
+                const isFiveItemSecondRow = quickActions.length === 5 && idx >= 3;
+                const colSpanClass = isFiveItemSecondRow ? 'col-span-3' : 'col-span-2';
                 return (
                   <button
                     key={item.id}
                     type="button"
                     onClick={item.onClick}
-                    className="group flex-1 wsd-bento-tile rounded-[18px] min-h-[53px] px-3.5 py-2 flex items-center justify-between gap-2 text-left cursor-pointer wsd-pressable"
+                    className={`${colSpanClass} group wsd-matte-card rounded-[14px] min-h-[70px] px-2 py-3 flex flex-col items-center justify-center gap-1.5 text-center hover:border-[var(--wsd-accent)]/40 active:opacity-90 transition-colors cursor-pointer wsd-pressable`}
                   >
-                    <div className="flex items-center gap-2.5 min-w-0 flex-1">
-                      <Icon className="w-[19px] h-[19px] text-[var(--wsd-accent)] stroke-[1.75] shrink-0" />
-                      <div className="min-w-0 flex-1">
-                        <div className="text-[13.5px] text-[var(--wsd-text)] leading-[1.45] truncate">
-                          {item.title}
-                        </div>
-                        <div className="text-[11px] text-[var(--wsd-text-muted)] leading-[1.4] truncate">
-                          {item.meta}
-                        </div>
-                      </div>
-                    </div>
-                    <ChevronRight className="w-4 h-4 text-[var(--wsd-text-muted)] group-hover:text-[var(--wsd-accent)] group-hover:translate-x-0.5 transition-all shrink-0" />
+                    <Icon className={`w-[21px] h-[21px] ${item.iconColor} stroke-[1.85] group-hover:scale-105 transition-transform duration-150 shrink-0`} />
+                    <span className="text-[11.5px] min-[375px]:text-[12px] text-[var(--wsd-text)] leading-[1.35] truncate max-w-full">
+                      {item.title}
+                    </span>
                   </button>
                 );
               })}
             </div>
+          </section>
+        </div>
 
-            {/* Lightweight Borderless Icon Shortcuts: History, Donations, Structure, Photo Gallery */}
-            <div className="col-span-12 lg:col-span-4 flex items-center">
-              <div className="w-full grid grid-cols-4 gap-0.5 sm:gap-1 pt-0.5 lg:pt-0">
-                {lightweightShortcuts.map((item) => {
-                  const Icon = item.icon;
-                  return (
-                    <button
-                      key={item.id}
-                      type="button"
-                      onClick={item.onClick}
-                      className="group min-h-[54px] px-1 py-1.5 rounded-[14px] flex flex-col items-center justify-center text-center gap-1 hover:bg-[var(--wsd-accent-soft)] active:bg-[var(--wsd-accent-soft-hover)] transition-colors cursor-pointer wsd-pressable"
-                    >
-                      <Icon className="w-[19px] h-[19px] text-[var(--wsd-accent)] stroke-[1.7] group-hover:scale-105 transition-transform duration-150 shrink-0" />
-                      <span className="text-[11px] min-[375px]:text-[11.5px] sm:text-[12px] text-[var(--wsd-text-secondary)] group-hover:text-[var(--wsd-text)] leading-[1.45] text-center transition-colors">
-                        {item.title}
-                      </span>
-                    </button>
-                  );
-                })}
-              </div>
-            </div>
-          </div>
-        </section>
-
-        {/* Compact Editorial Statistics Strip + Two Integrated List Rows */}
-        <div className="lg:col-span-5 lg:order-2 flex flex-col">
-          {!error && <ListSummaryCard
-            seils={seils}
-            categories={categories}
-            language={language}
-            onNavigateTab={(tab) => onNavigateTab?.(tab)}
-          />}
+        {/* Compact 2-Column Lists Overview */}
+        <div className="lg:col-span-12">
+          {!error && (
+            <ListSummaryCard
+              seils={seils}
+              categories={categories}
+              language={language}
+              onNavigateTab={(tab) => onNavigateTab?.(tab)}
+            />
+          )}
         </div>
       </div>
+
       {giftError && (
-        <button onClick={() => fetchData(true)}>
+        <button
+          type="button"
+          onClick={() => fetchData(true)}
+          className="wsd-matte-card rounded-[14px] px-4 py-3 text-left text-xs text-[var(--wsd-text-secondary)] hover:text-[var(--wsd-text)] cursor-pointer"
+        >
           {isKm ? 'មិនអាចផ្ទុកបញ្ជីសប្បុរសជន។ សាកល្បងម្ដងទៀត' : 'Cannot load donors. Retry'}
         </button>
       )}
+
+      {/* Public High-Tier Donors (Directly Visible Amounts — AGENTS.md Compliant) */}
       {gifts.length > 0 && (
-        <section>
-          <h2 className="font-title">{isKm ? 'សប្បុរសជនចាប់ពី ១០០,០០០ រៀល' : 'Donations of 100,000 KHR and above'}</h2>
-          <ul className="divide-y divide-[var(--wsd-hairline)]">
-            {gifts.map(gift => (
-              <li key={gift.source_type + ':' + gift.id} className="flex justify-between gap-3 py-2 text-sm">
-                <span className="wrap-anywhere">{gift.name}</span>
-                <span className="font-semibold tabular-nums whitespace-nowrap">{gift.amount.toLocaleString('en-US')} ៛</span>
-              </li>
-            ))}
-          </ul>
+        <section className="flex flex-col space-y-2">
+          <div className="flex items-baseline justify-between gap-2 px-0.5">
+            <h2 className="font-title text-[15px] text-[var(--wsd-heading)] leading-[1.35] truncate">
+              {isKm ? 'សប្បុរសជនចាប់ពី 100,000 ៛' : 'Donations of 100,000 KHR+'}
+            </h2>
+            {onNavigateTab && (
+              <button
+                type="button"
+                onClick={() => onNavigateTab('benefactors')}
+                className="inline-flex items-center gap-0.5 text-[12px] text-emerald-700 dark:text-emerald-400 font-medium hover:opacity-80 transition-opacity cursor-pointer whitespace-nowrap shrink-0"
+              >
+                <span>{isKm ? 'មើលទាំងអស់' : 'View all'}</span>
+                <ChevronRight className="w-3.5 h-3.5 stroke-[1.8]" />
+              </button>
+            )}
+          </div>
+          <div className="wsd-matte-card rounded-[16px] px-3.5 py-1">
+            <ul className="divide-y divide-[var(--wsd-hairline)]">
+              {gifts.map((gift, index) => (
+                <li
+                  key={gift.source_type + ':' + gift.id}
+                  className="flex items-center justify-between gap-3 py-2.5 text-[13.5px]"
+                >
+                  <div className="flex items-baseline gap-2.5 min-w-0">
+                    <span
+                      className={`text-[12.5px] font-rajdhani font-bold tabular-nums w-[18px] shrink-0 ${
+                        index < 3
+                          ? 'text-amber-600 dark:text-amber-400'
+                          : 'text-[var(--wsd-text-muted)]'
+                      }`}
+                    >
+                      {String(index + 1).padStart(2, '0')}
+                    </span>
+                    <span className="text-[var(--wsd-text)] leading-[1.4] wrap-anywhere">
+                      {gift.name}
+                    </span>
+                  </div>
+                  <span className="font-rajdhani font-bold text-[15px] tabular-nums text-emerald-700 dark:text-emerald-400 whitespace-nowrap shrink-0">
+                    {gift.amount.toLocaleString('en-US')} ៛
+                  </span>
+                </li>
+              ))}
+            </ul>
+          </div>
         </section>
       )}
     </div>

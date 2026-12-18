@@ -97,6 +97,7 @@ const preloadRecords = () => import('./components/Records');
 const preloadReports = () => import('./components/Reports');
 const preloadNameLists = () => import('./components/NameLists');
 const preloadAdminPanel = () => import('./components/AdminPanel');
+const preloadInvitationLetter = () => import('./components/InvitationLetter');
 const preloadDonationsPage = () => import('./components/DonationsPage');
 const preloadBenefactorsPage = () => import('./components/BenefactorsPage');
 const preloadMonasteryStructure = () => import('./components/MonasteryStructure');
@@ -110,6 +111,7 @@ const RecordsComponent = lazyWithRetry(preloadRecords, 'Records');
 const Reports = lazyWithRetry(preloadReports, 'Reports');
 const NameLists = lazyWithRetry(preloadNameLists, 'NameLists');
 const AdminPanel = lazyWithRetry(preloadAdminPanel, 'AdminPanel');
+const InvitationLetter = lazyWithRetry(preloadInvitationLetter, 'InvitationLetter');
 const DonationsPage = lazyWithRetry(preloadDonationsPage, 'DonationsPage');
 const BenefactorsPage = lazyWithRetry(preloadBenefactorsPage, 'BenefactorsPage');
 const MonasteryStructure = lazyWithRetry(preloadMonasteryStructure, 'MonasteryStructure');
@@ -132,7 +134,7 @@ import {
 import { useLanguage } from './contexts/LanguageContext';
 import { useTheme } from './contexts/ThemeContext';
 
-type Tab = 'home' | 'records' | 'reports' | 'categories' | 'donations' | 'benefactors' | 'structure' | 'calendar' | 'history' | 'gallery' | 'account' | 'manage_financials' | 'manage_name_lists' | 'certificates' | 'users' | 'admin_panel';
+type Tab = 'home' | 'records' | 'reports' | 'invitation' | 'categories' | 'donations' | 'benefactors' | 'structure' | 'calendar' | 'history' | 'gallery' | 'account' | 'manage_financials' | 'manage_name_lists' | 'certificates' | 'users' | 'admin_panel';
 type Role = 'admin' | 'user' | null;
 
 const ROOT_TABS: Tab[] = ['home', 'records', 'categories', 'donations', 'account'];
@@ -142,7 +144,7 @@ const getReportsParentTab = (stack: Tab[]): 'home' | 'account' =>
 
 const getDefaultParentTab = (tab: Tab): Tab => {
   if (tab === 'calendar' || tab === 'history' || tab === 'benefactors' || tab === 'structure' || tab === 'gallery' || tab === 'reports') return 'home';
-  if (tab === 'certificates' || tab === 'admin_panel' || tab === 'users') return 'account';
+  if (tab === 'certificates' || tab === 'admin_panel' || tab === 'users' || tab === 'invitation') return 'account';
   return 'home';
 };
 
@@ -240,6 +242,7 @@ export default function App() {
   const [navDirection, setNavDirection] = useState<'tab' | 'push' | 'pop'>('tab');
   const [isHeaderScrolled, setIsHeaderScrolled] = useState(false);
   const [galleryHeaderOverride, setGalleryHeaderOverride] = useState<GalleryHeaderOverride | null>(null);
+  const [accountHeaderOverride, setAccountHeaderOverride] = useState<{ title: string; onBack: () => void } | null>(null);
   const [showMobileGalleryMenu, setShowMobileGalleryMenu] = useState(false);
   const [isLightboxOpen, setIsLightboxOpen] = useState(false);
   const activeOverlayCount = useActiveOverlayCount();
@@ -248,9 +251,11 @@ export default function App() {
   const activeTabRef = useRef<Tab>(activeTab);
   const navStackRef = useRef<Tab[]>(navStack);
   const galleryHeaderOverrideRef = useRef<GalleryHeaderOverride | null>(galleryHeaderOverride);
+  const accountHeaderOverrideRef = useRef<{ title: string; onBack: () => void } | null>(accountHeaderOverride);
   activeTabRef.current = activeTab;
   navStackRef.current = navStack;
   galleryHeaderOverrideRef.current = galleryHeaderOverride;
+  accountHeaderOverrideRef.current = accountHeaderOverride;
 
   useEffect(() => {
     setShowMobileGalleryMenu(false);
@@ -339,6 +344,10 @@ export default function App() {
       galleryHeaderOverrideRef.current.onBack();
       return;
     }
+    if (current === 'account' && accountHeaderOverrideRef.current) {
+      accountHeaderOverrideRef.current.onBack();
+      return;
+    }
     const stack = navStackRef.current;
     const parentTab: Tab =
       stack.length > 1 ? stack[stack.length - 2] : getDefaultParentTab(current);
@@ -395,7 +404,7 @@ export default function App() {
     // If tapping Account while on a pushed Account child, pop cleanly to Account
     if (
       tab === 'account' &&
-      (['certificates', 'admin_panel', 'users'].includes(activeTab) ||
+      (['certificates', 'admin_panel', 'users', 'invitation'].includes(activeTab) ||
         (activeTab === 'reports' && reportsParent === 'account'))
     ) {
       handleGoBack();
@@ -843,7 +852,7 @@ export default function App() {
       id: 'account',
       label: t('nav_account'),
       active:
-        ['account', 'users', 'certificates', 'admin_panel'].includes(activeTab) ||
+        ['account', 'users', 'certificates', 'admin_panel', 'invitation'].includes(activeTab) ||
         (activeTab === 'reports' && reportsParentTab === 'account'),
     },
   ];
@@ -854,7 +863,7 @@ export default function App() {
   const mobileHeaderTitle = (() => {
     if (language === 'en') {
       switch (activeTab) {
-        case 'home': return 'Wat Snay Duoc';
+        case 'home': return 'WSD Management';
         case 'records': return 'Finance';
         case 'categories': return 'Name Lists';
         case 'benefactors': return 'Benefactors';
@@ -864,15 +873,16 @@ export default function App() {
         case 'history': return 'About Wat Snay Duoc';
         case 'gallery': return 'Photo Gallery';
         case 'reports': return 'Reports';
+        case 'invitation': return 'Invitation Letter';
         case 'certificates': return 'Certificates';
         case 'account': return 'Account';
         case 'admin_panel':
         case 'users': return 'Management';
-        default: return 'Wat Snay Duoc';
+        default: return 'WSD Management';
       }
     }
     switch (activeTab) {
-      case 'home': return 'វត្តស្នាយដួច';
+      case 'home': return 'កម្មវិធីគ្រប់គ្រង វ.ស.ដ';
       case 'records': return 'ហិរញ្ញវត្ថុ';
       case 'categories': return 'បញ្ជីផ្សេងៗ';
       case 'benefactors': return 'សប្បុរសជន';
@@ -882,11 +892,12 @@ export default function App() {
       case 'history': return 'ប្រវត្តិវត្តស្នាយដួច';
       case 'gallery': return 'កម្រងរូបភាព';
       case 'reports': return 'របាយការណ៍';
+      case 'invitation': return 'លិខិតអញ្ជើញ';
       case 'certificates': return 'វិញ្ញាបនបត្រ';
       case 'account': return 'គណនី';
       case 'admin_panel':
       case 'users': return 'ផ្ទាំងគ្រប់គ្រង';
-      default: return 'វត្តស្នាយដួច';
+      default: return 'កម្មវិធីគ្រប់គ្រង វ.ស.ដ';
     }
   })();
 
@@ -914,13 +925,13 @@ export default function App() {
               className="w-8 h-8 object-contain shrink-0"
             />
             <span
-              className={`text-[var(--wsd-text)] group-hover:text-[var(--wsd-accent)] transition-colors whitespace-nowrap shrink-0 ${
+              className={`text-[var(--wsd-heading)] group-hover:text-[var(--wsd-accent)] transition-colors whitespace-nowrap shrink-0 ${
                 language === 'en'
                   ? 'font-rajdhani font-bold text-xl tracking-wide'
                   : 'font-title text-[18px] leading-[1.6]'
               }`}
             >
-              {language === 'en' ? 'Wat Snay Duoc' : 'វត្តស្នាយដួច'}
+              {language === 'en' ? 'WSD Management' : 'កម្មវិធីគ្រប់គ្រង វ.ស.ដ'}
             </span>
           </button>
 
@@ -1013,6 +1024,9 @@ export default function App() {
                       { id: 'history' as Tab, label: language === 'en' ? 'About Wat' : 'ប្រវត្តិវត្ត', icon: Landmark },
                       { id: 'gallery' as Tab, label: language === 'en' ? 'Photo Gallery' : 'កម្រងរូបភាព', icon: Images },
                       { id: 'reports' as Tab, label: t('nav_reports'), icon: FileText },
+                      ...(isAdminUser
+                        ? [{ id: 'invitation' as Tab, label: language === 'en' ? 'Invitation Letter' : 'លិខិតអញ្ជើញ', icon: Pencil }]
+                        : []),
                       { id: 'certificates' as Tab, label: t('profile_certificates'), icon: Award },
                       ...(isAdminUser
                         ? [{ id: 'admin_panel' as Tab, label: language === 'en' ? 'Management' : 'ផ្ទាំងគ្រប់គ្រង', icon: ShieldCheck }]
@@ -1104,28 +1118,31 @@ export default function App() {
         </div>
       </header>
 
-      {/* Mobile Compact Floating Translucent Liquid Glass Header (Hidden while Full-Screen Photo Viewer is Open) */}
+      {/* Mobile Integrated Edge-to-Edge Native App Bar (Hidden while Full-Screen Photo Viewer is Open) */}
       {!isLightboxOpen && (
-        <div className="md:hidden pointer-events-none fixed top-0 left-0 right-0 z-50 pt-[calc(env(safe-area-inset-top)+8px)] pl-[max(0.875rem,env(safe-area-inset-left))] pr-[max(0.875rem,env(safe-area-inset-right))]">
+        <header
+          className={`md:hidden fixed top-0 left-0 right-0 z-50 wsd-native-bar-top pt-[env(safe-area-inset-top)] pl-[max(1rem,env(safe-area-inset-left))] pr-[max(0.75rem,env(safe-area-inset-right))] transition-shadow duration-200 gpu-layer ${
+            isHeaderScrolled
+              ? 'shadow-[0_4px_16px_-8px_rgba(22,28,26,0.12)] dark:shadow-[0_4px_16px_-6px_rgba(0,0,0,0.45)]'
+              : ''
+          }`}
+        >
           {(() => {
             const activeGalleryDetail =
               activeTab === 'gallery' ? galleryHeaderOverride : null;
+            const activeAccountSub =
+              activeTab === 'account' ? accountHeaderOverride : null;
+            const activeSubHeader = activeGalleryDetail || activeAccountSub;
 
             return (
-              <header
-                className={`pointer-events-auto h-11 rounded-full wsd-glass-header-float pl-2.5 pr-1 flex items-center justify-between gap-2 transition-shadow duration-200 gpu-layer ${
-                  isHeaderScrolled
-                    ? 'shadow-[0_10px_26px_-10px_rgba(22,28,26,0.16)] dark:shadow-[0_12px_28px_-8px_rgba(0,0,0,0.58)]'
-                    : ''
-                }`}
-              >
-                <div className="flex items-center gap-2 min-w-0 flex-1">
-                  {activeGalleryDetail || !ROOT_TABS.includes(activeTab) ? (
+              <div className="h-[52px] flex items-center justify-between gap-2">
+                <div className="flex items-center gap-2.5 min-w-0 flex-1">
+                  {activeSubHeader || !ROOT_TABS.includes(activeTab) ? (
                     <button
                       type="button"
                       onClick={() =>
-                        activeGalleryDetail
-                          ? activeGalleryDetail.onBack()
+                        activeSubHeader
+                          ? activeSubHeader.onBack()
                           : handleGoBack()
                       }
                       aria-label={language === 'en' ? 'Back' : 'ត្រឡប់ក្រោយ'}
@@ -1138,25 +1155,25 @@ export default function App() {
                       type="button"
                       onClick={() => navigateToTab('home')}
                       aria-label={t('app_title')}
-                      className="w-7 h-7 rounded-full flex items-center justify-center shrink-0 cursor-pointer wsd-pressable"
+                      className="-ml-1.5 w-11 h-11 rounded-full flex items-center justify-center shrink-0 cursor-pointer wsd-pressable"
                     >
                       <img
                         src="/logo.png"
                         alt={t('app_title')}
-                        className="w-7 h-7 object-contain"
+                        className="w-7 h-7 rounded-full object-contain border border-[var(--wsd-border)]"
                       />
                     </button>
                   )}
 
                   <div className="flex items-center gap-1.5 min-w-0">
                     <h1
-                      className={`text-[var(--wsd-text)] select-none truncate ${
+                      className={`text-[var(--wsd-heading)] select-none truncate ${
                         language === 'en'
-                          ? 'font-rajdhani font-bold text-[16px] tracking-wide'
-                          : 'font-title text-[14.5px] leading-[1.65] py-0.5'
+                          ? 'font-rajdhani font-bold text-[17px] tracking-wide'
+                          : 'font-title text-[16px] leading-[1.55] py-0.5'
                       }`}
                     >
-                      {activeGalleryDetail ? activeGalleryDetail.title : mobileHeaderTitle}
+                      {activeSubHeader ? activeSubHeader.title : mobileHeaderTitle}
                     </h1>
                     {!activeGalleryDetail && (
                       <NetworkStatusBadge
@@ -1237,21 +1254,21 @@ export default function App() {
                       type="button"
                       onClick={handleOpenNotifications}
                       aria-label="ការជូនដំណឹង"
-                      className="relative w-11 h-11 rounded-full text-[var(--wsd-text)] hover:text-[var(--wsd-accent)] wsd-pressable flex items-center justify-center cursor-pointer"
+                      className="min-w-[44px] h-11 px-1.5 rounded-full text-[var(--wsd-text)] hover:text-[var(--wsd-accent)] wsd-pressable inline-flex items-center justify-center gap-1 cursor-pointer"
                     >
-                      <Bell className="w-[18px] h-[18px] stroke-[1.75]" />
+                      <Bell className="w-[19px] h-[19px] stroke-[1.75]" />
                       {unreadCount > 0 && (
-                        <span className="absolute top-2 right-2 min-w-[15px] h-[15px] bg-[var(--wsd-danger)] rounded-full flex items-center justify-center text-[9px] text-white font-rajdhani font-bold px-1">
+                        <span className="text-[13px] text-[var(--wsd-danger)] font-rajdhani font-bold tabular-nums leading-none">
                           {unreadCount > 9 ? '9+' : unreadCount}
                         </span>
                       )}
                     </button>
                   </div>
                 )}
-              </header>
+              </div>
             );
           })()}
-        </div>
+        </header>
       )}
 
       {/* Native Mobile Pull-to-Refresh & Left-Edge Swipe-Back Gestures */}
@@ -1427,7 +1444,7 @@ export default function App() {
       </AnimatePresence>
 
       {/* Main Content Shell with Safe-Area Clearance Below Floating Header */}
-      <div className="relative z-10 flex-1 flex flex-col min-w-0 pt-[calc(60px+env(safe-area-inset-top))] pb-[calc(78px+env(safe-area-inset-bottom))] md:pt-0 md:pb-0">
+      <div className="relative z-10 flex-1 flex flex-col min-w-0 pt-[calc(54px+env(safe-area-inset-top))] pb-[calc(66px+env(safe-area-inset-bottom))] md:pt-0 md:pb-0">
         <main className="flex-1 w-full max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 pt-1.5 pb-4 md:py-6">
           <div className="h-full">
             <Suspense
@@ -1530,6 +1547,8 @@ export default function App() {
                     onManageUsers={() => navigateToTab('admin_panel')}
                     onCertificates={() => navigateToTab('certificates')}
                     onReports={() => navigateToTab('reports')}
+                    onInvitationLetter={() => navigateToTab('invitation')}
+                    onMobileHeaderChange={setAccountHeaderOverride}
                   />
                 </div>
               )}
@@ -1591,6 +1610,33 @@ export default function App() {
               {activeTab === 'reports' && (
                 <div className="animate-stack-push">
                   <Reports userRole={userRole} onBack={() => handleGoBack()} />
+                </div>
+              )}
+
+              {activeTab === 'invitation' && (
+                <div className="animate-stack-push">
+                  {(actualRole === 'admin' || userRole === 'admin') ? (
+                    <InvitationLetter />
+                  ) : (
+                    <div className="wsd-matte-card rounded-[20px] p-8 sm:p-10 text-center max-w-md mx-auto my-8">
+                      <Shield className="w-10 h-10 text-[var(--wsd-ink)] stroke-[1.6] mx-auto mb-3.5" />
+                      <h3 className="font-title text-lg text-[var(--wsd-ink)] mb-2">
+                        {language === 'en' ? 'Administrator Access Only' : 'សម្រាប់តែអ្នកគ្រប់គ្រង'}
+                      </h3>
+                      <p className="text-[var(--wsd-ink-muted)] text-sm mb-6 leading-[1.7]">
+                        {language === 'en'
+                          ? 'Please sign in with an administrator account to access invitation letters.'
+                          : 'គណនីនេះគ្មានសិទ្ធិអ្នកគ្រប់គ្រងទេ។ សូមចូលប្រើដោយគណនីអ្នកគ្រប់គ្រង។'}
+                      </p>
+                      <button
+                        type="button"
+                        onClick={() => handleGoBack()}
+                        className="min-h-[42px] px-5 rounded-[12px] border border-[var(--wsd-border)] text-[var(--wsd-ink)] text-sm cursor-pointer"
+                      >
+                        {language === 'en' ? 'Go Back' : 'ត្រឡប់ក្រោយ'}
+                      </button>
+                    </div>
+                  )}
                 </div>
               )}
 
@@ -1674,19 +1720,11 @@ export default function App() {
         </footer>
       </div>
 
-      {/* Subtle Ambient Scrim & Floating Bottom Dock (Hidden while Full-Screen Photo Viewer is Open) */}
+      {/* Integrated Edge-to-Edge Native Bottom Tab Bar (Hidden while Full-Screen Photo Viewer is Open) */}
       {!isLightboxOpen && (
-        <>
-          <div
-            aria-hidden="true"
-            className="md:hidden pointer-events-none fixed bottom-0 left-0 right-0 h-[calc(3.75rem+env(safe-area-inset-bottom))] z-30 bg-gradient-to-t from-[var(--wsd-bg)]/48 via-[var(--wsd-bg)]/12 to-transparent"
-          />
-
-          {/* Slim Native Liquid Glass Floating Capsule Bottom Dock */}
-          <div className="md:hidden pointer-events-none fixed bottom-0 left-0 right-0 z-40 px-3.5 pb-[max(0.65rem,calc(env(safe-area-inset-bottom)+0.3rem))] pl-[max(0.875rem,env(safe-area-inset-left))] pr-[max(0.875rem,env(safe-area-inset-right))]">
         <nav
           aria-label={language === 'en' ? 'Primary navigation' : 'ម៉ឺនុយរុករកចម្បង'}
-          className="pointer-events-auto relative max-w-[400px] mx-auto rounded-full wsd-glass-nav overflow-hidden gpu-layer"
+          className="md:hidden fixed bottom-0 left-0 right-0 z-40 wsd-native-bar-bottom pb-[env(safe-area-inset-bottom)] pl-[env(safe-area-inset-left)] pr-[env(safe-area-inset-right)] gpu-layer"
         >
           {(() => {
             const mobileNavItems = [
@@ -1731,13 +1769,13 @@ export default function App() {
                 ariaLabel: t('nav_account'),
                 icon: User,
                 active:
-                  ['account', 'users', 'certificates', 'admin_panel'].includes(activeTab) ||
+                  ['account', 'users', 'certificates', 'admin_panel', 'invitation'].includes(activeTab) ||
                   (activeTab === 'reports' && reportsParentTab === 'account'),
               },
             ];
 
             return (
-              <div className="relative grid grid-cols-5 items-center p-1">
+              <div className="grid grid-cols-5 items-stretch h-[58px] px-1">
                 {mobileNavItems.map((tabItem) => {
                   const Icon = tabItem.icon;
                   return (
@@ -1747,32 +1785,32 @@ export default function App() {
                       onClick={() => handleMobileTabClick(tabItem.id)}
                       aria-label={tabItem.ariaLabel}
                       aria-current={tabItem.active ? 'page' : undefined}
-                      className="relative flex flex-col items-center justify-center min-h-[44px] h-[44px] px-1 rounded-full wsd-pressable cursor-pointer select-none"
+                      className="relative flex flex-col items-center justify-center min-h-[44px] px-1 wsd-pressable cursor-pointer select-none focus:outline-none focus-visible:ring-1 focus-visible:ring-inset focus-visible:ring-[var(--wsd-accent)]"
                     >
                       {tabItem.active && (
                         <motion.span
-                          layoutId="wsd-mobile-nav-lens"
+                          layoutId="wsd-mobile-nav-indicator"
                           transition={{
                             type: 'spring',
-                            stiffness: 380,
-                            damping: 29,
-                            mass: 0.65,
+                            stiffness: 420,
+                            damping: 32,
+                            mass: 0.6,
                           }}
-                          className="absolute inset-0 rounded-full wsd-glass-lens pointer-events-none"
+                          className="absolute top-0 left-[24%] right-[24%] h-[2.5px] rounded-b-full bg-emerald-700 dark:bg-emerald-400 pointer-events-none"
                         />
                       )}
                       <Icon
-                        className={`relative z-10 h-[18px] w-[18px] transition-all duration-150 ${
+                        className={`relative z-10 h-[19px] w-[19px] transition-colors duration-150 ${
                           tabItem.active
-                            ? 'text-[var(--wsd-accent)] stroke-[2.15] scale-[1.03]'
-                            : 'text-[var(--wsd-text-secondary)] stroke-[1.65]'
+                            ? 'text-emerald-700 dark:text-emerald-400 stroke-[2.1]'
+                            : 'text-[var(--wsd-text-muted)] stroke-[1.65]'
                         }`}
                       />
                       <span
-                        className={`relative z-10 text-[9.5px] mt-0.5 whitespace-nowrap leading-[1.35] transition-colors ${
+                        className={`relative z-10 text-[10px] mt-0.5 whitespace-nowrap leading-[1.3] transition-colors ${
                           tabItem.active
-                            ? 'text-[var(--wsd-accent)] font-semibold'
-                            : 'text-[var(--wsd-text-secondary)] font-normal'
+                            ? 'text-emerald-700 dark:text-emerald-400 font-semibold'
+                            : 'text-[var(--wsd-text-muted)] font-normal'
                         }`}
                       >
                         {tabItem.label}
@@ -1784,8 +1822,6 @@ export default function App() {
             );
           })()}
         </nav>
-      </div>
-        </>
       )}
 
       <InstallPrompt />

@@ -141,13 +141,13 @@ export default function ImageSlider({ active = true }: { active?: boolean }) {
 
   if (total === 0) {
     return (
-      <div className="relative w-full h-full min-h-[192px] sm:min-h-[240px] lg:min-h-[280px] overflow-hidden rounded-[20px] wsd-surface-editorial flex flex-col items-center justify-center text-center px-6 select-none">
+      <div className="relative w-full h-[154px] sm:h-[208px] lg:h-full lg:min-h-[250px] overflow-hidden rounded-[16px] wsd-matte-card flex flex-col items-center justify-center text-center px-6 select-none">
         <img
           src="/logo.png"
           alt="វត្តស្នាយដួច"
-          className="w-12 h-12 object-contain opacity-95 mb-2"
+          className="w-11 h-11 object-contain opacity-95 mb-2"
         />
-        <p className="font-title text-[16px] text-[var(--wsd-text)]">
+        <p className="font-title text-[15.5px] text-[var(--wsd-text)]">
           វត្តវារីបាការាម ហៅវត្តស្នាយដួច
         </p>
       </div>
@@ -157,7 +157,7 @@ export default function ImageSlider({ active = true }: { active?: boolean }) {
   return (
     <div
       data-no-ptr="true"
-      className="relative w-full h-full overflow-hidden rounded-[20px] border border-[var(--wsd-border)] shadow-[0_8px_24px_-14px_rgba(22,28,26,0.16)] dark:shadow-[0_12px_28px_-12px_rgba(0,0,0,0.48)] bg-[var(--wsd-surface-secondary)] select-none aspect-[16/9.4] sm:aspect-[16/9] lg:aspect-auto lg:min-h-[280px]"
+      className="relative w-full h-[154px] sm:h-[208px] lg:h-full lg:min-h-[250px] overflow-hidden rounded-[16px] border border-[var(--wsd-border)] bg-[var(--wsd-surface-secondary)] select-none"
       onMouseEnter={() => setIsPaused(true)}
       onMouseLeave={() => setIsPaused(false)}
       onTouchStart={handleTouchStart}
@@ -188,19 +188,19 @@ export default function ImageSlider({ active = true }: { active?: boolean }) {
               onError={() => handleImageError(idx)}
               className="w-full h-full object-cover object-center text-transparent"
             />
-            <div className="absolute inset-0 bg-gradient-to-t from-black/48 via-black/8 to-transparent pointer-events-none" />
+            <div className="absolute inset-0 bg-gradient-to-t from-black/68 via-black/14 to-transparent pointer-events-none" />
           </div>
         );
       })}
 
-      {/* Integrated Translucent Glass Caption & Pagination Bar */}
-      <div className="absolute inset-x-2.5 bottom-2.5 sm:inset-x-3 sm:bottom-3 z-20 flex items-center justify-between gap-2.5 px-3 py-1.5 rounded-[13px] bg-black/24 backdrop-blur-xl backdrop-saturate-[175%] border border-white/20 shadow-[inset_0_1px_0_rgba(255,255,255,0.28)]">
-        <p className="min-w-0 text-[13px] sm:text-[14px] font-title text-white leading-[1.5] truncate">
+      {/* Editorial Bottom Caption & Minimal Pagination Dots */}
+      <div className="absolute inset-x-3.5 bottom-3 z-20 flex items-end justify-between gap-2.5">
+        <p className="min-w-0 text-[15px] sm:text-[16px] font-title text-white leading-[1.35] drop-shadow-[0_1px_6px_rgba(0,0,0,0.45)] truncate">
           {isKm ? 'វត្តវារីបាការាម ហៅវត្តស្នាយដួច' : 'Wat Veary Bakaram'}
         </p>
 
         {total > 1 && (
-          <div className="shrink-0 flex items-center gap-1.5">
+          <div className="shrink-0 flex items-center gap-1 pb-1">
             {visibleDotIndices.map((idx, pos) => {
               const isActive = currentIndex === idx;
               const isEdge =
@@ -215,10 +215,10 @@ export default function ImageSlider({ active = true }: { active?: boolean }) {
                   aria-label={`Slide ${idx + 1}`}
                   className={`rounded-full transition-all duration-200 cursor-pointer ${
                     isActive
-                      ? 'w-3.5 h-1.5 bg-white'
+                      ? 'w-3.5 h-1 bg-white'
                       : isEdge
                         ? 'w-1 h-1 bg-white/40'
-                        : 'w-1.5 h-1.5 bg-white/55 hover:bg-white/90'
+                        : 'w-1 h-1 bg-white/55 hover:bg-white/90'
                   }`}
                 />
               );

@@ -623,6 +623,14 @@ export const api = {
   },
   get: <T = any>(path: string, signal?: AbortSignal): Promise<T> => apiFetch(path, { method: 'GET', signal }),
   post: <T = any>(path: string, body?: any): Promise<T> => apiFetch(path, { method: 'POST', body: body ? JSON.stringify(body) : undefined }),
+  draftInvitationLetter: (payload: Record<string, any>) =>
+    apiFetch('/api/ai/draft-invitation', {
+      method: 'POST',
+      body: JSON.stringify(payload),
+      timeoutMs: 30000,
+      retries: 0,
+      skipOfflineQueue: true,
+    }),
 
   login: async (email: string, password: string) => {
     const res = await apiFetch('/api/auth/login', { method: 'POST', body: JSON.stringify({ email, password }) });

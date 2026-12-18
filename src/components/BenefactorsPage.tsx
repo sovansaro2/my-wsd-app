@@ -20,7 +20,6 @@ import { api } from '../lib/apiClient';
 import { useLanguage } from '../contexts/LanguageContext';
 import { playSuccessSound, playFailSound } from '../lib/sound';
 import { LoadingScreen } from './ui/LoadingScreen';
-import { EmeraldHeaderBackdrop } from './ui/EmeraldHeaderBackdrop';
 
 interface DonorRecord {
   id: string;
@@ -62,15 +61,6 @@ interface FlatBenefactorRow {
 }
 
 const CACHE_KEY = 'cached_benefactors_flat_v1';
-
-const toKhmerNum = (num: number | string): string => {
-  const khmerNumbers = ['០', '១', '២', '៣', '៤', '៥', '៦', '៧', '៨', '៩'];
-  return num
-    .toString()
-    .split('')
-    .map((digit) => (khmerNumbers[parseInt(digit, 10)] !== undefined ? khmerNumbers[parseInt(digit, 10)] : digit))
-    .join('');
-};
 
 const formatRecordDate = (dateStr: string) => {
   if (!dateStr) return '';
@@ -124,7 +114,7 @@ export default function BenefactorsPage({
   const { language } = useLanguage();
   const mirror = scopedStorage();
   const isKm = language === 'km';
-  const formatNum = (n: number) => (isKm ? toKhmerNum(n.toLocaleString()) : n.toLocaleString());
+  const formatNum = (n: number) => n.toLocaleString('en-US');
 
   const [records, setRecords] = useState<FlatBenefactorRow[]>(() => {
     try {
@@ -286,99 +276,86 @@ export default function BenefactorsPage({
   }
 
   return (
-    <div className="w-full max-w-5xl mx-auto flex flex-col pb-10 md:pb-6 font-battambang transition-colors duration-200">
-      <div className="w-full space-y-4">
-        {/* Mobile Curved Backdrop + Search Header Card */}
-        <div className="relative -mx-3.5 -mt-4 px-3.5 pt-2.5 pb-1 md:mx-0 md:mt-0 md:px-0 md:pt-1 md:pb-0">
-          <EmeraldHeaderBackdrop heightClassName="h-[calc(64%+18rem)]" />
+    <div className="w-full max-w-5xl mx-auto flex flex-col pb-6 font-battambang transition-colors duration-200">
+      <div className="w-full space-y-3.5">
+        {error && (
+          <div className="wsd-matte-card text-[var(--wsd-danger)] px-4 py-3 rounded-[14px] text-sm">
+            {error}
+          </div>
+        )}
 
-          {error && (
-            <div className="relative z-10 mb-3 bg-red-50 dark:bg-red-950/30 text-[#982B2B] dark:text-red-300 px-4 py-3 rounded-2xl text-sm border border-red-200 dark:border-red-900/50">
-              {error}
-            </div>
-          )}
-
-          <section className="relative z-10 app-card rounded-[20px] p-4 sm:p-6 space-y-3.5">
-            <div className="flex items-start justify-between gap-3">
-              <div className="space-y-1 min-w-0">
-                {onBack && (
-                  <button
-                    type="button"
-                    onClick={onBack}
-                    className="hidden md:inline-flex items-center gap-1 text-xs font-medium text-[#0E7466] dark:text-[#2DD4BF] hover:opacity-80 transition-opacity mb-1 cursor-pointer"
-                  >
-                    <ChevronLeft className="w-4 h-4" />
-                    <span>{isKm ? 'ត្រឡប់ទៅទំព័រដើម' : 'Back to Home'}</span>
-                  </button>
-                )}
-                <div className="flex items-center gap-2">
-                  <Users className="w-5 h-5 text-[#0E7466] dark:text-[#2DD4BF] stroke-[1.9] shrink-0" />
-                  <h2 className="font-title text-lg sm:text-xl text-[#0F1F1B] dark:text-white leading-snug">
-                    {isKm ? 'បញ្ជីឈ្មោះសប្បុរសជនទាំងអស់' : 'All Benefactors Directory'}
-                  </h2>
-                </div>
-                <p className="text-xs sm:text-sm text-slate-500 dark:text-slate-400 leading-relaxed">
-                  {isKm
-                    ? 'បង្ហាញឈ្មោះ ចំនួនថវិកា និងឈ្មោះបញ្ជីរបស់សប្បុរសជនទាំងអស់រួមគ្នា ដោយអាចវាយស្វែងរកបានភ្លាមៗ'
-                    : 'View all benefactor names, amounts, and list sources together with instant search.'}
-                </p>
-              </div>
-
-              <div className="text-right shrink-0 pt-0.5">
-                <div className="font-rajdhani font-bold text-xl sm:text-2xl text-[#0E7466] dark:text-[#2DD4BF] tabular-nums leading-tight">
-                  {formatNum(filteredRecords.length)}
-                </div>
-                <div className="text-[11px] text-slate-500 dark:text-slate-400 whitespace-nowrap">
-                  {searchTerm.trim()
-                    ? isKm
-                      ? 'លទ្ធផលរកឃើញ'
-                      : 'Matches'
-                    : isKm
-                      ? 'កំណត់ត្រាសរុប'
-                      : 'Total entries'}
-                </div>
-              </div>
-            </div>
-
-            {/* Instant Search Input */}
-            <div className="relative flex items-center">
-              <Search className="w-4 h-4 text-slate-400 dark:text-slate-500 absolute left-3.5 pointer-events-none" />
-              <input
-                ref={searchInputRef}
-                type="text"
-                value={searchTerm}
-                onChange={(e) => setSearchTerm(e.target.value)}
-                placeholder={
-                  isKm
-                    ? 'វាយឈ្មោះសប្បុរសជន ឬឈ្មោះបញ្ជីដើម្បីស្វែងរកភ្លាមៗ...'
-                    : 'Type benefactor name or list name to search instantly...'
-                }
-                aria-label={isKm ? 'ស្វែងរកសប្បុរសជន' : 'Search benefactors'}
-                className="w-full h-11 pl-10 pr-10 rounded-xl bg-white/80 dark:bg-[#091819]/80 border border-[#0E7466]/20 dark:border-teal-300/20 text-sm text-[#0F1F1B] dark:text-white placeholder:text-slate-400 dark:placeholder:text-slate-500 focus:outline-none focus:border-[#0E7466] dark:focus:border-[#2DD4BF] transition-colors"
-              />
-              {searchTerm && (
+        {/* Compact V2 Section Header + Search Input */}
+        <section className="space-y-2.5 pt-0.5">
+          <div className="flex items-baseline justify-between gap-2 px-0.5">
+            <div className="flex items-center gap-2 min-w-0">
+              {onBack && (
                 <button
                   type="button"
-                  onClick={() => {
-                    setSearchTerm('');
-                    searchInputRef.current?.focus();
-                  }}
-                  aria-label={isKm ? 'សម្អាត' : 'Clear search'}
-                  className="absolute right-2.5 w-7 h-7 flex items-center justify-center text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 transition-colors cursor-pointer"
+                  onClick={onBack}
+                  className="hidden md:inline-flex items-center gap-1 text-xs font-medium text-[var(--wsd-accent)] hover:opacity-80 transition-opacity mr-1 cursor-pointer shrink-0"
                 >
-                  <X className="w-4 h-4" />
+                  <ChevronLeft className="w-4 h-4" />
+                  <span>{isKm ? 'ទំព័រដើម' : 'Home'}</span>
                 </button>
               )}
+              <Users className="w-[18px] h-[18px] text-[var(--wsd-accent)] stroke-[1.75] shrink-0" />
+              <h2 className="font-title text-[16px] sm:text-lg text-[var(--wsd-heading)] leading-[1.35] truncate">
+                {isKm ? 'បញ្ជីឈ្មោះសប្បុរសជន' : 'Benefactors Directory'}
+              </h2>
             </div>
-          </section>
-        </div>
 
-        {/* Unified Flat Benefactors List */}
-        <section className="app-card rounded-[20px] overflow-hidden">
+            <span className="text-[12.5px] font-rajdhani tabular-nums text-[var(--wsd-text-secondary)] whitespace-nowrap shrink-0">
+              <strong className="font-bold text-[14px] text-[var(--wsd-accent)]">
+                {formatNum(filteredRecords.length)}
+              </strong>{' '}
+              {searchTerm.trim()
+                ? isKm
+                  ? 'លទ្ធផល'
+                  : 'matches'
+                : isKm
+                  ? 'កំណត់ត្រា'
+                  : 'entries'}
+            </span>
+          </div>
+
+          {/* Instant Search Input */}
+          <div className="relative flex items-center">
+            <Search className="w-4 h-4 text-[var(--wsd-text-muted)] absolute left-3.5 pointer-events-none" />
+            <input
+              ref={searchInputRef}
+              type="text"
+              value={searchTerm}
+              onChange={(e) => setSearchTerm(e.target.value)}
+              placeholder={
+                isKm
+                  ? 'ស្វែងរកឈ្មោះសប្បុរសជន ឬឈ្មោះបញ្ជី...'
+                  : 'Search benefactor or list name...'
+              }
+              aria-label={isKm ? 'ស្វែងរកសប្បុរសជន' : 'Search benefactors'}
+              className="w-full h-11 pl-10 pr-11 rounded-[14px] bg-transparent wsd-matte-card text-sm text-[var(--wsd-text)] placeholder:text-[var(--wsd-text-muted)] focus:outline-none focus:border-[var(--wsd-accent)] transition-colors"
+            />
+            {searchTerm && (
+              <button
+                type="button"
+                onClick={() => {
+                  setSearchTerm('');
+                  searchInputRef.current?.focus();
+                }}
+                aria-label={isKm ? 'សម្អាត' : 'Clear search'}
+                className="absolute right-0.5 w-10 h-10 flex items-center justify-center text-[var(--wsd-text-muted)] hover:text-[var(--wsd-text)] transition-colors cursor-pointer"
+              >
+                <X className="w-4 h-4" />
+              </button>
+            )}
+          </div>
+        </section>
+
+        {/* Clean Transparent Editorial Benefactors List (Direct on Canvas) */}
+        <section className="overflow-hidden">
           {visibleRecords.length === 0 ? (
             <div className="py-14 px-6 text-center space-y-2">
-              <Search className="w-8 h-8 text-slate-300 dark:text-slate-600 mx-auto stroke-[1.6]" />
-              <p className="text-sm font-medium text-slate-600 dark:text-slate-300">
+              <Search className="w-7 h-7 text-[var(--wsd-text-muted)] mx-auto stroke-[1.6]" />
+              <p className="text-sm font-medium text-[var(--wsd-text-secondary)]">
                 {searchTerm.trim()
                   ? isKm
                     ? `រកមិនឃើញសប្បុរសជនឈ្មោះ "${searchTerm.trim()}" ឡើយ`
@@ -391,7 +368,7 @@ export default function BenefactorsPage({
                 <button
                   type="button"
                   onClick={() => setSearchTerm('')}
-                  className="text-xs font-medium text-[#0E7466] dark:text-[#2DD4BF] hover:underline cursor-pointer pt-1"
+                  className="text-xs font-medium text-[var(--wsd-accent)] hover:underline cursor-pointer pt-1"
                 >
                   {isKm ? 'បង្ហាញឈ្មោះទាំងអស់វិញ' : 'Show all entries'}
                 </button>
@@ -399,62 +376,58 @@ export default function BenefactorsPage({
             </div>
           ) : (
             <>
-              <div className="divide-y divide-slate-100/90 dark:divide-white/[0.06]">
+              <div className="divide-y divide-[var(--wsd-hairline)]">
                 {visibleRecords.map((row) => {
                   const formattedDate = formatRecordDate(row.date);
                   return (
                     <div
                       key={row.uid}
-                      className="px-4 py-3.5 sm:px-5 sm:py-4 flex items-center justify-between gap-3 hover:bg-teal-50/35 dark:hover:bg-teal-950/20 transition-colors"
+                      className="px-0.5 py-3 sm:px-1 sm:py-3.5 space-y-1.5 hover:bg-[var(--wsd-accent-soft)]/40 transition-colors"
                     >
-                      <div className="min-w-0 flex-1 space-y-1">
-                        {/* Donor Name */}
-                        <div className="text-[14.5px] sm:text-[15.5px] font-semibold text-[#0F1F1B] dark:text-white leading-[1.55] break-words">
+                      {/* Line 1: Donor Name + Right-Aligned Amount */}
+                      <div className="flex items-baseline justify-between gap-3">
+                        <div className="text-[14.5px] font-semibold text-[var(--wsd-text)] leading-[1.45] min-w-0 wrap-anywhere">
                           {row.name || (isKm ? 'សប្បុរសជន' : 'Benefactor')}
                         </div>
+                        <span className="font-rajdhani font-bold text-[15.5px] text-[var(--wsd-accent)] tabular-nums whitespace-nowrap shrink-0">
+                          {formatNum(row.amount)} ៛
+                        </span>
+                      </div>
 
-                        {/* List Source + Optional Date & Note */}
-                        <div className="flex flex-wrap items-center gap-x-3 gap-y-0.5 text-[12px] text-slate-500 dark:text-slate-400 leading-[1.55]">
-                          <span className="inline-flex items-center gap-1 text-[#0E7466] dark:text-[#2DD4BF] font-medium min-w-0">
+                      {/* Line 2: Source, Date, Note + Admin Actions */}
+                      <div className="flex items-center justify-between gap-2">
+                        <div className="flex flex-wrap items-center gap-x-2.5 gap-y-0.5 text-[12px] text-[var(--wsd-text-secondary)] leading-[1.45] min-w-0 flex-1">
+                          <span className="inline-flex items-center gap-1 text-[var(--wsd-accent)] font-medium min-w-0 max-w-full">
                             {row.source_type === 'seil' ? (
-                              <BookOpen className="w-3.5 h-3.5 shrink-0 stroke-[1.8]" />
+                              <BookOpen className="w-3.5 h-3.5 shrink-0 stroke-[1.75]" />
                             ) : (
-                              <FolderOpen className="w-3.5 h-3.5 shrink-0 stroke-[1.8]" />
+                              <FolderOpen className="w-3.5 h-3.5 shrink-0 stroke-[1.75]" />
                             )}
                             <span className="truncate">{row.source_name || (isKm ? 'បញ្ជីវត្ត' : 'Monastery list')}</span>
                           </span>
 
                           {formattedDate && (
-                            <span className="inline-flex items-center gap-1 text-slate-400 dark:text-slate-500 font-rajdhani tabular-nums">
+                            <span className="inline-flex items-center gap-1 text-[var(--wsd-text-muted)] font-rajdhani tabular-nums whitespace-nowrap">
                               <Calendar className="w-3 h-3 shrink-0" />
                               <span>{formattedDate}</span>
                             </span>
                           )}
 
                           {row.note && (
-                            <span className="inline-flex items-center gap-1 text-slate-400 dark:text-slate-500 truncate max-w-[220px] sm:max-w-[320px]">
+                            <span className="inline-flex items-center gap-1 text-[var(--wsd-text-muted)] truncate max-w-[200px] sm:max-w-[300px]">
                               <MapPin className="w-3 h-3 shrink-0" />
                               <span className="truncate">{row.note}</span>
                             </span>
                           )}
                         </div>
-                      </div>
-
-                      {/* Amount + Optional Admin Actions */}
-                      <div className="flex items-center gap-2 sm:gap-3 shrink-0">
-                        <div className="text-right">
-                          <span className="font-rajdhani font-bold text-[15px] sm:text-base text-[#0E7466] dark:text-[#2DD4BF] tabular-nums whitespace-nowrap">
-                            {formatNum(row.amount)} ៛
-                          </span>
-                        </div>
 
                         {userRole === 'admin' && (
-                          <div className="flex items-center gap-1 pl-1 border-l border-slate-200/70 dark:border-white/[0.08]">
+                          <div className="flex items-center gap-0.5 shrink-0 -mr-1.5">
                             <button
                               type="button"
                               onClick={() => handleOpenEdit(row)}
                               aria-label={isKm ? 'កែប្រែ' : 'Edit'}
-                              className="w-8 h-8 flex items-center justify-center text-slate-400 hover:text-[#0E7466] dark:hover:text-[#2DD4BF] transition-colors cursor-pointer"
+                              className="w-9 h-9 flex items-center justify-center text-[var(--wsd-text-muted)] hover:text-[var(--wsd-accent)] transition-colors cursor-pointer"
                             >
                               <Pencil className="w-3.5 h-3.5" />
                             </button>
@@ -462,7 +435,7 @@ export default function BenefactorsPage({
                               type="button"
                               onClick={() => setDeletingRecord(row)}
                               aria-label={isKm ? 'លុប' : 'Delete'}
-                              className="w-8 h-8 flex items-center justify-center text-slate-400 hover:text-rose-500 dark:hover:text-rose-400 transition-colors cursor-pointer"
+                              className="w-9 h-9 flex items-center justify-center text-[var(--wsd-text-muted)] hover:text-[var(--wsd-danger)] transition-colors cursor-pointer"
                             >
                               <Trash2 className="w-3.5 h-3.5" />
                             </button>
@@ -475,11 +448,11 @@ export default function BenefactorsPage({
               </div>
 
               {filteredRecords.length > displayLimit && (
-                <div className="p-4 border-t border-slate-100 dark:border-white/[0.06] text-center">
+                <div className="p-3.5 border-t border-[var(--wsd-hairline)] text-center">
                   <button
                     type="button"
                     onClick={() => setDisplayLimit((prev) => prev + 40)}
-                    className="inline-flex items-center justify-center px-5 py-2 rounded-xl border border-[#0E7466]/25 dark:border-teal-300/25 text-xs sm:text-sm font-medium text-[#0E7466] dark:text-[#2DD4BF] hover:bg-teal-50/50 dark:hover:bg-teal-950/30 active:scale-[0.98] transition-all cursor-pointer"
+                    className="inline-flex items-center justify-center px-5 py-2 min-h-[40px] rounded-[12px] border border-[var(--wsd-border)] text-xs sm:text-sm font-medium text-[var(--wsd-accent)] hover:bg-[var(--wsd-accent-soft)] transition-colors cursor-pointer"
                   >
                     {isKm
                       ? `បង្ហាញបន្ថែម (${formatNum(filteredRecords.length - displayLimit)} ទៀត)`
@@ -499,62 +472,62 @@ export default function BenefactorsPage({
           onClick={() => !isSaving && setEditingRecord(null)}
         >
           <div
-            className="bg-white dark:bg-[#0F2020] w-full max-w-md rounded-2xl border border-slate-200 dark:border-teal-300/15 shadow-2xl overflow-hidden font-battambang"
+            className="bg-[var(--wsd-surface)] w-full max-w-md rounded-[20px] border border-[var(--wsd-border)] shadow-2xl overflow-hidden font-battambang"
             onClick={(e) => e.stopPropagation()}
           >
-            <div className="px-5 py-4 border-b border-slate-100 dark:border-white/[0.07] flex items-center justify-between">
-              <h3 className="font-title text-base text-[#0F1F1B] dark:text-white">
+            <div className="px-5 py-4 border-b border-[var(--wsd-hairline)] flex items-center justify-between">
+              <h3 className="font-title text-base text-[var(--wsd-text)]">
                 {isKm ? 'កែប្រែព័ត៌មានសប្បុរសជន' : 'Edit Benefactor Record'}
               </h3>
               <button
                 type="button"
                 disabled={isSaving}
                 onClick={() => setEditingRecord(null)}
-                className="w-8 h-8 flex items-center justify-center text-slate-400 hover:text-slate-600 dark:hover:text-white cursor-pointer"
+                className="w-9 h-9 flex items-center justify-center text-[var(--wsd-text-muted)] hover:text-[var(--wsd-text)] cursor-pointer"
               >
                 <X className="w-4 h-4" />
               </button>
             </div>
 
             <div className="p-5 space-y-3.5">
-              <div className="text-xs text-[#0E7466] dark:text-[#2DD4BF] font-medium">
+              <div className="text-xs text-[var(--wsd-accent)] font-medium">
                 {isKm ? 'បញ្ជី៖ ' : 'List: '}
                 {editingRecord.source_name}
               </div>
 
               {editError && (
-                <div className="text-xs text-rose-600 dark:text-rose-400 flex items-center gap-1.5">
+                <div className="text-xs text-[var(--wsd-danger)] flex items-center gap-1.5">
                   <AlertTriangle className="w-3.5 h-3.5 shrink-0" />
                   <span>{editError}</span>
                 </div>
               )}
 
               <div>
-                <label className="block text-xs text-slate-600 dark:text-slate-300 mb-1">
+                <label className="block text-xs text-[var(--wsd-text-secondary)] mb-1">
                   {isKm ? 'ឈ្មោះសប្បុរសជន' : 'Name'}
                 </label>
                 <input
                   type="text"
                   value={editName}
                   onChange={(e) => setEditName(e.target.value)}
-                  className="w-full h-10 px-3 rounded-xl bg-white dark:bg-[#091819] border border-slate-200 dark:border-white/10 text-sm text-[#0F1F1B] dark:text-white focus:outline-none focus:border-[#0E7466]"
+                  className="w-full h-10 px-3 rounded-[12px] bg-[var(--wsd-surface-elevated)] border border-[var(--wsd-border)] text-sm text-[var(--wsd-text)] focus:outline-none focus:border-[var(--wsd-accent)]"
                 />
               </div>
 
               <div className="grid grid-cols-2 gap-3">
                 <div>
-                  <label className="block text-xs text-slate-600 dark:text-slate-300 mb-1">
+                  <label className="block text-xs text-[var(--wsd-text-secondary)] mb-1">
                     {isKm ? 'ចំនួនថវិកា (រៀល)' : 'Amount (KHR)'}
                   </label>
                   <input
                     type="number"
                     value={editAmount}
                     onChange={(e) => setEditAmount(e.target.value)}
-                    className="w-full h-10 px-3 rounded-xl bg-white dark:bg-[#091819] border border-slate-200 dark:border-white/10 text-sm font-rajdhani text-[#0F1F1B] dark:text-white focus:outline-none focus:border-[#0E7466]"
+                    className="w-full h-10 px-3 rounded-[12px] bg-[var(--wsd-surface-elevated)] border border-[var(--wsd-border)] text-sm font-rajdhani text-[var(--wsd-text)] focus:outline-none focus:border-[var(--wsd-accent)]"
                   />
                 </div>
                 <div>
-                  <label className="block text-xs text-slate-600 dark:text-slate-300 mb-1">
+                  <label className="block text-xs text-[var(--wsd-text-secondary)] mb-1">
                     {isKm ? 'កាលបរិច្ឆេទ' : 'Date'}
                   </label>
                   <input
@@ -562,20 +535,20 @@ export default function BenefactorsPage({
                     value={editDate}
                     readOnly={editingRecord.source_type === 'category'}
                     onChange={(e) => setEditDate(e.target.value)}
-                    className="w-full h-10 px-3 rounded-xl bg-white dark:bg-[#091819] border border-slate-200 dark:border-white/10 text-sm font-rajdhani text-[#0F1F1B] dark:text-white focus:outline-none focus:border-[#0E7466]"
+                    className="w-full h-10 px-3 rounded-[12px] bg-[var(--wsd-surface-elevated)] border border-[var(--wsd-border)] text-sm font-rajdhani text-[var(--wsd-text)] focus:outline-none focus:border-[var(--wsd-accent)]"
                   />
                 </div>
               </div>
 
               <div>
-                <label className="block text-xs text-slate-600 dark:text-slate-300 mb-1">
+                <label className="block text-xs text-[var(--wsd-text-secondary)] mb-1">
                   {isKm ? 'អាសយដ្ឋាន / កំណត់ចំណាំ' : 'Location / Note'}
                 </label>
                 <input
                   type="text"
                   value={editNote}
                   onChange={(e) => setEditNote(e.target.value)}
-                  className="w-full h-10 px-3 rounded-xl bg-white dark:bg-[#091819] border border-slate-200 dark:border-white/10 text-sm text-[#0F1F1B] dark:text-white focus:outline-none focus:border-[#0E7466]"
+                  className="w-full h-10 px-3 rounded-[12px] bg-[var(--wsd-surface-elevated)] border border-[var(--wsd-border)] text-sm text-[var(--wsd-text)] focus:outline-none focus:border-[var(--wsd-accent)]"
                 />
               </div>
 
@@ -584,7 +557,7 @@ export default function BenefactorsPage({
                   type="button"
                   disabled={isSaving}
                   onClick={() => setEditingRecord(null)}
-                  className="flex-1 h-10 rounded-xl border border-slate-200 dark:border-white/10 text-sm text-slate-600 dark:text-slate-300 cursor-pointer"
+                  className="flex-1 h-10 rounded-[12px] border border-[var(--wsd-border)] text-sm text-[var(--wsd-text-secondary)] cursor-pointer"
                 >
                   {isKm ? 'បោះបង់' : 'Cancel'}
                 </button>
@@ -592,7 +565,7 @@ export default function BenefactorsPage({
                   type="button"
                   disabled={isSaving}
                   onClick={handleSaveEdit}
-                  className="flex-1 h-10 rounded-xl bg-[#0E7466] hover:bg-[#0B5E52] text-white text-sm font-medium flex items-center justify-center gap-1.5 cursor-pointer disabled:opacity-60"
+                  className="flex-1 h-10 rounded-[12px] bg-[var(--wsd-accent)] hover:bg-[var(--wsd-accent-strong)] text-[var(--wsd-accent-fg)] text-sm font-medium flex items-center justify-center gap-1.5 cursor-pointer disabled:opacity-60"
                 >
                   {isSaving && <Loader2 className="w-4 h-4 animate-spin" />}
                   <span>{isKm ? 'រក្សាទុក' : 'Save'}</span>
@@ -610,14 +583,14 @@ export default function BenefactorsPage({
           onClick={() => !isDeleting && setDeletingRecord(null)}
         >
           <div
-            className="bg-white dark:bg-[#0F2020] w-full max-w-sm rounded-2xl border border-slate-200 dark:border-teal-300/15 shadow-2xl p-5 space-y-4 font-battambang"
+            className="bg-[var(--wsd-surface)] w-full max-w-sm rounded-[20px] border border-[var(--wsd-border)] shadow-2xl p-5 space-y-4 font-battambang"
             onClick={(e) => e.stopPropagation()}
           >
             <div className="space-y-1.5">
-              <h3 className="font-title text-base text-[#0F1F1B] dark:text-white">
+              <h3 className="font-title text-base text-[var(--wsd-text)]">
                 {isKm ? 'បញ្ជាក់ការលុបកំណត់ត្រា' : 'Confirm Delete'}
               </h3>
-              <p className="text-sm text-slate-600 dark:text-slate-300 leading-relaxed">
+              <p className="text-sm text-[var(--wsd-text-secondary)] leading-relaxed">
                 {isKm
                   ? `តើអ្នកពិតជាចង់លុប "${deletingRecord.name}" (${formatNum(deletingRecord.amount)} ៛) ពី "${deletingRecord.source_name}" មែនទេ?`
                   : `Delete "${deletingRecord.name}" (${deletingRecord.amount.toLocaleString()} ៛) from "${deletingRecord.source_name}"?`}
@@ -625,7 +598,7 @@ export default function BenefactorsPage({
             </div>
 
             {deleteError && (
-              <div className="text-xs text-rose-600 dark:text-rose-400">{deleteError}</div>
+              <div className="text-xs text-[var(--wsd-danger)]">{deleteError}</div>
             )}
 
             <div className="flex gap-2.5">
@@ -633,7 +606,7 @@ export default function BenefactorsPage({
                 type="button"
                 disabled={isDeleting}
                 onClick={() => setDeletingRecord(null)}
-                className="flex-1 h-10 rounded-xl border border-slate-200 dark:border-white/10 text-sm text-slate-600 dark:text-slate-300 cursor-pointer"
+                className="flex-1 h-10 rounded-[12px] border border-[var(--wsd-border)] text-sm text-[var(--wsd-text-secondary)] cursor-pointer"
               >
                 {isKm ? 'បោះបង់' : 'Cancel'}
               </button>
@@ -641,7 +614,7 @@ export default function BenefactorsPage({
                 type="button"
                 disabled={isDeleting}
                 onClick={handleConfirmDelete}
-                className="flex-1 h-10 rounded-xl bg-rose-600 hover:bg-rose-700 text-white text-sm font-medium flex items-center justify-center gap-1.5 cursor-pointer disabled:opacity-60"
+                className="flex-1 h-10 rounded-[12px] bg-[var(--wsd-danger)] hover:opacity-90 text-white text-sm font-medium flex items-center justify-center gap-1.5 cursor-pointer disabled:opacity-60"
               >
                 {isDeleting && <Loader2 className="w-4 h-4 animate-spin" />}
                 <span>{isKm ? 'លុបចេញ' : 'Delete'}</span>
@@ -653,8 +626,8 @@ export default function BenefactorsPage({
 
       {/* Subtle Toast */}
       {toastMessage && (
-        <div className="fixed bottom-[calc(5.65rem+env(safe-area-inset-bottom))] md:bottom-6 right-4 sm:right-6 z-50 flex items-center gap-2 px-4 py-2.5 rounded-xl bg-white/95 dark:bg-[#0F2020]/95 backdrop-blur-xl shadow-lg border border-[#0E7466]/20 text-xs font-battambang text-[#0F1F1B] dark:text-white">
-          <CheckCircle2 className="w-4 h-4 text-[#0E7466] dark:text-[#2DD4BF] shrink-0" />
+        <div className="fixed bottom-[calc(4.75rem+env(safe-area-inset-bottom))] md:bottom-6 right-4 sm:right-6 z-50 flex items-center gap-2 px-4 py-2.5 rounded-[14px] wsd-glass-sheet text-xs font-battambang text-[var(--wsd-text)]">
+          <CheckCircle2 className="w-4 h-4 text-[var(--wsd-accent)] shrink-0" />
           <span>{toastMessage}</span>
         </div>
       )}

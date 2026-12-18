@@ -7,6 +7,7 @@ import { useLanguage } from '../contexts/LanguageContext';
 import OfficialReportPrintModal from './OfficialReportPrintModal';
 import PinPad from './PinPad';
 import { OverlayPortal } from './ui/ModalOverlay';
+import { CleanSelect } from './ui/CleanSelect';
 
 interface MonthlyItem {
   month: number;
@@ -243,81 +244,92 @@ export default function FinancialSummaryReport() {
   };
 
   return (
-    <div className="space-y-4 font-battambang">
-      <div className="bg-white dark:bg-[#10252C] rounded-2xl border border-[#EAE6DC] dark:border-teal-900/40 p-3 sm:p-4">
+    <div className="space-y-3.5">
+      <div className="wsd-matte-card rounded-[16px] p-3.5 sm:p-4">
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 sm:gap-3">
           <div className="flex flex-col xs:flex-row xs:items-center gap-2 sm:gap-2.5">
-            <div className="flex items-center gap-1.5 text-xs sm:text-sm text-gray-500 dark:text-slate-400 shrink-0">
-              <Filter className="w-3.5 h-3.5 sm:w-4 sm:h-4 text-gray-400" />
+            <div className="flex items-center gap-1.5 text-xs sm:text-sm text-[var(--wsd-text-secondary)] shrink-0">
+              <Filter className="w-3.5 h-3.5 sm:w-4 sm:h-4 text-[var(--wsd-text-muted)]" />
               <span className="whitespace-nowrap">{language === 'en' ? 'Period:' : 'ចន្លោះពេល៖'}</span>
             </div>
 
-            <div className="grid grid-cols-[minmax(0,6rem)_minmax(0,1fr)] gap-2 sm:flex sm:items-center">
-              <select
+            <div className="grid grid-cols-[minmax(0,6.75rem)_minmax(0,1fr)] gap-2 sm:flex sm:items-center">
+              <CleanSelect<number>
                 value={selectedYear}
-                onChange={e => setSelectedYear(parseInt(e.target.value, 10))}
-                className="w-full sm:w-auto px-2.5 sm:px-3 py-1.5 text-xs sm:text-sm bg-transparent border border-[#EAE6DC] dark:border-teal-900/40 rounded-xl text-gray-900 dark:text-white font-rajdhani font-semibold focus:outline-none focus:border-[#163F48] cursor-pointer"
-              >
-                {data?.available_years?.map(y => (
-                  <option key={y} value={y} className="bg-white dark:bg-[#10252C] text-gray-900 dark:text-white">
-                    {language === 'en' ? `Year ${y}` : `ឆ្នាំ ${y}`}
-                  </option>
-                )) || (
-                  <option value={selectedYear} className="bg-white dark:bg-[#10252C] text-gray-900 dark:text-white">
-                    {selectedYear}
-                  </option>
-                )}
-              </select>
+                onChange={(val) => setSelectedYear(val)}
+                ariaLabel={language === 'en' ? 'Select year' : 'ជ្រើសរើសឆ្នាំ'}
+                triggerClassName="font-rajdhani font-semibold"
+                options={
+                  data?.available_years && data.available_years.length > 0
+                    ? data.available_years.map((y) => ({
+                        value: y,
+                        label: language === 'en' ? `Year ${y}` : `ឆ្នាំ ${y}`,
+                      }))
+                    : [
+                        {
+                          value: selectedYear,
+                          label: language === 'en' ? `Year ${selectedYear}` : `ឆ្នាំ ${selectedYear}`,
+                        },
+                      ]
+                }
+              />
 
-              <select
+              <CleanSelect<string>
                 value={selectedQuarter}
-                onChange={e => setSelectedQuarter(e.target.value)}
-                className="w-full sm:w-auto px-2.5 sm:px-3 py-1.5 text-xs sm:text-sm bg-transparent border border-[#EAE6DC] dark:border-teal-900/40 rounded-xl text-gray-900 dark:text-white font-battambang focus:outline-none focus:border-[#163F48] cursor-pointer"
-              >
-                <option value="all" className="bg-white dark:bg-[#10252C] text-gray-900 dark:text-white">
-                  {language === 'en' ? 'Full Year (12M)' : 'ពេញមួយឆ្នាំ (១២ ខែ)'}
-                </option>
-                <option value="1" className="bg-white dark:bg-[#10252C] text-gray-900 dark:text-white">
-                  {language === 'en' ? 'Q1 (Jan - Mar)' : 'ត្រីមាសទី ១ (មករា - មីនា)'}
-                </option>
-                <option value="2" className="bg-white dark:bg-[#10252C] text-gray-900 dark:text-white">
-                  {language === 'en' ? 'Q2 (Apr - Jun)' : 'ត្រីមាសទី ២ (មេសា - មិថុនា)'}
-                </option>
-                <option value="3" className="bg-white dark:bg-[#10252C] text-gray-900 dark:text-white">
-                  {language === 'en' ? 'Q3 (Jul - Sep)' : 'ត្រីមាសទី ៣ (កក្កដា - កញ្ញា)'}
-                </option>
-                <option value="4" className="bg-white dark:bg-[#10252C] text-gray-900 dark:text-white">
-                  {language === 'en' ? 'Q4 (Oct - Dec)' : 'ត្រីមាសទី ៤ (តុលា - ធ្នូ)'}
-                </option>
-              </select>
+                onChange={(val) => setSelectedQuarter(val)}
+                ariaLabel={language === 'en' ? 'Select period' : 'ជ្រើសរើសត្រីមាស'}
+                menuAlign="right"
+                options={[
+                  {
+                    value: 'all',
+                    label: language === 'en' ? 'Full Year (12M)' : 'ពេញមួយឆ្នាំ (១២ ខែ)',
+                  },
+                  {
+                    value: '1',
+                    label: language === 'en' ? 'Q1 (Jan - Mar)' : 'ត្រីមាសទី ១ (មករា - មីនា)',
+                  },
+                  {
+                    value: '2',
+                    label: language === 'en' ? 'Q2 (Apr - Jun)' : 'ត្រីមាសទី ២ (មេសា - មិថុនា)',
+                  },
+                  {
+                    value: '3',
+                    label: language === 'en' ? 'Q3 (Jul - Sep)' : 'ត្រីមាសទី ៣ (កក្កដា - កញ្ញា)',
+                  },
+                  {
+                    value: '4',
+                    label: language === 'en' ? 'Q4 (Oct - Dec)' : 'ត្រីមាសទី ៤ (តុលា - ធ្នូ)',
+                  },
+                ]}
+              />
             </div>
           </div>
 
           <button
             onClick={handlePrint}
             disabled={viewState !== 'success' || !data}
-            className="w-full sm:w-auto flex items-center justify-center gap-1.5 px-3.5 py-1.5 text-xs sm:text-sm font-medium text-gray-700 dark:text-slate-300 hover:text-gray-900 dark:hover:text-white border border-[#EAE6DC] dark:border-teal-900/40 hover:border-gray-300 dark:hover:border-slate-700 rounded-xl transition-colors cursor-pointer disabled:opacity-45 disabled:cursor-not-allowed whitespace-nowrap"
+            className="w-full sm:w-auto h-10 flex items-center justify-center gap-1.5 px-3.5 text-xs sm:text-sm font-medium text-[var(--wsd-text)] border border-[var(--wsd-border)] hover:border-[var(--wsd-accent)]/50 rounded-[12px] transition-colors cursor-pointer disabled:opacity-45 disabled:cursor-not-allowed whitespace-nowrap"
           >
-            <Printer className="w-4 h-4 text-gray-500 shrink-0" />
+            <Printer className="w-4 h-4 text-[var(--wsd-text-muted)] shrink-0" />
             <span>{language === 'en' ? 'Print Summary' : 'បោះពុម្ពសង្ខេប'}</span>
           </button>
         </div>
       </div>
 
       {viewState === 'loading' && (
-        <div className="py-12 flex flex-col items-center justify-center text-gray-400">
-          <Loader2 className="w-6 h-6 animate-spin mb-2 text-[#163F48] dark:text-[#E2BD42]" />
+        <div className="py-12 flex flex-col items-center justify-center text-[var(--wsd-text-secondary)]">
+          <Loader2 className="w-6 h-6 animate-spin mb-2 text-[var(--wsd-accent)]" />
           <span className="text-xs sm:text-sm">{language === 'en' ? 'Calculating summary...' : 'កំពុងគណនារបាយការណ៍...'}</span>
         </div>
       )}
 
       {viewState === 'pin_required' && !data && (
-        <div className="py-10 px-5 bg-white dark:bg-[#10252C] rounded-2xl border border-[#EAE6DC] dark:border-teal-900/40 flex flex-col items-center text-center space-y-3">
-          <LockIcon className="w-7 h-7 text-[#0A7355] dark:text-[#34D399]" />
-          <h3 className="text-base font-semibold text-[#0F1F1B] dark:text-white">
+        <div className="py-10 px-5 wsd-matte-card rounded-[16px] flex flex-col items-center text-center space-y-3">
+          <LockIcon className="w-7 h-7 text-[var(--wsd-accent)] stroke-[1.75]" />
+          <h3 className="text-base font-title text-[var(--wsd-heading)]">
             {language === 'en' ? 'Balance PIN Required' : 'ត្រូវការ PIN សុវត្ថិភាព'}
           </h3>
-          <p className="text-xs sm:text-sm text-gray-500 dark:text-slate-400 max-w-md leading-relaxed">
+          <p className="text-xs sm:text-sm text-[var(--wsd-text-secondary)] max-w-md leading-relaxed">
             {statusMessage}
           </p>
           {pinGateCode !== 'PIN_NOT_CONFIGURED' &&
@@ -328,7 +340,7 @@ export default function FinancialSummaryReport() {
                   setPinError('');
                   setShowPinPad(true);
                 }}
-                className="mt-1 px-4 py-2 rounded-xl text-xs sm:text-sm font-medium text-white bg-[#0A7355] hover:bg-[#065F46] transition-colors cursor-pointer"
+                className="mt-1 px-5 py-2.5 min-h-[44px] rounded-[12px] text-xs sm:text-sm font-medium text-[var(--wsd-accent-fg)] bg-[var(--wsd-accent)] hover:bg-[var(--wsd-accent-strong)] transition-colors cursor-pointer"
               >
                 {language === 'en' ? 'Enter PIN to Unlock' : 'បញ្ចូល PIN ដើម្បីមើល'}
               </button>
@@ -337,30 +349,30 @@ export default function FinancialSummaryReport() {
       )}
 
       {viewState === 'forbidden' && !data && (
-        <div className="py-10 px-5 bg-white dark:bg-[#10252C] rounded-2xl border border-[#EAE6DC] dark:border-teal-900/40 flex flex-col items-center text-center space-y-3" role="alert">
-          <ShieldAlert className="w-7 h-7 text-[#B53D3D] dark:text-[#E67D7D]" />
-          <h3 className="text-base font-semibold text-[#0F1F1B] dark:text-white">
+        <div className="py-10 px-5 wsd-matte-card rounded-[16px] flex flex-col items-center text-center space-y-3" role="alert">
+          <ShieldAlert className="w-7 h-7 text-[var(--wsd-danger)] stroke-[1.75]" />
+          <h3 className="text-base font-title text-[var(--wsd-heading)]">
             {language === 'en' ? 'Access Restricted' : 'គ្មានសិទ្ធិចូលមើល'}
           </h3>
-          <p className="text-xs sm:text-sm text-gray-500 dark:text-slate-400 max-w-md leading-relaxed">
+          <p className="text-xs sm:text-sm text-[var(--wsd-text-secondary)] max-w-md leading-relaxed">
             {statusMessage}
           </p>
         </div>
       )}
 
       {viewState === 'error' && !data && (
-        <div className="py-10 px-5 bg-white dark:bg-[#10252C] rounded-2xl border border-[#EAE6DC] dark:border-teal-900/40 flex flex-col items-center text-center space-y-3" role="alert">
-          <AlertCircle className="w-7 h-7 text-[#A36B16] dark:text-[#E5B45B]" />
-          <h3 className="text-base font-semibold text-[#0F1F1B] dark:text-white">
+        <div className="py-10 px-5 wsd-matte-card rounded-[16px] flex flex-col items-center text-center space-y-3" role="alert">
+          <AlertCircle className="w-7 h-7 text-[var(--wsd-warning)] stroke-[1.75]" />
+          <h3 className="text-base font-title text-[var(--wsd-heading)]">
             {language === 'en' ? 'Unable to Load Report' : 'មិនអាចទាញយករបាយការណ៍បានទេ'}
           </h3>
-          <p className="text-xs sm:text-sm text-gray-500 dark:text-slate-400 max-w-md leading-relaxed">
+          <p className="text-xs sm:text-sm text-[var(--wsd-text-secondary)] max-w-md leading-relaxed">
             {statusMessage}
           </p>
           <button
             type="button"
             onClick={() => fetchSummary()}
-            className="mt-1 inline-flex items-center gap-1.5 px-4 py-2 rounded-xl text-xs sm:text-sm font-medium text-white bg-[#3D5E52] hover:bg-[#2E4A40] transition-colors cursor-pointer"
+            className="mt-1 inline-flex items-center gap-1.5 px-5 py-2.5 min-h-[44px] rounded-[12px] text-xs sm:text-sm font-medium text-[var(--wsd-accent-fg)] bg-[var(--wsd-accent)] hover:bg-[var(--wsd-accent-strong)] transition-colors cursor-pointer"
           >
             <RefreshCw className="w-4 h-4" />
             <span>{language === 'en' ? 'Try Again' : 'ព្យាយាមម្ដងទៀត'}</span>
@@ -435,7 +447,7 @@ export default function FinancialSummaryReport() {
       {viewState === 'success' && data && (
         <div className="space-y-4">
           <div className="grid grid-cols-2 lg:grid-cols-4 gap-2.5 sm:gap-3.5">
-            <div className="p-3 sm:p-5 bg-white dark:bg-[#10252C] rounded-2xl border border-[#EAE6DC] dark:border-teal-900/40 flex flex-col justify-between">
+            <div className="p-3 sm:p-5 wsd-matte-card rounded-[16px] flex flex-col justify-between">
               <div className="flex items-center justify-between">
                 <span className="text-[11px] sm:text-sm text-gray-500 dark:text-slate-400 font-medium truncate pr-1">
                   {language === 'en' ? 'Beginning Balance' : 'សមតុល្យដើមគ្រា'}
@@ -454,7 +466,7 @@ export default function FinancialSummaryReport() {
               </div>
             </div>
 
-            <div className="p-3 sm:p-5 bg-white dark:bg-[#10252C] rounded-2xl border border-[#EAE6DC] dark:border-teal-900/40 flex flex-col justify-between">
+            <div className="p-3 sm:p-5 wsd-matte-card rounded-[16px] flex flex-col justify-between">
               <div className="flex items-center justify-between">
                 <span className="text-[11px] sm:text-sm text-gray-500 dark:text-slate-400 font-medium truncate pr-1">
                   {language === 'en' ? 'Total Income' : 'ចំណូលក្នុងគ្រា'}
@@ -471,7 +483,7 @@ export default function FinancialSummaryReport() {
               </div>
             </div>
 
-            <div className="p-3 sm:p-5 bg-white dark:bg-[#10252C] rounded-2xl border border-[#EAE6DC] dark:border-teal-900/40 flex flex-col justify-between">
+            <div className="p-3 sm:p-5 wsd-matte-card rounded-[16px] flex flex-col justify-between">
               <div className="flex items-center justify-between">
                 <span className="text-[11px] sm:text-sm text-gray-500 dark:text-slate-400 font-medium truncate pr-1">
                   {language === 'en' ? 'Total Expense' : 'ចំណាយក្នុងគ្រា'}
@@ -488,7 +500,7 @@ export default function FinancialSummaryReport() {
               </div>
             </div>
 
-            <div className="p-3 sm:p-5 bg-white dark:bg-[#10252C] rounded-2xl border border-[#EAE6DC] dark:border-teal-900/40 flex flex-col justify-between">
+            <div className="p-3 sm:p-5 wsd-matte-card rounded-[16px] flex flex-col justify-between">
               <div className="flex items-center justify-between">
                 <span className="text-[11px] sm:text-sm text-gray-500 dark:text-slate-400 font-medium truncate pr-1">
                   {language === 'en' ? 'Actual Cash in Hand' : 'សមតុល្យសរុបជាក់ស្ដែង'}
@@ -512,7 +524,7 @@ export default function FinancialSummaryReport() {
 
           <div className="space-y-2">
             {typeof data.period_net === 'number' && (
-              <div className="px-3 sm:px-4 py-2 sm:py-2.5 bg-white dark:bg-[#10252C] rounded-xl border border-[#EAE6DC] dark:border-teal-900/40 flex flex-col xs:flex-row xs:items-center justify-between gap-1 sm:gap-2 text-xs">
+              <div className="px-3 sm:px-4 py-2 sm:py-2.5 wsd-matte-card rounded-[14px] flex flex-col xs:flex-row xs:items-center justify-between gap-1 sm:gap-2 text-xs">
                 <span className="text-gray-500 dark:text-slate-400">
                   {language === 'en' ? 'Net Flow in this Period (Income - Expense):' : 'លទ្ធផលចំណូល-ចំណាយក្នុងគ្រានេះ (ចំណូល - ចំណាយ)៖'}
                 </span>
@@ -526,7 +538,7 @@ export default function FinancialSummaryReport() {
             )}
 
             {!!data.carried_adjustment && (
-              <div className="px-3 sm:px-4 py-2 bg-white dark:bg-[#10252C] rounded-xl border border-[#EAE6DC] dark:border-teal-900/40 flex flex-col xs:flex-row xs:items-center justify-between gap-1 sm:gap-2 text-xs">
+              <div className="px-3 sm:px-4 py-2 wsd-matte-card rounded-[14px] flex flex-col xs:flex-row xs:items-center justify-between gap-1 sm:gap-2 text-xs">
                 <span className="text-gray-500 dark:text-slate-400">
                   {language === 'en'
                     ? 'Carried Forward & Seil Balance Adjustments:'
@@ -541,7 +553,7 @@ export default function FinancialSummaryReport() {
           </div>
 
           <div className="grid grid-cols-1 md:grid-cols-2 gap-3.5">
-            <div className="bg-white dark:bg-[#10252C] rounded-2xl border border-[#EAE6DC] dark:border-teal-900/40 p-4 sm:p-5">
+            <div className="wsd-matte-card rounded-[16px] p-4 sm:p-5">
               <div className="flex items-center justify-between pb-3 border-b border-[#F0ECE2] dark:border-teal-900/40">
                 <h4 className="text-sm font-semibold text-gray-900 dark:text-white flex items-center gap-1.5">
                   <ArrowUpRight className="w-4 h-4 text-emerald-500" />
@@ -575,7 +587,7 @@ export default function FinancialSummaryReport() {
               </div>
             </div>
 
-            <div className="bg-white dark:bg-[#10252C] rounded-2xl border border-[#EAE6DC] dark:border-teal-900/40 p-4 sm:p-5">
+            <div className="wsd-matte-card rounded-[16px] p-4 sm:p-5">
               <div className="flex items-center justify-between pb-3 border-b border-[#F0ECE2] dark:border-teal-900/40">
                 <h4 className="text-sm font-semibold text-gray-900 dark:text-white flex items-center gap-1.5">
                   <ArrowDownRight className="w-4 h-4 text-rose-500" />
@@ -610,10 +622,10 @@ export default function FinancialSummaryReport() {
             </div>
           </div>
 
-          <div className="bg-white dark:bg-[#10252C] rounded-2xl border border-[#EAE6DC] dark:border-teal-900/40 p-3 sm:p-5 overflow-hidden">
+          <div className="wsd-matte-card rounded-[16px] p-3 sm:p-5 overflow-hidden">
             <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 pb-2.5 sm:pb-3 border-b border-[#F0ECE2] dark:border-teal-900/40">
               <div className="flex items-center gap-2">
-                <Calendar className="w-4 h-4 text-[#163F48] dark:text-[#E2BD42] shrink-0" />
+                <Calendar className="w-4 h-4 text-[var(--wsd-accent)] shrink-0" />
                 <h4 className="text-xs sm:text-sm font-semibold text-gray-900 dark:text-white">
                   {language === 'en' ? 'Detailed Breakdown' : 'តារាងលម្អិតចំណូល-ចំណាយ'}
                 </h4>
@@ -624,7 +636,7 @@ export default function FinancialSummaryReport() {
                   onClick={() => setActiveTableTab('monthly')}
                   className={`px-2.5 sm:px-3 py-1 font-medium transition-colors border-b-2 whitespace-nowrap cursor-pointer ${
                     activeTableTab === 'monthly'
-                      ? 'text-[#163F48] dark:text-[#E2BD42] border-[#163F48] font-semibold'
+                      ? 'text-[var(--wsd-accent)] border-[var(--wsd-accent)] font-semibold'
                       : 'text-gray-500 dark:text-slate-400 border-transparent hover:text-gray-900 dark:hover:text-white'
                   }`}
                 >
@@ -637,7 +649,7 @@ export default function FinancialSummaryReport() {
                   onClick={() => setActiveTableTab('seils')}
                   className={`px-2.5 sm:px-3 py-1 font-medium transition-colors border-b-2 whitespace-nowrap cursor-pointer ${
                     activeTableTab === 'seils'
-                      ? 'text-[#163F48] dark:text-[#E2BD42] border-[#163F48] font-semibold'
+                      ? 'text-[var(--wsd-accent)] border-[var(--wsd-accent)] font-semibold'
                       : 'text-gray-500 dark:text-slate-400 border-transparent hover:text-gray-900 dark:hover:text-white'
                   }`}
                 >
@@ -664,7 +676,7 @@ export default function FinancialSummaryReport() {
                   </thead>
                   <tbody className="divide-y divide-gray-100 dark:divide-slate-800/60 font-rajdhani">
                     {data.monthly_data.map((m) => (
-                      <tr key={m.month} className="hover:bg-gray-50/50 dark:hover:bg-slate-800/20 transition-colors">
+                      <tr key={m.month} className="hover:bg-[var(--wsd-accent-soft)]/50 transition-colors">
                         <td className="py-2.5 px-2 font-battambang text-gray-800 dark:text-slate-200">
                           {m.month_name}
                         </td>
@@ -724,7 +736,7 @@ export default function FinancialSummaryReport() {
                   </thead>
                   <tbody className="divide-y divide-gray-100 dark:divide-slate-800/60 font-rajdhani">
                     {data.seil_breakdown.map((s, idx) => (
-                      <tr key={idx} className="hover:bg-gray-50/50 dark:hover:bg-slate-800/20 transition-colors">
+                      <tr key={idx} className="hover:bg-[var(--wsd-accent-soft)]/50 transition-colors">
                         <td className="py-2.5 px-2 font-rajdhani font-semibold text-gray-500 dark:text-slate-400">
                           {String(idx + 1).padStart(2, '0')}
                         </td>

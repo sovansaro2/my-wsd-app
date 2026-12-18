@@ -1,7 +1,7 @@
 import { uniqueRows } from '../lib/listRows';
 import { cachedProfile as readOwnedProfile, scopedStorage } from '../lib/offlineScope';
 import { useState, useEffect, useCallback, useRef } from 'react';
-import { Eye, EyeOff, ShieldCheck, X, Loader2 } from 'lucide-react';
+import { Eye, EyeOff, ShieldCheck, X, Loader2, Wallet, ArrowDownLeft, ArrowUpRight, Lock } from 'lucide-react';
 import { motion, AnimatePresence } from 'motion/react';
 import PinPad from './PinPad';
 import BalancePinSetupSheet, { type BalancePinFlowMode } from './BalancePinSetupSheet';
@@ -18,7 +18,7 @@ interface ProtectedBalanceData {
 
 interface FinancialOverviewCardProps {
   className?: string;
-  variant?: 'normal' | 'embedded';
+  variant?: 'normal' | 'embedded' | 'hero';
   userRole?: 'admin' | 'user' | null;
   onNavigateToSecurity?: () => void;
   onPinConfigured?: () => void;
@@ -405,30 +405,37 @@ export default function FinancialOverviewCard({
   const displayIncome = balanceData?.total_income ?? 0;
   const displayExpense = balanceData?.total_expense ?? 0;
 
+  const isHero = variant === 'hero';
+
   return (
     <>
       <section
         className={
           variant === 'embedded'
-            ? `bg-white dark:bg-[#111F1B] w-full p-4 sm:p-5 flex flex-col justify-between font-battambang transition-colors ${className}`
-            : `app-card rounded-[20px] p-4 sm:p-5 flex flex-col justify-between font-battambang transition-colors ${className}`
+            ? `bg-transparent w-full px-3.5 py-3 sm:px-4 sm:py-3.5 flex flex-col justify-between font-battambang transition-colors ${className}`
+            : isHero
+            ? `wsd-matte-card rounded-[18px] px-3.5 py-3 sm:px-4 sm:py-3.5 h-full flex flex-col justify-between font-battambang transition-colors ${className}`
+            : `wsd-matte-card rounded-[18px] px-3.5 py-3 sm:px-4 sm:py-3.5 flex flex-col justify-between font-battambang transition-colors ${className}`
         }
       >
         <div>
-          <div className="flex items-center justify-between gap-3 pb-3 border-b border-slate-100 dark:border-white/[0.06]">
-            <div className="min-w-0">
-              <span className="text-[11px] sm:text-xs font-medium text-slate-400 dark:text-slate-400 block">
-                {t('dashboard_total_report', { count: seilCount ?? (loading ? '...' : '—') })}
-              </span>
-              <h2 className="text-[13px] sm:text-sm font-semibold text-[#0F1F1B] dark:text-slate-100 leading-snug mt-0.5">
-                {t('dashboard_actual_balance')}
-              </h2>
+          <div className="flex items-center justify-between gap-2.5 pb-2 border-b border-[var(--wsd-hairline)]">
+            <div className="min-w-0 flex items-center gap-2">
+              <Wallet className="w-[17px] h-[17px] text-emerald-600 dark:text-emerald-400 stroke-[1.85] shrink-0" />
+              <div className="min-w-0">
+                <h2 className="text-[13.5px] sm:text-[14.5px] font-title text-[var(--wsd-heading)] leading-tight">
+                  {t('dashboard_actual_balance')}
+                </h2>
+                <span className="text-[11px] font-medium text-[var(--wsd-text-muted)] block leading-tight mt-0.5">
+                  {t('dashboard_total_report', { count: seilCount ?? (loading ? '...' : '—') })}
+                </span>
+              </div>
             </div>
             <button
               type="button"
               onClick={handleToggleVisibility}
               disabled={isPinLoading}
-              className="inline-flex items-center gap-1.5 min-h-[36px] px-3 py-1.5 rounded-xl text-xs font-medium text-[#0A7355] dark:text-[#34D399] border border-emerald-950/[0.1] dark:border-emerald-400/20 hover:border-[#0A7355]/40 dark:hover:border-[#34D399]/40 active:scale-95 transition-all cursor-pointer disabled:opacity-60 shrink-0"
+              className="inline-flex items-center gap-1 min-h-[30px] px-2.5 py-1 rounded-lg text-[11.5px] font-semibold text-emerald-700 dark:text-emerald-400 border border-[var(--wsd-border)] hover:border-emerald-600/50 dark:hover:border-emerald-400/50 active:scale-95 transition-all cursor-pointer disabled:opacity-60 shrink-0"
               title={
                 isAmountVisible
                   ? language === 'en'
@@ -440,7 +447,7 @@ export default function FinancialOverviewCard({
               }
             >
               {isPinLoading ? (
-                <Loader2 className="w-3.5 h-3.5 animate-spin text-[#0A7355] dark:text-[#34D399]" />
+                <Loader2 className="w-3.5 h-3.5 animate-spin text-emerald-600 dark:text-emerald-400" />
               ) : isAmountVisible ? (
                 <>
                   <EyeOff className="w-3.5 h-3.5" />
@@ -455,20 +462,34 @@ export default function FinancialOverviewCard({
             </button>
           </div>
 
-          <div className="py-3.5">
-            <p className="text-2xl sm:text-[26px] font-bold font-rajdhani text-[#0F1F1B] dark:text-white tracking-tight tabular-nums leading-none">
-              {loading && !isAmountVisible ? (
-                <span className="text-slate-400 dark:text-slate-600 text-lg font-normal">...</span>
-              ) : isAmountVisible && balanceData ? (
-                `៛ ${displayBalance.toLocaleString()}`
-              ) : (
-                '៛ •••••••'
+          <div className="py-2 sm:py-2.5">
+            <div className="flex items-center justify-between gap-2">
+              <p className="text-[24px] sm:text-[26px] font-bold font-rajdhani text-[var(--wsd-heading)] tracking-tight tabular-nums leading-none">
+                {loading && !isAmountVisible ? (
+                  <span className="text-[var(--wsd-text-muted)] text-base font-normal">...</span>
+                ) : isAmountVisible && balanceData ? (
+                  <>
+                    <span className="text-emerald-700 dark:text-emerald-400 mr-1">៛</span>
+                    {displayBalance.toLocaleString()}
+                  </>
+                ) : (
+                  <>
+                    <span className="text-emerald-700 dark:text-emerald-400 mr-1">៛</span>
+                    <span className="tracking-widest text-[var(--wsd-text-secondary)]">•••••••</span>
+                  </>
+                )}
+              </p>
+              {!isAmountVisible && (
+                <span className="inline-flex items-center gap-1 text-[10.5px] font-medium text-[var(--wsd-text-muted)] shrink-0">
+                  <Lock className="w-3 h-3 text-amber-600 dark:text-amber-400 stroke-[2]" />
+                  <span>PIN</span>
+                </span>
               )}
-            </p>
+            </div>
             {statusError && (
               <p
                 role="alert"
-                className="mt-2 text-xs font-medium text-[var(--wsd-danger)] leading-relaxed"
+                className="mt-1.5 text-xs font-medium text-[var(--wsd-danger)] leading-relaxed"
               >
                 {statusError}
               </p>
@@ -476,13 +497,13 @@ export default function FinancialOverviewCard({
           </div>
         </div>
 
-        <div className="grid grid-cols-2 divide-x divide-slate-100 dark:divide-white/[0.06] pt-3 border-t border-slate-100 dark:border-white/[0.06]">
+        <div className="grid grid-cols-2 divide-x divide-[var(--wsd-hairline)] pt-2 border-t border-[var(--wsd-hairline)]">
           <div className="pr-3">
-            <div className="flex items-center gap-1.5 text-[11.5px] text-slate-500 dark:text-slate-400 mb-1">
-              <span className="w-1.5 h-1.5 rounded-full bg-emerald-500 shrink-0"></span>
+            <div className="flex items-center gap-1 text-[11px] text-[var(--wsd-text-muted)] mb-0.5">
+              <ArrowDownLeft className="w-3 h-3 text-emerald-600 dark:text-emerald-400 stroke-[2] shrink-0" />
               <span className="truncate">{t('dashboard_total_income')}</span>
             </div>
-            <p className="text-sm sm:text-[15px] font-bold font-rajdhani text-[#0A7355] dark:text-[#34D399] tabular-nums truncate">
+            <p className="text-[14px] sm:text-[15px] font-bold font-rajdhani text-emerald-700 dark:text-emerald-400 tabular-nums leading-tight truncate">
               {loading && !isAmountVisible
                 ? '...'
                 : isAmountVisible && balanceData
@@ -491,12 +512,12 @@ export default function FinancialOverviewCard({
             </p>
           </div>
 
-          <div className="pl-3.5">
-            <div className="flex items-center gap-1.5 text-[11.5px] text-slate-500 dark:text-slate-400 mb-1">
-              <span className="w-1.5 h-1.5 rounded-full bg-rose-500 shrink-0"></span>
+          <div className="pl-3">
+            <div className="flex items-center gap-1 text-[11px] text-[var(--wsd-text-muted)] mb-0.5">
+              <ArrowUpRight className="w-3 h-3 text-rose-500 dark:text-rose-400 stroke-[2] shrink-0" />
               <span className="truncate">{t('dashboard_total_expense')}</span>
             </div>
-            <p className="text-sm sm:text-[15px] font-bold font-rajdhani text-[#C23B3B] dark:text-rose-400 tabular-nums truncate">
+            <p className="text-[14px] sm:text-[15px] font-bold font-rajdhani text-rose-600 dark:text-rose-400 tabular-nums leading-tight truncate">
               {loading && !isAmountVisible
                 ? '...'
                 : isAmountVisible && balanceData

@@ -3,7 +3,7 @@ import React from 'react';
 export interface IOSFolderProps {
   size?: number | string;
   className?: string;
-  variant?: 'blue' | 'amber' | 'orange' | 'emerald' | 'purple' | 'slate' | 'teal' | 'red';
+  variant?: 'blue' | 'amber' | 'orange' | 'emerald' | 'purple' | 'slate' | 'teal' | 'red' | 'stone';
   hasPaper?: boolean;
 }
 
@@ -62,6 +62,12 @@ export const IOSFolder = React.memo(function IOSFolder({
       frontTop: '#EF4444',
       frontBottom: '#B91C1C',
       highlight: 'rgba(255, 255, 255, 0.35)',
+    },
+    stone: {
+      back: '#3D4441',
+      frontTop: '#6B7470',
+      frontBottom: '#4A524F',
+      highlight: 'rgba(255, 255, 255, 0.25)',
     },
   };
 

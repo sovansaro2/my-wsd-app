@@ -7,7 +7,6 @@ import { Plus, Pencil, Edit2, Trash2, Loader2, X, Check, Bell, Award, Download, 
 import { IOSFolder } from './ui/IOSFolder';
 import { motion } from 'motion/react';
 import { LoadingScreen } from './ui/LoadingScreen';
-import { EmeraldHeaderBackdrop } from './ui/EmeraldHeaderBackdrop';
 import { useLanguage } from '../contexts/LanguageContext';
 import { toPng } from 'html-to-image';
 import { saveCertificate } from '../lib/certificateUtils';
@@ -56,7 +55,7 @@ interface NameRecord {
 interface CategoryCardProps {
   category: ListCategory;
   isAdmin: boolean;
-  variant: 'teal' | 'amber' | 'red';
+  variant: 'stone' | 'amber' | 'red';
   onClick: (cat: ListCategory) => void;
   onEdit: (cat: ListCategory, e: React.MouseEvent) => void;
 }
@@ -68,39 +67,22 @@ const CategoryCard = React.memo(function CategoryCard({
   onClick,
   onEdit,
 }: CategoryCardProps) {
-  const isAmber = variant === 'amber';
-  const isRed = variant === 'red';
-
   return (
     <button
       onClick={() => onClick(category)}
       style={{ contentVisibility: 'auto', containIntrinsicSize: '0 140px' }}
-      className={`relative flex flex-col items-center justify-between p-2.5 sm:p-4 app-card rounded-[16px] sm:rounded-[20px] ${
-        isRed
-          ? 'hover:border-[#C23B3B]/40 dark:hover:border-rose-500/50'
-          : isAmber 
-          ? 'hover:border-[#D99316]/45 dark:hover:border-amber-400/50' 
-          : 'hover:border-[#0A7355]/30 dark:hover:border-[#34D399]/40'
-      } hover:shadow-md transition-all duration-150 active:scale-[0.95] group text-center overflow-hidden cursor-pointer`}
+      className="relative flex flex-col items-center justify-between p-2.5 sm:p-4 wsd-matte-card rounded-[16px] sm:rounded-[18px] hover:border-[var(--wsd-accent)]/45 transition-all duration-150 active:scale-[0.97] group text-center overflow-hidden cursor-pointer"
     >
       {!isAdmin && (
-        <div className="absolute inset-0 z-20 bg-slate-950/45 dark:bg-black/60 flex flex-col items-center justify-center pointer-events-none transition-all">
-          <div className="w-8 h-8 sm:w-10 sm:h-10 rounded-full bg-black/35 flex items-center justify-center border border-white/35">
-            <Lock className="w-4 h-4 sm:w-5 sm:h-5 text-white drop-shadow-md" />
-          </div>
+        <div className="absolute inset-0 z-20 bg-black/45 dark:bg-black/60 flex flex-col items-center justify-center pointer-events-none transition-all">
+          <Lock className="w-5 h-5 sm:w-6 sm:h-6 text-white/90" />
         </div>
       )}
 
       {isAdmin && (
         <div 
           onClick={(e) => onEdit(category, e)}
-          className={`absolute top-1.5 right-1.5 sm:top-2.5 sm:right-2.5 p-1 sm:p-1.5 ${
-            isRed
-              ? 'text-slate-400 hover:text-[#C23B3B] dark:text-slate-500 dark:hover:text-rose-400'
-              : isAmber 
-              ? 'text-slate-400 hover:text-[#D99316] dark:text-slate-500 dark:hover:text-amber-400' 
-              : 'text-slate-400 hover:text-[#0A7355] dark:text-slate-500 dark:hover:text-[#34D399]'
-          } rounded-full transition-colors z-10`}
+          className="absolute top-1.5 right-1.5 sm:top-2.5 sm:right-2.5 p-1 sm:p-1.5 text-[var(--wsd-text-muted)] hover:text-[var(--wsd-heading)] rounded-lg transition-colors z-10"
           title="កែប្រែ ឬលុប"
         >
           <Pencil className="w-3 h-3 sm:w-3.5 sm:h-3.5" />
@@ -109,19 +91,13 @@ const CategoryCard = React.memo(function CategoryCard({
 
       <div className="pt-2 pb-1 sm:pt-3 sm:pb-2 flex items-center justify-center">
         <IOSFolder 
-          className="w-12 h-10 sm:w-20 sm:h-16 transition-transform duration-300 group-hover:scale-105" 
+          className="w-12 h-10 sm:w-16 sm:h-14 transition-transform duration-300 group-hover:scale-105" 
           variant={variant} 
         />
       </div>
 
       <div className="w-full mt-1.5 sm:mt-2 flex flex-col items-center min-w-0">
-        <h4 className={`w-full font-normal ${
-          isRed
-            ? 'text-[#7E2121] dark:text-rose-300 group-hover:text-[#982B2B] dark:group-hover:text-rose-200'
-            : isAmber
-            ? 'text-[#7A5E12] dark:text-[#E2BD42] group-hover:text-[#9A7B1C] dark:group-hover:text-[#F0D56E]'
-            : 'text-[#12323A] dark:text-slate-100 group-hover:text-[#163F48] dark:group-hover:text-[#E2BD42]'
-        } text-center text-[11.5px] sm:text-sm leading-snug font-battambang truncate whitespace-nowrap transition-colors`} title={category.name}>
+        <h4 className="w-full font-title text-[var(--wsd-heading)] text-center text-[12px] sm:text-sm leading-snug truncate whitespace-nowrap transition-colors" title={category.name}>
           {category.name}
         </h4>
       </div>
@@ -666,68 +642,61 @@ export default function NameLists({ userRole, onManageNameLists }: { userRole?: 
     return (
       <>
       <div className="flex flex-col transition-colors duration-200 pb-6 md:pb-4 font-battambang">
-        <div className="relative -mx-3.5 -mt-4 px-3.5 pt-2 pb-4 mb-4 md:mx-0 md:mt-0 md:px-0.5 md:pt-0 md:pb-0 md:mb-5">
-          <EmeraldHeaderBackdrop heightClassName="h-[calc(100%+18rem)]" roundedClassName="rounded-b-[26px]" />
-          <div className="relative z-10 flex items-center justify-between gap-3">
-            <div className="min-w-0">
-              <h2 className="hidden md:block text-xl font-title text-[#0F1F1B] dark:text-white leading-tight truncate">{t('lists_main_title')}</h2>
-              <p className="text-xs sm:text-[13px] font-medium md:font-normal text-emerald-50/95 md:text-slate-500 md:dark:text-slate-400 md:mt-0.5">សរុប {categories.length} បញ្ជី</p>
-            </div>
-            {userRole === 'admin' && (
-              <div className="flex items-center gap-2 shrink-0">
-                <button
-                  onClick={() => setShowExcelImport(true)}
-                  className="inline-flex items-center justify-center gap-1.5 min-h-[38px] px-3 py-2 text-xs sm:text-sm font-medium text-white bg-white/15 backdrop-blur-md border border-white/25 hover:bg-white/25 md:text-[#0A7355] md:dark:text-[#34D399] md:bg-white md:dark:bg-[#111F1B] md:backdrop-blur-none md:border-emerald-950/[0.1] md:dark:border-emerald-400/20 md:hover:border-[#0A7355]/50 md:dark:hover:border-[#34D399]/50 rounded-xl transition-all active:scale-95 shadow-xs focus:outline-none cursor-pointer whitespace-nowrap"
-                  title={language === 'en' ? 'Import from Excel (.xlsb / .xlsx / .xls / .csv)' : 'នាំចូលទិន្នន័យពី Excel (.xlsb / .xlsx / .xls)'}
-                >
-                  <FileSpreadsheet className="w-4 h-4" />
-                  <span className="hidden sm:inline">{language === 'en' ? 'Import Excel' : 'នាំចូល Excel'}</span>
-                </button>
-                <button 
-                  onClick={openAddCatModal}
-                  className="inline-flex items-center justify-center gap-1.5 min-h-[38px] px-3.5 py-2 bg-white/20 backdrop-blur-md hover:bg-white/30 border border-white/25 md:bg-[#0A7355] md:hover:bg-[#065F46] md:border-transparent md:backdrop-blur-none text-white text-xs sm:text-sm font-medium rounded-xl transition-all active:scale-95 shadow-xs focus:outline-none cursor-pointer whitespace-nowrap shrink-0"
-                  title={t('lists_add_new_folder')}
-                >
-                  <Plus className="w-4 h-4" />
-                  <span>{language === 'en' ? 'New Folder' : 'បន្ថែមថ្មី'}</span>
-                </button>
-              </div>
-            )}
+        <div className="flex items-center justify-between gap-3 border-b border-[var(--wsd-hairline)] pb-3 mb-4">
+          <div className="min-w-0">
+            <h2 className="hidden md:block text-xl font-title text-[var(--wsd-heading)] leading-tight truncate">{t('lists_main_title')}</h2>
+            <p className="text-xs sm:text-[13px] text-[var(--wsd-text-muted)] md:mt-0.5">សរុប <span className="font-rajdhani font-semibold">{categories.length}</span> បញ្ជី</p>
           </div>
+          {userRole === 'admin' && (
+            <div className="flex items-center gap-2 shrink-0">
+              <button
+                onClick={() => setShowExcelImport(true)}
+                className="inline-flex items-center justify-center gap-1.5 min-h-[36px] px-3 py-1.5 text-xs sm:text-sm font-medium text-[var(--wsd-heading)] bg-transparent border border-[var(--wsd-border)] hover:bg-black/[0.03] dark:hover:bg-white/[0.04] rounded-xl transition-all active:scale-95 focus:outline-none cursor-pointer whitespace-nowrap"
+                title={language === 'en' ? 'Import from Excel (.xlsb / .xlsx / .xls / .csv)' : 'នាំចូលទិន្នន័យពី Excel (.xlsb / .xlsx / .xls)'}
+              >
+                <FileSpreadsheet className="w-4 h-4" />
+                <span className="hidden sm:inline">{language === 'en' ? 'Import Excel' : 'នាំចូល Excel'}</span>
+              </button>
+              <button 
+                onClick={openAddCatModal}
+                className="inline-flex items-center justify-center gap-1.5 min-h-[36px] px-3.5 py-1.5 bg-[var(--wsd-accent)] hover:bg-[var(--wsd-accent-strong)] text-[var(--wsd-accent-fg)] text-xs sm:text-sm font-medium rounded-xl transition-all active:scale-95 focus:outline-none cursor-pointer whitespace-nowrap shrink-0"
+                title={t('lists_add_new_folder')}
+              >
+                <Plus className="w-4 h-4" />
+                <span>{language === 'en' ? 'New Folder' : 'បន្ថែមថ្មី'}</span>
+              </button>
+            </div>
+          )}
         </div>
         <div className="w-full">
           {roofCat && (
             <div className="mb-5">
-              <h3 className="text-[13px] sm:text-sm font-medium text-slate-500 dark:text-slate-400 mb-2.5 px-0.5 font-battambang">
+              <h3 className="text-[12.5px] sm:text-[13px] font-title text-[var(--wsd-text-secondary)] mb-2.5 px-0.5">
                 {t('lists_category_roof')}
               </h3>
               <button 
                 onClick={() => handleCategoryClick(roofCat)}
-                className="w-full text-left bg-gradient-to-r from-[#066349] via-[#0A7D5C] to-[#109870] hover:brightness-105 rounded-[20px] p-4 sm:p-5 shadow-[0_8px_24px_rgba(6,95,70,0.2)] relative overflow-hidden transition-all active:scale-[0.985] cursor-pointer"
+                className="w-full text-left wsd-matte-card rounded-[18px] p-4 sm:p-5 hover:border-[var(--wsd-accent)]/45 relative overflow-hidden transition-all active:scale-[0.985] cursor-pointer"
               >
                 {userRole !== 'admin' && (
-                  <div className="absolute inset-0 z-30 bg-[#0B171B]/50 dark:bg-black/60 flex items-center justify-center pointer-events-none transition-all">
-                    <div className="w-11 h-11 sm:w-12 sm:h-12 rounded-full bg-black/35 flex items-center justify-center border border-white/35">
-                      <Lock className="w-6 h-6 text-white drop-shadow-md" />
-                    </div>
+                  <div className="absolute inset-0 z-30 bg-black/45 dark:bg-black/60 flex items-center justify-center pointer-events-none transition-all">
+                    <Lock className="w-6 h-6 text-white/90" />
                   </div>
                 )}
 
                 {userRole === 'admin' && (
                   <div 
                     onClick={(e) => openEditCatModal(roofCat, e)}
-                    className="absolute top-3 right-3 z-20 p-2 text-white/70 hover:text-[#E2BD42] rounded-full transition-colors"
+                    className="absolute top-3 right-3 z-20 p-2 text-[var(--wsd-text-muted)] hover:text-[var(--wsd-heading)] rounded-lg transition-colors"
                   >
                     <Pencil className="w-4 h-4" />
                   </div>
                 )}
                 <div className="relative z-10 flex items-center gap-3.5 sm:gap-4">
-                  <div className="w-11 h-11 sm:w-12 sm:h-12 rounded-xl flex items-center justify-center shrink-0 border border-[#E2BD42]/40">
-                    <Landmark className="w-6 h-6 sm:w-7 sm:h-7 text-[#E2BD42]" />
-                  </div>
+                  <Landmark className="w-6 h-6 sm:w-7 sm:h-7 text-[var(--wsd-heading)] shrink-0" strokeWidth={1.75} />
                   <div className="min-w-0 pr-6">
-                    <h4 className="text-base sm:text-xl font-normal text-white mb-0.5 font-battambang truncate">{roofCat.name}</h4>
-                    <p className="text-teal-50/85 text-xs sm:text-sm font-battambang truncate">{roofCat.description || 'បញ្ជីកសាងដំបូលព្រះវិហារ'}</p>
+                    <h4 className="text-[15px] sm:text-lg font-title text-[var(--wsd-heading)] mb-0.5 truncate">{roofCat.name}</h4>
+                    <p className="text-[var(--wsd-text-muted)] text-xs sm:text-sm font-battambang truncate">{roofCat.description || 'បញ្ជីកសាងដំបូលព្រះវិហារ'}</p>
                   </div>
                 </div>
               </button>
@@ -736,7 +705,7 @@ export default function NameLists({ userRole, onManageNameLists }: { userRole?: 
 
           {expenseCats.length > 0 && (
             <div className="mb-6">
-              <h3 className="text-[13px] sm:text-sm font-medium text-[#4A6369] dark:text-slate-400 mb-3 font-battambang">
+              <h3 className="text-[12.5px] sm:text-[13px] font-title text-[var(--wsd-text-secondary)] mb-2.5 px-0.5">
                 ថវិការចំណាយក្នុងកម្មវិធីបុណ្យ
               </h3>
               <div className="grid grid-cols-3 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 gap-2.5 sm:gap-4">
@@ -755,7 +724,7 @@ export default function NameLists({ userRole, onManageNameLists }: { userRole?: 
           )}
 
           <div>
-             <h3 className="text-[13px] sm:text-sm font-medium text-[#4A6369] dark:text-slate-400 mb-3 font-battambang">
+             <h3 className="text-[12.5px] sm:text-[13px] font-title text-[var(--wsd-text-secondary)] mb-2.5 px-0.5">
                {t('lists_category_general')}
              </h3>
              <div className="grid grid-cols-3 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 gap-2.5 sm:gap-4">
@@ -764,13 +733,13 @@ export default function NameLists({ userRole, onManageNameLists }: { userRole?: 
                    key={cat.id}
                    category={cat}
                    isAdmin={userRole === 'admin'}
-                   variant={cat.name.includes('កឋិន') ? 'amber' : 'teal'}
+                   variant={cat.name.includes('កឋិន') ? 'amber' : 'stone'}
                    onClick={handleCategoryClick}
                    onEdit={openEditCatModal}
                  />
                ))}
                {generalCats.length === 0 && (
-                 <div className="col-span-full py-8 text-center text-[#7A8F94] dark:text-slate-500 text-sm">
+                 <div className="col-span-full py-8 text-center text-[var(--wsd-text-muted)] text-sm">
                    {t('lists_no_lists')}
                  </div>
                )}
@@ -790,17 +759,17 @@ export default function NameLists({ userRole, onManageNameLists }: { userRole?: 
                 setIsCatModalOpen(false);
                 setConfirmingCatDeleteId(null);
               }}
-              className="fixed inset-0 bg-[#031F18]/55 dark:bg-black/65 backdrop-blur-md z-50"
+              className="fixed inset-0 bg-black/55 backdrop-blur-sm z-50"
             />
             <div className="fixed inset-0 flex items-center justify-center p-4 z-50 pointer-events-none">
               <motion.div
                 initial={{ opacity: 0, scale: 0.95, y: 10 }}
                 animate={{ opacity: 1, scale: 1, y: 0 }}
                 exit={{ opacity: 0, scale: 0.95, y: 10 }}
-                className="bg-white dark:bg-[#10252C] w-full max-w-md sm:max-w-lg md:max-w-xl rounded-2xl sm:rounded-3xl shadow-2xl overflow-hidden pointer-events-auto border border-[#EAE6DC] dark:border-teal-900/40"
+                className="bg-[var(--wsd-surface)] w-full max-w-md sm:max-w-lg md:max-w-xl rounded-2xl overflow-hidden pointer-events-auto border border-[var(--wsd-border)]"
               >
-                <div className="flex items-center justify-between p-5 md:p-6 border-b border-[#EAE6DC] dark:border-teal-900/40">
-                  <h3 className="text-lg font-battambang font-medium text-[#12323A] dark:text-white">
+                <div className="flex items-center justify-between p-5 border-b border-[var(--wsd-hairline)]">
+                  <h3 className="text-base sm:text-lg font-title text-[var(--wsd-heading)]">
                     {editingCategory ? 'កែប្រែបញ្ជី' : 'បន្ថែមបញ្ជីថ្មី'}
                   </h3>
                   <button
@@ -808,14 +777,14 @@ export default function NameLists({ userRole, onManageNameLists }: { userRole?: 
                       setIsCatModalOpen(false);
                       setConfirmingCatDeleteId(null);
                     }}
-                    className="p-2 text-[#7A8F94] hover:text-[#12323A] dark:hover:text-white rounded-full transition-colors cursor-pointer"
+                    className="p-2 text-[var(--wsd-text-muted)] hover:text-[var(--wsd-heading)] rounded-full transition-colors cursor-pointer"
                   >
                     <X className="w-5 h-5" />
                   </button>
                 </div>
-                <form onSubmit={saveCategory} className="p-5 md:p-6 space-y-4">
+                <form onSubmit={saveCategory} className="p-5 space-y-4">
                   <div>
-                    <label className="block text-sm font-medium font-battambang text-[#3B555C] dark:text-slate-300 mb-1.5">
+                    <label className="block text-sm font-medium font-battambang text-[var(--wsd-text-secondary)] mb-1.5">
                       ឈ្មោះបញ្ជី <span className="text-rose-500">*</span>
                     </label>
                     <input
@@ -823,18 +792,18 @@ export default function NameLists({ userRole, onManageNameLists }: { userRole?: 
                       required
                       value={catName}
                       onChange={(e) => setCatName(e.target.value)}
-                      className="w-full bg-[#F8F6F0] dark:bg-[#0B171B]/60 border border-[#EAE6DC] dark:border-teal-900/50 text-[#12323A] dark:text-white rounded-xl px-4 py-3 focus:outline-none focus:ring-2 focus:ring-[#163F48]/20 focus:border-[#163F48] transition-all text-sm font-battambang"
+                      className="w-full bg-transparent border border-[var(--wsd-border)] text-[var(--wsd-heading)] placeholder:text-[var(--wsd-text-muted)] rounded-xl px-4 py-3 focus:outline-none focus:border-[var(--wsd-accent)] transition-colors text-sm font-battambang"
                       placeholder="បញ្ចូលឈ្មោះបញ្ជី"
                     />
                   </div>
                   <div>
-                    <label className="block text-sm font-medium font-battambang text-[#3B555C] dark:text-slate-300 mb-1.5">
+                    <label className="block text-sm font-medium font-battambang text-[var(--wsd-text-secondary)] mb-1.5">
                       ការពិពណ៌នា
                     </label>
                     <textarea
                       value={catDesc}
                       onChange={(e) => setCatDesc(e.target.value)}
-                      className="w-full bg-[#F8F6F0] dark:bg-[#0B171B]/60 border border-[#EAE6DC] dark:border-teal-900/50 text-[#12323A] dark:text-white rounded-xl px-4 py-3 focus:outline-none focus:ring-2 focus:ring-[#163F48]/20 focus:border-[#163F48] transition-all text-sm h-28 resize-none font-battambang"
+                      className="w-full bg-transparent border border-[var(--wsd-border)] text-[var(--wsd-heading)] placeholder:text-[var(--wsd-text-muted)] rounded-xl px-4 py-3 focus:outline-none focus:border-[var(--wsd-accent)] transition-colors text-sm h-28 resize-none font-battambang"
                       placeholder="បញ្ចូលការពិពណ៌នាបញ្ជី"
                     />
                   </div>
@@ -851,8 +820,8 @@ export default function NameLists({ userRole, onManageNameLists }: { userRole?: 
                         onClick={handleDeleteCategory}
                         className={`flex items-center justify-center py-3 px-4 rounded-xl text-sm sm:text-[15px] font-battambang transition-colors disabled:opacity-70 cursor-pointer ${
                           confirmingCatDeleteId === editingCategory.id 
-                            ? 'bg-[#982B2B] text-white hover:bg-[#7E2121] flex-1' 
-                            : 'border border-[#E8D2D2] dark:border-rose-900/50 text-[#982B2B] dark:text-rose-400 hover:border-[#982B2B]'
+                            ? 'bg-rose-600 text-white hover:bg-rose-700 flex-1' 
+                            : 'border border-rose-500/35 text-rose-600 dark:text-rose-400 hover:bg-rose-500/10'
                         }`}
                       >
                         {confirmingCatDeleteId === editingCategory.id ? 'បញ្ជាក់ការលុប?' : <Trash2 className="w-5 h-5" />}
@@ -861,7 +830,7 @@ export default function NameLists({ userRole, onManageNameLists }: { userRole?: 
                     <button
                       type="submit"
                       disabled={isSavingCat}
-                      className="flex-1 flex items-center justify-center bg-[#163F48] hover:bg-[#12323A] text-white py-3 px-4 rounded-xl text-sm sm:text-[15px] font-battambang transition-colors disabled:opacity-70 cursor-pointer"
+                      className="flex-1 flex items-center justify-center bg-[var(--wsd-accent)] hover:bg-[var(--wsd-accent-strong)] text-[var(--wsd-accent-fg)] py-3 px-4 rounded-xl text-sm sm:text-[15px] font-medium font-battambang transition-colors disabled:opacity-70 cursor-pointer"
                     >
                       {isSavingCat ? (
                         <Loader2 className="w-5 h-5 animate-spin" />
@@ -887,29 +856,29 @@ export default function NameLists({ userRole, onManageNameLists }: { userRole?: 
             animate={{ opacity: 1 }}
             exit={{ opacity: 0 }}
             onClick={() => setShowLockedModal(false)}
-            className="fixed inset-0 bg-[#031F18]/55 dark:bg-black/65 backdrop-blur-md z-[100]"
+            className="fixed inset-0 bg-black/55 backdrop-blur-sm z-[100]"
           />
           <motion.div
             initial={{ opacity: 0, scale: 0.95, y: 16 }}
             animate={{ opacity: 1, scale: 1, y: 0 }}
             exit={{ opacity: 0, scale: 0.95, y: 16 }}
-            className="fixed left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 w-[90%] max-w-sm z-[101] bg-white dark:bg-[#10252C] rounded-2xl shadow-2xl p-6 border border-[#EAE6DC] dark:border-teal-900/40"
+            className="fixed left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 w-[90%] max-w-sm z-[101] bg-[var(--wsd-surface)] rounded-2xl p-6 border border-[var(--wsd-border)]"
           >
             <div className="flex flex-col items-center text-center font-battambang">
-              <div className="flex items-center justify-center mb-3 text-gray-700 dark:text-slate-300">
-                <Lock className="w-9 h-9" strokeWidth={1.75} />
+              <div className="flex items-center justify-center mb-3 text-[var(--wsd-heading)]">
+                <Lock className="w-8 h-8" strokeWidth={1.75} />
               </div>
-              <h3 className="text-base font-semibold text-gray-900 dark:text-white mb-1.5">
+              <h3 className="text-base font-title text-[var(--wsd-heading)] mb-1.5">
                 {language === 'en' ? 'Admin Only' : 'សម្រាប់តែអ្នកគ្រប់គ្រង'}
               </h3>
-              <p className="text-xs sm:text-sm text-gray-500 dark:text-slate-400 mb-5 leading-relaxed">
+              <p className="text-xs sm:text-sm text-[var(--wsd-text-muted)] mb-5 leading-relaxed">
                 {language === 'en'
                   ? 'Only administrators can view this list.'
                   : 'សិទ្ធិបើកមើលបញ្ជីនេះសម្រាប់តែអ្នកគ្រប់គ្រងប៉ុណ្ណោះ។'}
               </p>
               <button
                 onClick={() => setShowLockedModal(false)}
-                className="w-full py-2.5 px-4 rounded-xl text-sm font-medium text-gray-800 dark:text-slate-200 hover:bg-gray-50 dark:hover:bg-slate-800 border border-gray-200 dark:border-slate-700 transition-colors cursor-pointer"
+                className="w-full py-2.5 px-4 rounded-xl text-sm font-medium text-[var(--wsd-heading)] hover:bg-black/[0.03] dark:hover:bg-white/[0.04] border border-[var(--wsd-border)] transition-colors cursor-pointer"
               >
                 {language === 'en' ? 'Close' : 'បិទ'}
               </button>
@@ -934,26 +903,27 @@ export default function NameLists({ userRole, onManageNameLists }: { userRole?: 
 
   return (
     <div className="flex flex-col bg-transparent pb-6 md:pb-4 font-battambang relative overflow-x-hidden w-full animate-view-enter">
-      <div className="bg-white/95 dark:bg-[#0F2123]/95 backdrop-blur-sm md:rounded-2xl md:border md:border-teal-900/[0.08] dark:md:border-teal-400/15 px-4 sm:px-6 py-4 sm:py-5 shadow-none dark:shadow-none border-b border-teal-900/[0.08] dark:border-teal-400/15 z-10 sticky top-0 md:static md:mb-5">
-        <div className="w-full flex flex-col gap-4">
-          <div className="flex items-center gap-3">
+      <div className="bg-[var(--wsd-bg)]/95 backdrop-blur-md md:rounded-2xl md:border md:border-[var(--wsd-border)] px-1 sm:px-4 py-3 border-b border-[var(--wsd-hairline)] z-10 sticky top-0 md:static md:mb-4">
+        <div className="w-full flex flex-col gap-3">
+          <div className="flex items-center gap-2.5">
             <button 
               onClick={() => setSelectedCategory(null)} 
-              className="p-2 -ml-2 text-[#5C7378] hover:text-[#163F48] dark:text-slate-300 dark:hover:text-[#E2BD42] rounded-full transition-colors cursor-pointer"
+              aria-label="Back"
+              className="p-1.5 -ml-1 text-[var(--wsd-text-secondary)] hover:text-[var(--wsd-heading)] rounded-full transition-colors cursor-pointer shrink-0"
             >
-              <svg className="w-6 h-6" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M10 19l-7-7m0 0l7-7m-7 7h18" />
+              <svg className="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2.2} d="M10 19l-7-7m0 0l7-7m-7 7h18" />
               </svg>
             </button>
-            <h2 className="text-xl text-[#12323A] dark:text-white flex-1 leading-normal font-battambang">
+            <h2 className="text-base sm:text-lg font-title text-[var(--wsd-heading)] flex-1 leading-snug truncate">
               {selectedCategory?.name}
             </h2>
             
-            <div className="flex items-center gap-2">
+            <div className="flex items-center gap-2 shrink-0">
               {isExpenseList && (
                 <button 
                   onClick={() => setShowExpenseReportModal(true)}
-                  className="flex items-center gap-1.5 px-3 py-2 bg-[#982B2B] hover:bg-[#7E2121] text-white rounded-xl text-xs sm:text-sm font-medium font-battambang transition-colors shadow-sm cursor-pointer"
+                  className="flex items-center gap-1.5 px-3 py-1.5 border border-rose-500/40 text-rose-600 dark:text-rose-400 hover:bg-rose-500/10 rounded-xl text-xs sm:text-sm font-medium font-battambang transition-colors cursor-pointer"
                   title="ចេញរបាយការណ៍ចំណាយ"
                 >
                   <Printer className="w-4 h-4" />
@@ -964,10 +934,10 @@ export default function NameLists({ userRole, onManageNameLists }: { userRole?: 
               {userRole === 'admin' && (
                 <button 
                   onClick={openAddModal}
-                  className={`flex items-center justify-center ${isExpenseList ? 'bg-[#982B2B] hover:bg-[#7E2121]' : 'bg-[#163F48] hover:bg-[#12323A]'} text-white w-10 h-10 rounded-xl shadow-none dark:shadow-none transition-colors focus:outline-none focus:ring-2 focus:ring-[#163F48]/50 flex-shrink-0 cursor-pointer`}
+                  className="flex items-center justify-center bg-[var(--wsd-accent)] hover:bg-[var(--wsd-accent-strong)] text-[var(--wsd-accent-fg)] w-9 h-9 rounded-xl transition-colors focus:outline-none flex-shrink-0 cursor-pointer"
                   title={isExpenseList ? 'កត់ត្រាចំណាយ' : t('list_add_new')}
                 >
-                  <Plus className="w-5 h-5" />
+                  <Plus className="w-4 h-4" />
                 </button>
               )}
             </div>
@@ -980,18 +950,18 @@ export default function NameLists({ userRole, onManageNameLists }: { userRole?: 
           <LoadingScreen className="h-64 bg-transparent" />
         </div>
       ) : (
-        <div className="flex-1 md:overflow-visible overflow-y-auto overflow-x-hidden px-1 sm:px-4 md:px-0 py-2 sm:py-4 md:py-0 w-full space-y-3">
-          <div className="flex items-center justify-between mb-3 px-2 sm:px-1 border-b border-gray-200 dark:border-slate-700/60 pb-2.5">
-            <div className="text-[13.5px] font-medium text-zinc-600 dark:text-slate-400 font-battambang">
+        <div className="flex-1 md:overflow-visible overflow-y-auto overflow-x-hidden py-3 md:py-0 w-full space-y-3">
+          <div className="flex items-center justify-between mb-3 px-0.5 border-b border-[var(--wsd-hairline)] pb-2.5 gap-2">
+            <div className="text-[13px] font-medium text-[var(--wsd-text-muted)] font-battambang">
               {selectedCategory?.description ? (
-                <>{isExpenseList ? 'ព័ត៌មាន' : t('list_date')}៖ <span className="text-zinc-900 dark:text-white font-medium">{selectedCategory.description}</span></>
+                <>{isExpenseList ? 'ព័ត៌មាន' : t('list_date')}៖ <span className="text-[var(--wsd-heading)] font-medium">{selectedCategory.description}</span></>
               ) : (
-                <span>{isExpenseList ? 'ចំនួនមុខចំណាយសរុប' : t('list_total_records')}៖ <span className="text-zinc-900 dark:text-white font-medium">{filteredRecords.length} មុខ</span></span>
+                <span>{isExpenseList ? 'ចំនួនមុខចំណាយសរុប' : t('list_total_records')}៖ <span className="text-[var(--wsd-heading)] font-rajdhani font-semibold">{filteredRecords.length}</span> មុខ</span>
               )}
             </div>
             {(selectedCategory?.name === 'លុយចងដៃខ្ចី' || selectedCategory?.name === 'បញ្ជីឈ្មោះបុណ្យផ្កា' || selectedCategory?.name === 'ទិញកណ្ដឹងដាក់ដំបូលព្រះវិហារ' || selectedCategory?.name === 'ទិញកម្រាលព្រំ (វគ្គ១)' || selectedCategory?.name === 'ទិញកម្រាលព្រំ (វគ្គ២)' || isExpenseList || (Boolean(dynamicSchema) && totalAmount > 0)) && (
-              <div className="text-[13.5px] font-medium text-zinc-600 dark:text-slate-400 font-battambang">
-                {isExpenseList ? 'សរុបការចំណាយ' : t('list_total_amount')}៖ <span className={`font-medium font-rajdhani ${isExpenseList ? 'text-amber-600 dark:text-amber-400 font-bold' : 'text-zinc-900 dark:text-white font-semibold'}`}>{formatCurrency(totalAmount)}</span>
+              <div className="text-[13px] font-medium text-[var(--wsd-text-muted)] font-battambang shrink-0">
+                {isExpenseList ? 'សរុបការចំណាយ' : t('list_total_amount')}៖ <span className={`font-rajdhani font-bold tabular-nums ${isExpenseList ? 'text-rose-600 dark:text-rose-400' : 'text-[var(--wsd-heading)]'}`}>{formatCurrency(totalAmount)}</span>
               </div>
             )}
           </div>
@@ -1003,7 +973,7 @@ export default function NameLists({ userRole, onManageNameLists }: { userRole?: 
                 initial={{ opacity: 0 }}
                 animate={{ opacity: 1 }}
                 exit={{ opacity: 0 }}
-                className="text-center py-12 text-zinc-400 dark:text-slate-500 text-sm font-battambang"
+                className="text-center py-12 text-[var(--wsd-text-muted)] text-sm font-battambang"
               >
                 {t('list_empty')}
               </motion.div>
@@ -1013,24 +983,24 @@ export default function NameLists({ userRole, onManageNameLists }: { userRole?: 
                 initial={{ opacity: 0 }}
                 animate={{ opacity: 1 }}
                 exit={{ opacity: 0 }}
-                className="bg-white dark:bg-[#10252C] border border-[#EAE6DC] dark:border-teal-900/40 rounded-xl overflow-hidden mt-1 shadow-sm"
+                className="wsd-matte-card rounded-[16px] overflow-hidden mt-1"
               >
                 {(isKathina || (dynamicSchema && dynamicSchema.length > 3)) && (
-                  <div className="sm:hidden px-3 py-1.5 bg-[#F8F6F0] dark:bg-[#0B171B]/60 border-b border-[#EAE6DC] dark:border-teal-900/40 flex items-center justify-between text-[11px] text-[#5C7378] dark:text-slate-400 font-battambang">
+                  <div className="sm:hidden px-3 py-1.5 border-b border-[var(--wsd-hairline)] flex items-center justify-between text-[11px] text-[var(--wsd-text-muted)] font-battambang">
                     <span>{dynamicSchema ? 'តារាងទិន្នន័យតាម Sheet (អូសឆ្វេង-ស្ដាំដើម្បីមើលពេញ)' : 'តារាងឈ្មោះកឋិន (អាចអូសឆ្វេង-ស្ដាំដើម្បីមើលពេញលេញ)'}</span>
                     <span className="font-rajdhani font-semibold">← →</span>
                   </div>
                 )}
                 <div className="overflow-x-auto scrollbar-thin">
-                  <table className={`w-full text-left border-collapse ${dynamicSchema ? (dynamicSchema.length > 3 ? 'min-w-[640px]' : 'min-w-[460px]') : isKathina ? 'min-w-[620px] sm:min-w-[720px]' : (isExpenseList ? 'min-w-[580px]' : 'min-w-[460px]')}`}>
+                  <table className={`w-full text-left border-collapse ${dynamicSchema ? (dynamicSchema.length > 3 ? 'min-w-[640px]' : 'w-full') : isKathina ? 'min-w-[620px] sm:min-w-[720px]' : (isExpenseList ? 'min-w-[540px]' : 'w-full')}`}>
                     <thead>
-                      <tr className="bg-[#F3EFE6] dark:bg-[#0D2026] border-b border-[#EAE6DC] dark:border-teal-900/40 text-[#12323A] dark:text-slate-200 text-[12px] sm:text-[14px] font-battambang font-medium">
-                        <th className="px-2 sm:px-3 py-2.5 sm:py-3 w-10 sm:w-12 text-center whitespace-nowrap border-r border-[#EAE6DC] dark:border-teal-900/40">ល.រ</th>
+                      <tr className="border-b border-[var(--wsd-hairline)] text-[var(--wsd-text-muted)] text-[12px] sm:text-[13px] font-battambang font-medium">
+                        <th className="px-2 sm:px-3 py-2.5 sm:py-3 w-10 sm:w-12 text-center whitespace-nowrap">ល.រ</th>
                         {dynamicSchema ? (
                           dynamicSchema.map((col) => (
                             <th
                               key={col.key}
-                              className={`px-3 sm:px-4 py-2.5 sm:py-3 whitespace-nowrap border-r border-[#EAE6DC] dark:border-teal-900/40 ${
+                              className={`px-3 sm:px-4 py-2.5 sm:py-3 whitespace-nowrap ${
                                 col.align === 'right'
                                   ? 'text-right'
                                   : col.align === 'center'
@@ -1043,31 +1013,31 @@ export default function NameLists({ userRole, onManageNameLists }: { userRole?: 
                           ))
                         ) : (
                           <>
-                            <th className={`px-3 sm:px-4 py-2.5 sm:py-3 border-r border-[#EAE6DC] dark:border-teal-900/40 ${isKathina ? 'min-w-[240px] sm:min-w-[300px]' : 'w-full min-w-[180px]'}`}>
+                            <th className={`px-2 sm:px-4 py-2.5 sm:py-3 ${isKathina ? 'min-w-[240px] sm:min-w-[300px]' : 'w-full sm:min-w-[180px]'}`}>
                               {isExpenseList ? 'មុខទំនិញ / បរិយាយការចំណាយ' : 'ឈ្មោះសប្បុរសជន'}
                             </th>
                             {isExpenseList && (
                               <>
-                                <th className="px-2 sm:px-3 py-2.5 sm:py-3 w-24 sm:min-w-[130px] text-center whitespace-nowrap border-r border-[#EAE6DC] dark:border-teal-900/40">អ្នកចាត់ចែង/អ្នកទិញ</th>
-                                <th className="px-2.5 sm:px-4 py-2.5 sm:py-3 w-24 sm:w-32 whitespace-nowrap text-right border-r border-[#EAE6DC] dark:border-teal-900/40">ទឹកប្រាក់</th>
+                                <th className="px-2 sm:px-3 py-2.5 sm:py-3 w-24 sm:min-w-[130px] text-center whitespace-nowrap">អ្នកចាត់ចែង/អ្នកទិញ</th>
+                                <th className="px-2.5 sm:px-4 py-2.5 sm:py-3 w-24 sm:w-32 whitespace-nowrap text-right">ទឹកប្រាក់</th>
                               </>
                             )}
                             {isKathina && (
                               <>
-                                <th className="px-2.5 sm:px-3 py-2.5 sm:py-3 w-24 sm:w-28 text-center whitespace-nowrap border-r border-[#EAE6DC] dark:border-teal-900/40">ត្រៃ/លៀង</th>
-                                <th className="px-2.5 sm:px-3 py-2.5 sm:py-3 w-24 sm:w-28 text-right whitespace-nowrap border-r border-[#EAE6DC] dark:border-teal-900/40">ថវិកា</th>
-                                <th className="px-2.5 sm:px-3 py-2.5 sm:py-3 w-28 sm:min-w-[140px] text-center whitespace-nowrap border-r border-[#EAE6DC] dark:border-teal-900/40">ផ្សេងៗ</th>
+                                <th className="px-2.5 sm:px-3 py-2.5 sm:py-3 w-24 sm:w-28 text-center whitespace-nowrap">ត្រៃ/លៀង</th>
+                                <th className="px-2.5 sm:px-3 py-2.5 sm:py-3 w-24 sm:w-28 text-right whitespace-nowrap">ថវិកា</th>
+                                <th className="px-2.5 sm:px-3 py-2.5 sm:py-3 w-28 sm:min-w-[140px] text-center whitespace-nowrap">ផ្សេងៗ</th>
                               </>
                             )}
                             {!isKathina && !isExpenseList && (
-                              <th className="px-2 sm:px-4 py-2.5 sm:py-3 w-20 sm:w-28 whitespace-nowrap text-right border-r border-gray-200 dark:border-slate-700">ថវិកា</th>
+                              <th className="px-2 sm:px-4 py-2.5 sm:py-3 w-20 sm:w-28 whitespace-nowrap text-right">ថវិកា</th>
                             )}
                           </>
                         )}
                         <th className="px-1.5 sm:px-3 py-2.5 sm:py-3 w-20 sm:w-24 text-center whitespace-nowrap">សកម្មភាព</th>
                       </tr>
                     </thead>
-                    <tbody className="font-battambang">
+                    <tbody className="font-battambang divide-y divide-[var(--wsd-hairline)]">
                       <>
                         {filteredRecords.map((record, index) => (
                           <motion.tr
@@ -1077,10 +1047,10 @@ export default function NameLists({ userRole, onManageNameLists }: { userRole?: 
                             exit={{ opacity: 0, scale: 0.95 }}
                             transition={{ duration: 0.2 }}
                             key={record.id}
-                            className="odd:bg-white even:bg-[#F8F6F0]/70 dark:odd:bg-[#10252C] dark:even:bg-[#0D2026]/70 hover:bg-[#F3EFE6]/70 dark:hover:bg-[#15313A]/60 transition-colors group border-b border-[#EAE6DC] dark:border-teal-900/40"
+                            className="hover:bg-black/[0.02] dark:hover:bg-white/[0.02] transition-colors group"
                           >
-                            <td className="px-2 sm:px-3 py-2 sm:py-3 text-center align-middle border-r border-[#EAE6DC] dark:border-teal-900/40">
-                              <span className="text-[12px] sm:text-[13px] font-medium text-gray-500 dark:text-slate-400 inline-block font-rajdhani">
+                            <td className="px-2 sm:px-3 py-2.5 text-center align-middle">
+                              <span className="text-[12.5px] sm:text-[13px] font-semibold text-[var(--wsd-text-muted)] inline-block font-rajdhani tabular-nums">
                                 {index + 1}
                               </span>
                             </td>
@@ -1107,7 +1077,7 @@ export default function NameLists({ userRole, onManageNameLists }: { userRole?: 
                                 return (
                                   <td
                                     key={col.key}
-                                    className={`px-3 sm:px-4 py-2 sm:py-3 align-middle border-r border-[#EAE6DC] dark:border-teal-900/40 ${
+                                    className={`px-3 sm:px-4 py-2.5 align-middle ${
                                       col.align === 'right'
                                         ? 'text-right whitespace-nowrap'
                                         : col.align === 'center'
@@ -1118,10 +1088,10 @@ export default function NameLists({ userRole, onManageNameLists }: { userRole?: 
                                     <span
                                       className={
                                         col.align === 'right' || col.type === 'currency' || col.type === 'number'
-                                          ? 'text-[13px] sm:text-[15px] font-semibold text-[#163F48] dark:text-[#E2BD42] font-rajdhani tabular-nums'
+                                          ? 'text-[13.5px] sm:text-[15px] font-bold text-[var(--wsd-heading)] font-rajdhani tabular-nums'
                                           : col.type === 'date'
-                                          ? 'text-[12.5px] sm:text-[14px] text-gray-600 dark:text-slate-300 font-rajdhani'
-                                          : 'text-[13.5px] sm:text-[15px] text-gray-900 dark:text-white leading-relaxed font-battambang break-words'
+                                          ? 'text-[12.5px] sm:text-[14px] text-[var(--wsd-text-secondary)] font-rajdhani'
+                                          : 'text-[13.5px] sm:text-[15px] text-[var(--wsd-heading)] leading-relaxed font-battambang break-words'
                                       }
                                     >
                                       {displayVal}
@@ -1131,14 +1101,14 @@ export default function NameLists({ userRole, onManageNameLists }: { userRole?: 
                               })
                             ) : (
                               <>
-                                <td className={`px-3 sm:px-4 py-2 sm:py-3 align-middle border-r border-[#EAE6DC] dark:border-teal-900/40 ${isKathina ? 'min-w-[240px] sm:min-w-[300px]' : ''}`}>
+                                <td className={`px-3 sm:px-4 py-2.5 align-middle ${isKathina ? 'min-w-[240px] sm:min-w-[300px]' : ''}`}>
                                   <div className="flex flex-col justify-center">
-                                    <span className="font-normal text-[14px] sm:text-[15px] text-gray-900 dark:text-white leading-relaxed font-battambang break-words">
+                                    <span className="font-medium text-[14px] sm:text-[15px] text-[var(--wsd-heading)] leading-relaxed font-battambang break-words">
                                       {record.name}
                                     </span>
                                     {record.note && (
-                                      <span className="text-[11px] sm:text-[12px] text-gray-500 dark:text-slate-400 mt-1 flex items-center gap-1.5 font-battambang">
-                                        <span className="w-1 h-1 rounded-full bg-gray-300 dark:bg-slate-600 shrink-0"></span>
+                                      <span className="text-[11px] sm:text-[12px] text-[var(--wsd-text-muted)] mt-1 flex items-center gap-1.5 font-battambang">
+                                        <span className="w-1 h-1 rounded-full bg-[var(--wsd-text-muted)]/50 shrink-0"></span>
                                         <span className="line-clamp-1">{record.note}</span>
                                       </span>
                                     )}
@@ -1146,13 +1116,13 @@ export default function NameLists({ userRole, onManageNameLists }: { userRole?: 
                                 </td>
                                 {isExpenseList && (
                                   <>
-                                    <td className="px-2 sm:px-3 py-2 sm:py-3 text-center align-middle border-r border-[#EAE6DC] dark:border-teal-900/40">
-                                      <span className="text-[12.5px] sm:text-[14px] text-gray-800 dark:text-slate-200 font-battambang whitespace-nowrap">
+                                    <td className="px-2 sm:px-3 py-2.5 text-center align-middle">
+                                      <span className="text-[12.5px] sm:text-[14px] text-[var(--wsd-text-secondary)] font-battambang whitespace-nowrap">
                                         {record.referrer || '-'}
                                       </span>
                                     </td>
-                                    <td className="px-2.5 sm:px-4 py-2 sm:py-3 align-middle text-right border-r border-[#EAE6DC] dark:border-teal-900/40">
-                                      <span className="text-[13px] sm:text-[15px] font-semibold text-red-600 dark:text-red-400 whitespace-nowrap font-rajdhani">
+                                    <td className="px-2.5 sm:px-4 py-2.5 align-middle text-right">
+                                      <span className="text-[13.5px] sm:text-[15px] font-bold text-rose-600 dark:text-rose-400 whitespace-nowrap font-rajdhani tabular-nums">
                                         {formatCurrency(record.amount)}
                                       </span>
                                     </td>
@@ -1160,56 +1130,56 @@ export default function NameLists({ userRole, onManageNameLists }: { userRole?: 
                                 )}
                                 {isKathina && (
                                   <>
-                                    <td className="px-2.5 sm:px-3 py-2 sm:py-3 text-center align-middle border-r border-[#EAE6DC] dark:border-teal-900/40 whitespace-nowrap">
-                                      <span className="text-[13px] sm:text-[14px] text-gray-800 dark:text-slate-200 font-battambang">
+                                    <td className="px-2.5 sm:px-3 py-2.5 text-center align-middle whitespace-nowrap">
+                                      <span className="text-[13px] sm:text-[14px] text-[var(--wsd-text-secondary)] font-battambang">
                                         {record.metadata?.trai_liang || '-'}
                                       </span>
                                     </td>
-                                    <td className="px-2.5 sm:px-3 py-2 sm:py-3 text-right align-middle border-r border-[#EAE6DC] dark:border-teal-900/40 whitespace-nowrap">
-                                      <span className="text-[13px] sm:text-[15px] font-semibold text-[#163F48] dark:text-[#E2BD42] font-rajdhani">
+                                    <td className="px-2.5 sm:px-3 py-2.5 text-right align-middle whitespace-nowrap">
+                                      <span className="text-[13.5px] sm:text-[15px] font-bold text-[var(--wsd-heading)] font-rajdhani tabular-nums">
                                         {record.amount > 0 ? `${record.amount.toLocaleString()} ៛` : '-'}
                                       </span>
                                     </td>
-                                    <td className="px-2.5 sm:px-3 py-2 sm:py-3 text-center align-middle border-r border-[#EAE6DC] dark:border-teal-900/40">
-                                      <span className="text-[13px] sm:text-[14px] text-gray-800 dark:text-slate-200 font-battambang">
+                                    <td className="px-2.5 sm:px-3 py-2.5 text-center align-middle">
+                                      <span className="text-[13px] sm:text-[14px] text-[var(--wsd-text-secondary)] font-battambang">
                                         {record.metadata?.others || '-'}
                                       </span>
                                     </td>
                                   </>
                                 )}
                                 {!isKathina && !isExpenseList && (
-                                  <td className="px-2 sm:px-4 py-2 sm:py-3 align-middle text-right border-r border-[#EAE6DC] dark:border-teal-900/40">
-                                    <span className="text-[13px] sm:text-[15px] font-medium text-[#163F48] dark:text-[#E2BD42] whitespace-nowrap font-rajdhani">
+                                  <td className="px-2 sm:px-4 py-2.5 align-middle text-right">
+                                    <span className="text-[13.5px] sm:text-[15px] font-bold text-[var(--wsd-heading)] whitespace-nowrap font-rajdhani tabular-nums">
                                       {formatCurrency(record.amount)}
                                     </span>
                                   </td>
                                 )}
                               </>
                             )}
-                            <td className="px-1.5 sm:px-3 py-2 sm:py-3 align-middle text-center w-20 sm:w-24">
+                            <td className="px-1.5 sm:px-3 py-2.5 align-middle text-center w-20 sm:w-24">
                               <div className="flex items-center justify-center gap-1 sm:gap-1.5">
                                 {userRole === 'admin' && selectedCategory?.name !== 'លុយជាងដក' && !isExpenseList && (
                                   <button 
                                     onClick={() => setCertificateRecord(record)}
-                                    className="p-1 sm:p-1.5 text-[#163F48] hover:text-[#12323A] dark:text-[#E2BD42] dark:hover:text-[#F2D36B] transition-colors focus:outline-none shrink-0"
+                                    className="p-1 sm:p-1.5 text-[var(--wsd-text-secondary)] hover:text-[var(--wsd-heading)] transition-colors focus:outline-none shrink-0 cursor-pointer"
                                     title="ប័ណ្ណអនុមោទនា"
                                   >
-                                    <Award className="w-4 h-4 sm:w-[18px] sm:h-[18px]" />
+                                    <Award className="w-4 h-4 sm:w-[17px] sm:h-[17px]" />
                                   </button>
                                 )}
                                 {userRole === 'admin' && (
                                   <button 
                                     onClick={() => openEditModal(record)}
-                                    className="p-1 sm:p-1.5 text-[#163F48] hover:text-[#12323A] dark:text-[#E2BD42] dark:hover:text-[#F2D36B] transition-colors focus:outline-none shrink-0"
+                                    className="p-1 sm:p-1.5 text-[var(--wsd-text-secondary)] hover:text-[var(--wsd-heading)] transition-colors focus:outline-none shrink-0 cursor-pointer"
                                     title="កែប្រែ"
                                   >
-                                    <Edit2 className="w-4 h-4 sm:w-[18px] sm:h-[18px]" />
+                                    <Edit2 className="w-4 h-4 sm:w-[17px] sm:h-[17px]" />
                                   </button>
                                 )}
                                 {userRole === 'admin' && (
                                   <button 
                                     onClick={() => handleDeleteRecord(record.id)}
-                                    className={`p-1 sm:p-1.5 transition-colors focus:outline-none shrink-0 ${
+                                    className={`p-1 sm:p-1.5 transition-colors focus:outline-none shrink-0 cursor-pointer ${
                                       confirmingRecordDeleteId === record.id
                                         ? 'bg-rose-600 text-white hover:bg-rose-700 text-xs rounded-md px-1.5 py-0.5'
                                         : 'text-rose-500 hover:text-rose-700 dark:text-rose-400 dark:hover:text-rose-300'
@@ -1219,7 +1189,7 @@ export default function NameLists({ userRole, onManageNameLists }: { userRole?: 
                                     {confirmingRecordDeleteId === record.id ? (
                                       <span className="text-xs font-battambang">លុប?</span>
                                     ) : (
-                                      <Trash2 className="w-4 h-4 sm:w-[18px] sm:h-[18px]" />
+                                      <Trash2 className="w-4 h-4 sm:w-[17px] sm:h-[17px]" />
                                     )}
                                   </button>
                                 )}
@@ -1236,26 +1206,26 @@ export default function NameLists({ userRole, onManageNameLists }: { userRole?: 
           </>
 
           {isExpenseList && filteredRecords.length > 0 && (
-            <div className="bg-white dark:bg-[#10252C] rounded-2xl border border-red-200 dark:border-red-900/50 p-4 sm:p-5 shadow-sm mt-4">
+            <div className="wsd-matte-card rounded-[16px] p-4 sm:p-5 mt-4">
               <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
                 <div>
                   <div className="flex items-center gap-2">
-                    <Receipt className="w-5 h-5 text-red-600 dark:text-red-400" />
-                    <span className="text-sm font-medium text-gray-700 dark:text-slate-300 font-battambang">
+                    <Receipt className="w-4 h-4 text-rose-600 dark:text-rose-400" />
+                    <span className="text-sm font-medium text-[var(--wsd-text-secondary)] font-battambang">
                       សរុបការចំណាយក្នុងកម្មវិធីបុណ្យទាំងអស់ ({filteredRecords.length} មុខចំណាយ)
                     </span>
                   </div>
-                  <div className="text-2xl sm:text-3xl font-rajdhani font-bold text-red-600 dark:text-red-400 mt-1">
+                  <div className="text-2xl sm:text-3xl font-rajdhani font-bold text-rose-600 dark:text-rose-400 mt-1 tabular-nums">
                     {formatCurrency(totalAmount)}
                   </div>
-                  <p className="text-xs text-gray-500 dark:text-slate-400 font-battambang mt-1">
+                  <p className="text-xs text-[var(--wsd-text-muted)] font-battambang mt-1">
                     សមមូលជាអក្សរ៖ {khmerNumberToWords(totalAmount)}
                   </p>
                 </div>
                 <div className="flex items-center gap-2">
                   <button
                     onClick={() => setShowExpenseReportModal(true)}
-                    className="flex items-center justify-center gap-2 w-full sm:w-auto px-5 py-2.5 bg-red-600 hover:bg-red-700 text-white rounded-xl text-sm font-medium font-battambang transition-colors shadow-sm cursor-pointer"
+                    className="flex items-center justify-center gap-2 w-full sm:w-auto px-5 py-2.5 bg-[var(--wsd-accent)] hover:bg-[var(--wsd-accent-strong)] text-[var(--wsd-accent-fg)] rounded-xl text-sm font-medium font-battambang transition-colors cursor-pointer"
                   >
                     <Printer className="w-4 h-4" />
                     <span>ចេញរបាយការណ៍ចំណាយផ្លូវការ</span>
@@ -1266,55 +1236,53 @@ export default function NameLists({ userRole, onManageNameLists }: { userRole?: 
           )}
 
           {selectedCategory?.name === 'បញ្ជីឈ្មោះបុណ្យផ្កា' && filteredRecords.length > 0 && (
-            <div className="bg-white dark:bg-[#10252C] rounded-xl shadow-none dark:shadow-none border border-[#EAE6DC] dark:border-teal-900/40 overflow-hidden mt-6 mb-8">
-              <div className="bg-[#F8F6F0] dark:bg-[#0D2026] p-3 flex justify-between items-center border-b border-[#EAE6DC] dark:border-teal-900/40">
-                <span className="text-sm font-medium text-[#3B555C] dark:text-slate-300">បច្ច័យសរុប</span>
-                <span className="text-[#163F48] dark:text-[#E2BD42] font-semibold">{formatCurrency(totalAmount)}</span>
+            <div className="wsd-matte-card rounded-[16px] overflow-hidden mt-5 mb-6">
+              <div className="p-3.5 flex justify-between items-center">
+                <span className="text-sm font-medium text-[var(--wsd-text-secondary)]">បច្ច័យសរុប</span>
+                <span className="font-rajdhani text-base font-bold text-[var(--wsd-heading)] tabular-nums">{formatCurrency(totalAmount)}</span>
               </div>
             </div>
           )}
 
           {selectedCategory?.name === 'ទិញកណ្ដឹងដាក់ដំបូលព្រះវិហារ' && filteredRecords.length > 0 && (
-            <div className="bg-white dark:bg-[#10252C] rounded-xl shadow-none dark:shadow-none border border-[#EAE6DC] dark:border-teal-900/40 overflow-hidden mt-6 mb-8">
-              <div className="bg-[#F8F6F0] dark:bg-[#0D2026] p-3 flex justify-between items-center border-b border-[#EAE6DC] dark:border-teal-900/40">
-                <span className="text-sm font-medium text-[#3B555C] dark:text-slate-300">បច្ច័យសរុប</span>
-                <span className="text-[#163F48] dark:text-[#E2BD42] font-semibold">{formatCurrency(totalAmount)}</span>
+            <div className="wsd-matte-card rounded-[16px] overflow-hidden mt-5 mb-6 divide-y divide-[var(--wsd-hairline)]">
+              <div className="p-3.5 flex justify-between items-center">
+                <span className="text-sm font-medium text-[var(--wsd-text-secondary)]">បច្ច័យសរុប</span>
+                <span className="font-rajdhani font-bold text-[var(--wsd-heading)] tabular-nums">{formatCurrency(totalAmount)}</span>
               </div>
-              <div className="bg-white dark:bg-[#10252C] p-3 flex justify-between items-center border-b border-[#EAE6DC] dark:border-teal-900/40">
-                <span className="text-sm font-medium text-[#3B555C] dark:text-slate-300">ចំណាយជាវកណ្ដឹង ៤ (មួយស្មើ 55$) សរុប</span>
-                <span className="text-[#982B2B] dark:text-rose-400 font-semibold">890,000៛</span>
+              <div className="p-3.5 flex justify-between items-center">
+                <span className="text-sm font-medium text-[var(--wsd-text-secondary)]">ចំណាយជាវកណ្ដឹង ៤ (មួយស្មើ 55$) សរុប</span>
+                <span className="font-rajdhani font-bold text-rose-600 dark:text-rose-400 tabular-nums">890,000៛</span>
               </div>
-              <div className="bg-[#F8F6F0] dark:bg-[#0D2026] p-3 flex justify-between items-center">
-                <span className="text-sm text-[#12323A] dark:text-slate-200 font-medium">បច្ច័យនៅសល់</span>
-                <span className="text-emerald-700 dark:text-emerald-400 font-semibold">{formatCurrency(totalAmount - 890000)}</span>
+              <div className="p-3.5 flex justify-between items-center">
+                <span className="text-sm text-[var(--wsd-heading)] font-medium">បច្ច័យនៅសល់</span>
+                <span className="font-rajdhani font-bold text-emerald-700 dark:text-emerald-400 tabular-nums">{formatCurrency(totalAmount - 890000)}</span>
               </div>
             </div>
           )}
 
           {selectedCategory?.name === 'ទិញកម្រាលព្រំ (វគ្គ១)' && filteredRecords.length > 0 && (
-            <div className="bg-white dark:bg-[#10252C] rounded-xl shadow-none dark:shadow-none border border-[#EAE6DC] dark:border-teal-900/40 overflow-hidden mt-6 mb-8">
-              <div className="bg-[#F8F6F0] dark:bg-[#0D2026] p-3 flex justify-between items-center border-b border-[#EAE6DC] dark:border-teal-900/40">
-                <span className="text-sm font-medium text-[#3B555C] dark:text-slate-300">បច្ច័យសរុប</span>
-                <span className="text-[#163F48] dark:text-[#E2BD42] font-semibold">{formatCurrency(totalAmount)}</span>
+            <div className="wsd-matte-card rounded-[16px] overflow-hidden mt-5 mb-6 divide-y divide-[var(--wsd-hairline)]">
+              <div className="p-3.5 flex justify-between items-center">
+                <span className="text-sm font-medium text-[var(--wsd-text-secondary)]">បច្ច័យសរុប</span>
+                <span className="font-rajdhani font-bold text-[var(--wsd-heading)] tabular-nums">{formatCurrency(totalAmount)}</span>
               </div>
-              <div className="bg-white dark:bg-[#10252C] p-3 flex flex-col gap-1 border-b border-[#EAE6DC] dark:border-teal-900/40">
-                <div className="flex justify-between items-center">
-                   <span className="text-sm font-medium text-[#3B555C] dark:text-slate-300">ចំណាយទិញព្រំ (១ដុំ 2m x 25m = ៤២ម៉ឺន) ២ដុំ អស់</span>
-                   <span className="text-[#982B2B] dark:text-rose-400 font-semibold">840,000៛</span>
-                </div>
+              <div className="p-3.5 flex justify-between items-center">
+                <span className="text-sm font-medium text-[var(--wsd-text-secondary)]">ចំណាយទិញព្រំ (១ដុំ 2m x 25m = ៤២ម៉ឺន) ២ដុំ អស់</span>
+                <span className="font-rajdhani font-bold text-rose-600 dark:text-rose-400 tabular-nums">840,000៛</span>
               </div>
-              <div className="bg-[#F8F6F0] dark:bg-[#0D2026] p-3 flex justify-between items-center">
-                <span className="text-sm text-[#12323A] dark:text-slate-200 font-medium">បច្ច័យនៅសល់</span>
-                <span className="text-emerald-700 dark:text-emerald-400 font-semibold">{formatCurrency(totalAmount - 840000)}</span>
+              <div className="p-3.5 flex justify-between items-center">
+                <span className="text-sm text-[var(--wsd-heading)] font-medium">បច្ច័យនៅសល់</span>
+                <span className="font-rajdhani font-bold text-emerald-700 dark:text-emerald-400 tabular-nums">{formatCurrency(totalAmount - 840000)}</span>
               </div>
             </div>
           )}
 
           {selectedCategory?.name === 'ទិញកម្រាលព្រំ (វគ្គ២)' && filteredRecords.length > 0 && (
-            <div className="bg-white dark:bg-[#10252C] rounded-xl shadow-none dark:shadow-none border border-gray-200 dark:border-slate-700 overflow-hidden mt-6 mb-8">
-              <div className="bg-[#F8F6F0] p-3 flex justify-between items-center">
-                <span className="text-sm font-medium text-gray-700 dark:text-slate-300">សរុប</span>
-                <span className=" text-teal-900">{formatCurrency(totalAmount)}</span>
+            <div className="wsd-matte-card rounded-[16px] overflow-hidden mt-5 mb-6">
+              <div className="p-3.5 flex justify-between items-center">
+                <span className="text-sm font-medium text-[var(--wsd-text-secondary)]">សរុប</span>
+                <span className="font-rajdhani font-bold text-[var(--wsd-heading)] tabular-nums">{formatCurrency(totalAmount)}</span>
               </div>
             </div>
           )}
@@ -1328,7 +1296,7 @@ export default function NameLists({ userRole, onManageNameLists }: { userRole?: 
           animate={{ opacity: 1 }}
           exit={{ opacity: 0 }}
           onClick={() => setIsRecordModalOpen(false)}
-          className="fixed inset-0 bg-[#031F18]/55 dark:bg-black/65 backdrop-blur-md z-[100] flex items-end sm:items-center justify-center p-0 sm:p-4"
+          className="fixed inset-0 bg-black/55 backdrop-blur-sm z-[100] flex items-end sm:items-center justify-center p-0 sm:p-4"
         >
           <motion.div
             initial={{ y: "100%", opacity: 0, scale: 0.95 }}
@@ -1336,15 +1304,15 @@ export default function NameLists({ userRole, onManageNameLists }: { userRole?: 
             exit={{ y: "100%", opacity: 0, scale: 0.95 }}
             transition={{ type: "spring", bounce: 0.25, duration: 0.4 }}
             onClick={(e) => e.stopPropagation()}
-            className="bg-white dark:bg-[#10252C] rounded-t-3xl sm:rounded-2xl w-full max-w-lg md:max-w-2xl overflow-hidden shadow-2xl flex flex-col max-h-[90vh]"
+            className="bg-[var(--wsd-surface)] border border-[var(--wsd-border)] rounded-t-[1.75rem] sm:rounded-2xl w-full max-w-lg md:max-w-2xl overflow-hidden flex flex-col max-h-[90vh]"
           >
-            <div className="bg-white dark:bg-[#10252C] p-5 flex justify-between items-center border-b border-[#EAE6DC] dark:border-teal-900/40">
-              <h3 className="text-lg sm:text-xl font-battambang font-medium text-gray-900 dark:text-white">
+            <div className="p-5 flex justify-between items-center border-b border-[var(--wsd-hairline)]">
+              <h3 className="text-base sm:text-lg font-title text-[var(--wsd-heading)] truncate pr-2">
                 {editingRecord ? `${t('list_edit_title')} - ${selectedCategory?.name}` : `${t('list_add_title')} - ${selectedCategory?.name}`}
               </h3>
               <button 
                 onClick={() => setIsRecordModalOpen(false)}
-                className="p-2 hover:bg-gray-100 dark:hover:bg-slate-800 text-gray-500 dark:text-slate-400 rounded-full transition-colors focus:outline-none"
+                className="p-2 text-[var(--wsd-text-muted)] hover:text-[var(--wsd-heading)] rounded-full transition-colors focus:outline-none cursor-pointer"
               >
                 <X className="w-5 h-5" />
               </button>
@@ -1353,7 +1321,7 @@ export default function NameLists({ userRole, onManageNameLists }: { userRole?: 
             <div className="p-5 md:p-6 space-y-4 overflow-y-auto flex-1">
               {isExpenseList && (
                 <div>
-                  <label className="block text-xs font-medium text-gray-500 dark:text-slate-400 mb-1.5 font-battambang">
+                  <label className="block text-xs font-medium text-[var(--wsd-text-muted)] mb-1.5 font-battambang">
                     ជ្រើសរើសមុខចំណាយរហ័ស (ចុចដើម្បីបំពេញស្វ័យប្រវត្តិ)៖
                   </label>
                   <div className="flex flex-wrap gap-1.5 max-h-24 overflow-y-auto pr-1">
@@ -1374,7 +1342,7 @@ export default function NameLists({ userRole, onManageNameLists }: { userRole?: 
                         key={item}
                         type="button"
                         onClick={() => setName(item.replace(/^[^\s]+\s/, ''))}
-                        className="text-xs px-2.5 py-1 rounded-lg border border-gray-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-gray-700 dark:text-slate-300 hover:border-amber-500 hover:text-amber-600 dark:hover:text-amber-400 transition-colors font-battambang cursor-pointer"
+                        className="text-xs px-2.5 py-1 rounded-lg border border-[var(--wsd-border)] bg-transparent text-[var(--wsd-text-secondary)] hover:border-[var(--wsd-accent)] hover:text-[var(--wsd-heading)] transition-colors font-battambang cursor-pointer"
                       >
                         {item}
                       </button>
@@ -1387,7 +1355,7 @@ export default function NameLists({ userRole, onManageNameLists }: { userRole?: 
                 <div className="space-y-3.5">
                   {dynamicSchema.map((col) => (
                     <div key={col.key}>
-                      <label className="block text-sm font-medium text-gray-700 dark:text-slate-300 mb-1.5 font-battambang">
+                      <label className="block text-sm font-medium text-[var(--wsd-text-secondary)] mb-1.5 font-battambang">
                         {col.label}
                       </label>
                       <input
@@ -1404,9 +1372,9 @@ export default function NameLists({ userRole, onManageNameLists }: { userRole?: 
                           if (col.role === 'note') setNote(val);
                           if (col.role === 'referrer') setReferrer(val);
                         }}
-                        className={`w-full border border-gray-300 dark:border-slate-600 bg-white dark:bg-slate-800 text-gray-900 dark:text-white rounded-xl px-4 py-2.5 focus:outline-none focus:ring-2 focus:ring-[#163F48] ${
+                        className={`w-full border border-[var(--wsd-border)] bg-transparent text-[var(--wsd-heading)] placeholder:text-[var(--wsd-text-muted)] rounded-xl px-4 py-2.5 focus:outline-none focus:border-[var(--wsd-accent)] transition-colors ${
                           col.type === 'currency' || col.type === 'number'
-                            ? 'font-rajdhani font-semibold text-base'
+                            ? 'font-rajdhani font-semibold text-base tabular-nums'
                             : 'font-battambang text-[14.5px]'
                         }`}
                         placeholder={col.label}
@@ -1417,28 +1385,28 @@ export default function NameLists({ userRole, onManageNameLists }: { userRole?: 
               ) : (
                 <>
                   <div>
-                    <label className="block text-sm font-medium text-gray-700 dark:text-slate-300 mb-1.5 font-battambang">
+                    <label className="block text-sm font-medium text-[var(--wsd-text-secondary)] mb-1.5 font-battambang">
                       {isExpenseList ? 'មុខទំនិញ ឬការចំណាយ' : t('list_name')}
                     </label>
                     <textarea
                       rows={2}
                       value={name}
                       onChange={(e) => setName(e.target.value)}
-                      className="w-full border border-gray-300 dark:border-slate-600 bg-white dark:bg-slate-800 text-gray-900 dark:text-white rounded-xl px-4 py-2.5 focus:outline-none focus:ring-2 focus:ring-[#163F48] font-battambang text-[14.5px] leading-relaxed resize-y min-h-[58px]"
+                      className="w-full border border-[var(--wsd-border)] bg-transparent text-[var(--wsd-heading)] placeholder:text-[var(--wsd-text-muted)] rounded-xl px-4 py-2.5 focus:outline-none focus:border-[var(--wsd-accent)] transition-colors font-battambang text-[14.5px] leading-relaxed resize-y min-h-[58px]"
                       placeholder={isExpenseList ? 'ឧ. ជួលរោង តុ កៅអី, ថ្លៃចង្ហាន់...' : t('list_name_ph')}
                     />
                   </div>
 
                   {isExpenseList && (
                     <div>
-                      <label className="block text-sm font-medium text-gray-700 dark:text-slate-300 mb-1.5 font-battambang">
+                      <label className="block text-sm font-medium text-[var(--wsd-text-secondary)] mb-1.5 font-battambang">
                         អ្នកចាត់ចែង ឬអ្នកទិញ / អ្នកទទួលប្រាក់
                       </label>
                       <input
                         type="text"
                         value={referrer}
                         onChange={(e) => setReferrer(e.target.value)}
-                        className="w-full border border-gray-300 dark:border-slate-600 bg-white dark:bg-slate-800 text-gray-900 dark:text-white rounded-xl px-4 py-2.5 focus:outline-none focus:ring-2 focus:ring-[#163F48] font-battambang text-[14.5px]"
+                        className="w-full border border-[var(--wsd-border)] bg-transparent text-[var(--wsd-heading)] placeholder:text-[var(--wsd-text-muted)] rounded-xl px-4 py-2.5 focus:outline-none focus:border-[var(--wsd-accent)] transition-colors font-battambang text-[14.5px]"
                         placeholder="ឧ. គណៈកម្មការវត្ត, លោកអាចារ្យ, ជាង..."
                       />
                     </div>
@@ -1447,26 +1415,26 @@ export default function NameLists({ userRole, onManageNameLists }: { userRole?: 
                   {isKathina && (
                     <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                       <div>
-                        <label className="block text-sm font-medium text-gray-700 dark:text-slate-300 mb-1.5 font-battambang">
+                        <label className="block text-sm font-medium text-[var(--wsd-text-secondary)] mb-1.5 font-battambang">
                           ត្រៃ/លៀង
                         </label>
                         <input
                           type="text"
                           value={traiLiang}
                           onChange={(e) => setTraiLiang(e.target.value)}
-                          className="w-full border border-gray-300 dark:border-slate-600 bg-white dark:bg-slate-800 text-gray-900 dark:text-white rounded-xl px-4 py-2.5 focus:outline-none focus:ring-2 focus:ring-[#163F48] font-battambang"
+                          className="w-full border border-[var(--wsd-border)] bg-transparent text-[var(--wsd-heading)] placeholder:text-[var(--wsd-text-muted)] rounded-xl px-4 py-2.5 focus:outline-none focus:border-[var(--wsd-accent)] transition-colors font-battambang"
                           placeholder="បញ្ជាក់ត្រៃ ឬលៀង..."
                         />
                       </div>
                       <div>
-                        <label className="block text-sm font-medium text-gray-700 dark:text-slate-300 mb-1.5 font-battambang">
+                        <label className="block text-sm font-medium text-[var(--wsd-text-secondary)] mb-1.5 font-battambang">
                           ផ្សេងៗ
                         </label>
                         <input
                           type="text"
                           value={others}
                           onChange={(e) => setOthers(e.target.value)}
-                          className="w-full border border-gray-300 dark:border-slate-600 bg-white dark:bg-slate-800 text-gray-900 dark:text-white rounded-xl px-4 py-2.5 focus:outline-none focus:ring-2 focus:ring-[#163F48] font-battambang"
+                          className="w-full border border-[var(--wsd-border)] bg-transparent text-[var(--wsd-heading)] placeholder:text-[var(--wsd-text-muted)] rounded-xl px-4 py-2.5 focus:outline-none focus:border-[var(--wsd-accent)] transition-colors font-battambang"
                           placeholder="កំណត់សម្គាល់ផ្សេងៗ..."
                         />
                       </div>
@@ -1474,7 +1442,7 @@ export default function NameLists({ userRole, onManageNameLists }: { userRole?: 
                   )}
                   
                   <div>
-                    <label className="block text-sm font-medium text-gray-700 dark:text-slate-300 mb-1.5 font-battambang">
+                    <label className="block text-sm font-medium text-[var(--wsd-text-secondary)] mb-1.5 font-battambang">
                       {isExpenseList ? 'ចំនួនទឹកប្រាក់ចំណាយ (រៀល)' : (isKathina ? 'ថវិកា / ចំនួនទឹកប្រាក់ (រៀល) - បើមាន' : t('list_amount'))}
                     </label>
                     <input
@@ -1485,20 +1453,20 @@ export default function NameLists({ userRole, onManageNameLists }: { userRole?: 
                         setAmount(val);
                         if (!isExpenseList && Number(val) >= 100000) setIs100kDonor(true);
                       }}
-                      className="w-full border border-gray-300 dark:border-slate-600 bg-white dark:bg-slate-800 text-gray-900 dark:text-white rounded-xl px-4 py-2.5 focus:outline-none focus:ring-2 focus:ring-[#163F48] font-rajdhani font-semibold text-base"
+                      className="w-full border border-[var(--wsd-border)] bg-transparent text-[var(--wsd-heading)] placeholder:text-[var(--wsd-text-muted)] rounded-xl px-4 py-2.5 focus:outline-none focus:border-[var(--wsd-accent)] transition-colors font-rajdhani font-semibold text-base tabular-nums"
                       placeholder={t('list_amount_ph')}
                     />
                   </div>
 
                   <div>
-                    <label className="block text-sm font-medium text-gray-700 dark:text-slate-300 mb-1.5 font-battambang">
+                    <label className="block text-sm font-medium text-[var(--wsd-text-secondary)] mb-1.5 font-battambang">
                       {isExpenseList ? 'កំណត់សម្គាល់បន្ថែម ឬលេខប័ណ្ណទូទាត់' : 'ចំណាំ ឬទីលំនៅ (ភូមិ/ឃុំ/ស្រុក)'}
                     </label>
                     <input
                       type="text"
                       value={note}
                       onChange={(e) => setNote(e.target.value)}
-                      className="w-full border border-gray-300 dark:border-slate-600 bg-white dark:bg-slate-800 text-gray-900 dark:text-white rounded-xl px-4 py-2.5 focus:outline-none focus:ring-2 focus:ring-[#163F48] font-battambang text-[14.5px]"
+                      className="w-full border border-[var(--wsd-border)] bg-transparent text-[var(--wsd-heading)] placeholder:text-[var(--wsd-text-muted)] rounded-xl px-4 py-2.5 focus:outline-none focus:border-[var(--wsd-accent)] transition-colors font-battambang text-[14.5px]"
                       placeholder={isExpenseList ? 'ឧ. បង់ថ្លៃរួច, មានវិក្កយបត្រ...' : 'ឧ. ច្រាត់, ត្រពាំងវិហារ, ភ្នំពេញ...'}
                     />
                   </div>
@@ -1506,28 +1474,28 @@ export default function NameLists({ userRole, onManageNameLists }: { userRole?: 
               )}
 
               {!isExpenseList && (
-                <div className="flex items-center gap-3 p-3.5 rounded-xl border border-gray-200 dark:border-slate-700 bg-transparent">
+                <div className="flex items-center gap-3 p-3.5 rounded-xl border border-[var(--wsd-border)] bg-transparent">
                   <input 
                     type="checkbox" 
                     id="is100kDonor" 
                     checked={is100kDonor}
                     onChange={(e) => setIs100kDonor(e.target.checked)}
-                    className="w-5 h-5 rounded text-[#163F48] focus:ring-[#163F48] border-gray-300 dark:border-slate-600 bg-white dark:bg-slate-800 cursor-pointer"
+                    className="w-5 h-5 rounded accent-[var(--wsd-accent)] cursor-pointer"
                   />
-                  <label htmlFor="is100kDonor" className="text-[14px] font-battambang text-gray-700 dark:text-slate-200 select-none cursor-pointer">
+                  <label htmlFor="is100kDonor" className="text-[14px] font-battambang text-[var(--wsd-heading)] select-none cursor-pointer">
                     ថវិកាកម្រិតខ្ពស់
                   </label>
                 </div>
               )}
 
               {!editingRecord && (
-                <div className="flex items-center gap-3 p-3.5 rounded-xl border border-gray-200 dark:border-slate-700 bg-transparent">
+                <div className="flex items-center gap-3 p-3.5 rounded-xl border border-[var(--wsd-border)] bg-transparent">
                   <div className="flex-shrink-0">
-                    <Bell className="w-5 h-5 text-gray-500 dark:text-slate-400" />
+                    <Bell className="w-5 h-5 text-[var(--wsd-text-muted)]" />
                   </div>
                   <div className="flex-1">
-                    <h4 className="text-sm sm:text-[15px] font-battambang text-gray-900 dark:text-white">ជូនដំណឹងជាសាធារណៈ</h4>
-                    <p className="text-[12px] font-battambang text-gray-500 dark:text-slate-400">
+                    <h4 className="text-sm sm:text-[15px] font-battambang text-[var(--wsd-heading)]">ជូនដំណឹងជាសាធារណៈ</h4>
+                    <p className="text-[12px] font-battambang text-[var(--wsd-text-muted)]">
                       {isExpenseList ? 'អ្នកគ្រប់គ្នានឹងទទួលបានការជូនដំណឹងពីការចំណាយនេះ' : 'អ្នកគ្រប់គ្នានឹងទទួលបានការជូនដំណឹងពីទិន្នន័យនេះ'}
                     </p>
                   </div>
@@ -1538,16 +1506,16 @@ export default function NameLists({ userRole, onManageNameLists }: { userRole?: 
                       checked={notifyPublic}
                       onChange={(e) => setNotifyPublic(e.target.checked)}
                     />
-                    <div className="w-11 h-6 bg-gray-200 peer-focus:outline-none rounded-full peer dark:bg-gray-700 peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-gray-300 after:border after:rounded-full after:h-5 after:w-5 after:transition-all dark:border-gray-600 peer-checked:bg-[#163F48]"></div>
+                    <div className="w-11 h-6 bg-black/15 dark:bg-white/15 peer-focus:outline-none rounded-full peer peer-checked:after:translate-x-full after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white dark:after:bg-[#111514] after:rounded-full after:h-5 after:w-5 after:transition-all peer-checked:bg-[var(--wsd-accent)]"></div>
                   </label>
                 </div>
               )}
             </div>
             
-            <div className="p-5 border-t border-[#EAE6DC] dark:border-teal-900/40 bg-gray-50 dark:bg-slate-800/50 flex gap-3">
+            <div className="p-5 border-t border-[var(--wsd-hairline)] flex gap-3">
               <button
                 onClick={() => setIsRecordModalOpen(false)}
-                className="flex-1 py-3 px-4 bg-white dark:bg-[#10252C] border border-gray-200 dark:border-slate-700 text-gray-700 dark:text-slate-300 rounded-xl text-[15px] font-battambang hover:bg-gray-50 dark:hover:bg-slate-800/50 transition-colors focus:outline-none"
+                className="flex-1 py-3 px-4 bg-transparent border border-[var(--wsd-border)] text-[var(--wsd-heading)] rounded-xl text-[15px] font-battambang hover:bg-black/[0.03] dark:hover:bg-white/[0.04] transition-colors focus:outline-none cursor-pointer"
               >
                 {t('list_cancel')}
               </button>
@@ -1560,7 +1528,7 @@ export default function NameLists({ userRole, onManageNameLists }: { userRole?: 
                     ? !Object.values(customCells).some((v) => v.trim().length > 0)
                     : !name.trim() || (!isKathina && !amount.trim()))
                 }
-                className="flex-1 py-3 px-4 bg-[#163F48] text-white rounded-xl text-[15px] font-battambang hover:bg-[#12323A] shadow-md shadow-[#163F48]/20 transition-all disabled:opacity-50 disabled:cursor-not-allowed flex items-center justify-center gap-2 focus:outline-none cursor-pointer"
+                className="flex-1 py-3 px-4 bg-[var(--wsd-accent)] hover:bg-[var(--wsd-accent-strong)] text-[var(--wsd-accent-fg)] rounded-xl text-[15px] font-medium font-battambang transition-all disabled:opacity-50 disabled:cursor-not-allowed flex items-center justify-center gap-2 focus:outline-none cursor-pointer"
               >
                 {isSaving ? (
                   <Loader2 className="w-5 h-5 animate-spin" />
@@ -1950,14 +1918,14 @@ export default function NameLists({ userRole, onManageNameLists }: { userRole?: 
                 </div>
                   </div>
                 </div>
-              <div className="p-4 sm:p-6 bg-white border-t border-gray-200 shrink-0 flex flex-wrap sm:flex-nowrap gap-2 sm:gap-3 z-10 relative shadow-[0_-4px_15px_rgba(0,0,0,0.03)]">
+              <div className="p-4 sm:p-5 bg-[var(--wsd-surface)] border-t border-[var(--wsd-hairline)] shrink-0 flex flex-wrap sm:flex-nowrap gap-2 sm:gap-3 z-10 relative">
                 <button
                   onClick={handleShareCertificate}
                   disabled={downloadingType !== null}
-                  className="flex-1 py-3 px-2 sm:px-4 bg-gray-100 text-gray-700 rounded-xl text-[13px] sm:text-[14px] hover:bg-gray-200 transition-all flex items-center justify-center gap-1.5 sm:gap-2 focus:outline-none disabled:opacity-70"
+                  className="flex-1 py-2.5 px-2 sm:px-4 bg-transparent border border-[var(--wsd-border)] text-[var(--wsd-heading)] rounded-xl text-[13px] sm:text-[14px] hover:bg-black/[0.03] dark:hover:bg-white/[0.04] transition-all flex items-center justify-center gap-1.5 sm:gap-2 focus:outline-none disabled:opacity-70 cursor-pointer"
                 >
                   {downloadingType === 'share' ? (
-                    <Loader2 className="w-4 h-4 sm:w-[18px] sm:h-[18px] animate-spin text-[#163F48] dark:text-[#E2BD42]" />
+                    <Loader2 className="w-4 h-4 sm:w-[18px] sm:h-[18px] animate-spin" />
                   ) : (
                     <Share2 className="w-4 h-4 sm:w-[18px] sm:h-[18px]" />
                   )}
@@ -1966,10 +1934,10 @@ export default function NameLists({ userRole, onManageNameLists }: { userRole?: 
                 <button
                   onClick={handleDownloadPDF}
                   disabled={downloadingType !== null}
-                  className="flex-1 py-3 px-2 sm:px-4 bg-gray-100 text-gray-700 rounded-xl text-[13px] sm:text-[14px] hover:bg-gray-200 transition-all flex items-center justify-center gap-1.5 sm:gap-2 focus:outline-none disabled:opacity-70"
+                  className="flex-1 py-2.5 px-2 sm:px-4 bg-transparent border border-[var(--wsd-border)] text-[var(--wsd-heading)] rounded-xl text-[13px] sm:text-[14px] hover:bg-black/[0.03] dark:hover:bg-white/[0.04] transition-all flex items-center justify-center gap-1.5 sm:gap-2 focus:outline-none disabled:opacity-70 cursor-pointer"
                 >
                   {downloadingType === 'pdf' ? (
-                    <Loader2 className="w-4 h-4 sm:w-[18px] sm:h-[18px] animate-spin text-[#163F48] dark:text-[#E2BD42]" />
+                    <Loader2 className="w-4 h-4 sm:w-[18px] sm:h-[18px] animate-spin" />
                   ) : (
                     <Download className="w-4 h-4 sm:w-[18px] sm:h-[18px]" />
                   )}
@@ -1978,7 +1946,7 @@ export default function NameLists({ userRole, onManageNameLists }: { userRole?: 
                 <button
                   onClick={handleDownloadCertificate}
                   disabled={downloadingType !== null}
-                  className="flex-[2] sm:flex-1 py-3 px-2 sm:px-4 bg-[#163F48] text-white rounded-xl text-[13px] sm:text-[14px] hover:bg-[#12323A] shadow-none shadow-[#163F48]/20 transition-all flex items-center justify-center gap-1.5 sm:gap-2 focus:outline-none disabled:opacity-70 w-full sm:w-auto cursor-pointer"
+                  className="flex-[2] sm:flex-1 py-2.5 px-2 sm:px-4 bg-[var(--wsd-accent)] hover:bg-[var(--wsd-accent-strong)] text-[var(--wsd-accent-fg)] rounded-xl text-[13px] sm:text-[14px] font-medium transition-all flex items-center justify-center gap-1.5 sm:gap-2 focus:outline-none disabled:opacity-70 w-full sm:w-auto cursor-pointer"
                 >
                   {downloadingType === 'image' ? (
                     <Loader2 className="w-4 h-4 sm:w-[18px] sm:h-[18px] animate-spin" />
@@ -1999,12 +1967,10 @@ export default function NameLists({ userRole, onManageNameLists }: { userRole?: 
             initial={{ opacity: 0, y: 50, scale: 0.9 }}
             animate={{ opacity: 1, y: 0, scale: 1 }}
             exit={{ opacity: 0, y: 50, scale: 0.9 }}
-            className="fixed bottom-24 left-1/2 -translate-x-1/2 z-[100] bg-zinc-900 text-white px-5 py-3 rounded-full shadow-2xl flex items-center space-x-3"
+            className="fixed bottom-24 left-1/2 -translate-x-1/2 z-[100] bg-[var(--wsd-bg)]/95 backdrop-blur-xl border border-[var(--wsd-border)] text-[var(--wsd-heading)] px-4 py-2.5 rounded-xl flex items-center gap-2.5"
           >
-            <div className="bg-emerald-500 rounded-full p-1">
-              <Check className="w-4 h-4 sm:w-[18px] sm:h-[18px] text-white" />
-            </div>
-            <span className="font-medium text-sm font-battambang">បានរៀបចំរូបភាពសម្រាប់ទាញយក។</span>
+            <Check className="w-4 h-4 text-[var(--wsd-accent)] shrink-0" />
+            <span className="font-medium text-xs sm:text-sm font-battambang">បានរៀបចំរូបភាពសម្រាប់ទាញយក។</span>
           </motion.div>
         )}
       </>

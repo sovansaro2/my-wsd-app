@@ -15,6 +15,7 @@ import eventsRoutes from "./server/routers/events";
 import pushRoutes from "./server/routers/push";
 import donationsRoutes from "./server/routers/donations";
 import structureRoutes from "./server/routers/structure";
+import aiRoutes from "./server/routers/ai";
 import { getServerPaymentSafety, getServerSupabaseDiagnostics } from "./server/config";
 import { buildServerCspHeader } from "./server/csp";
 
@@ -150,6 +151,7 @@ async function startServer() {
   app.use("/api/push", pushRoutes);
   app.use("/api/donations", donationsRoutes);
   app.use("/api/structure", structureRoutes);
+  app.use("/api/ai", aiRoutes);
 
   if (process.env.NODE_ENV !== "production") {
     // Evict any previously installed VitePWA dev-sw.js in DEV preview browsers so stale

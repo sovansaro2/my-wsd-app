@@ -686,85 +686,81 @@ export default function DonationsPage({
   return (
     <div className="w-full max-w-4xl mx-auto flex flex-col pb-12 md:pb-6 font-battambang transition-colors duration-200">
       <div className="w-full space-y-4">
-        {/* Top Curved Backdrop + Compact Single-Row Tab Bar */}
-        <div className="relative -mx-3.5 -mt-4 px-3.5 pt-2.5 pb-1 md:mx-0 md:mt-0 md:px-0 md:pt-1 md:pb-0">
-          <EmeraldHeaderBackdrop heightClassName="h-[11rem]" />
+        {/* Compact Underline Tab Bar (Direct on Canvas — Matches Reports & Gallery) */}
+        <div className="border-b border-[var(--wsd-hairline)] overflow-x-auto no-scrollbar">
+          <div className="flex flex-nowrap items-center justify-between gap-3 min-w-max sm:min-w-0 pb-1.5">
+            <div className="flex flex-nowrap items-center gap-4 sm:gap-6">
+              <button
+                type="button"
+                onClick={() => setViewTab('donate')}
+                className={`pb-1.5 inline-flex items-center gap-1.5 text-xs sm:text-sm font-title border-b-2 transition-colors cursor-pointer whitespace-nowrap shrink-0 ${
+                  viewTab === 'donate'
+                    ? 'border-[var(--wsd-accent)] text-[var(--wsd-heading)] font-semibold'
+                    : 'border-transparent text-[var(--wsd-text-muted)] hover:text-[var(--wsd-text)]'
+                }`}
+              >
+                <BiDonateHeart className="w-4 h-4 stroke-none stroke-0 shrink-0" />
+                <span>{isKm ? 'បរិច្ចាគ' : 'Donate'}</span>
+              </button>
 
-          <div className="relative z-10 app-card rounded-[20px] px-3.5 py-2.5 sm:px-5 sm:py-3 overflow-x-auto no-scrollbar">
-            <div className="flex flex-nowrap items-center justify-between gap-3 min-w-max sm:min-w-0">
-              <div className="flex flex-nowrap items-center gap-4 sm:gap-6">
-                <button
-                  type="button"
-                  onClick={() => setViewTab('donate')}
-                  className={`py-1 inline-flex items-center gap-1.5 text-xs sm:text-sm font-semibold border-b-2 transition-colors cursor-pointer whitespace-nowrap shrink-0 ${
-                    viewTab === 'donate'
-                      ? 'border-[#0E7466] text-[#0E7466] dark:border-[#2DD4BF] dark:text-[#2DD4BF]'
-                      : 'border-transparent text-slate-500 dark:text-slate-400 hover:text-[#0F1F1B] dark:hover:text-slate-200'
-                  }`}
-                >
-                  <BiDonateHeart className="w-4 h-4 stroke-none stroke-0 shrink-0" />
-                  <span>{isKm ? 'បរិច្ចាគ' : 'Donate'}</span>
-                </button>
-
-                <button
-                  type="button"
-                  onClick={() => setViewTab('history')}
-                  className={`py-1 inline-flex items-center gap-1.5 text-xs sm:text-sm font-semibold border-b-2 transition-colors cursor-pointer whitespace-nowrap shrink-0 ${
-                    viewTab === 'history'
-                      ? 'border-[#0E7466] text-[#0E7466] dark:border-[#2DD4BF] dark:text-[#2DD4BF]'
-                      : 'border-transparent text-slate-500 dark:text-slate-400 hover:text-[#0F1F1B] dark:hover:text-slate-200'
-                  }`}
-                >
-                  <Receipt className="w-4 h-4 shrink-0" />
-                  <span>
-                    {isKm ? 'ប្រវត្តិ' : 'History'}
-                    {myDonations.length > 0 && (
-                      <span className="font-rajdhani font-bold ml-1 opacity-70">
-                        ({myDonations.length})
-                      </span>
-                    )}
-                  </span>
-                </button>
-
-                {isAdmin && (
-                  <button
-                    type="button"
-                    onClick={() => setViewTab('verify')}
-                    className={`py-1 inline-flex items-center gap-1.5 text-xs sm:text-sm font-semibold border-b-2 transition-colors cursor-pointer whitespace-nowrap shrink-0 ${
-                      viewTab === 'verify'
-                        ? 'border-[#0E7466] text-[#0E7466] dark:border-[#2DD4BF] dark:text-[#2DD4BF]'
-                        : 'border-transparent text-slate-500 dark:text-slate-400 hover:text-[#0F1F1B] dark:hover:text-slate-200'
-                    }`}
-                  >
-                    <ShieldCheck className="w-4 h-4 shrink-0" />
-                    <span>
-                      {isKm ? 'ផ្ទៀងផ្ទាត់' : 'Verify'}
-                      {pendingCount > 0 && (
-                        <span className="font-rajdhani font-bold ml-1 text-amber-600 dark:text-amber-400">
-                          ({pendingCount})
-                        </span>
-                      )}
+              <button
+                type="button"
+                onClick={() => setViewTab('history')}
+                className={`pb-1.5 inline-flex items-center gap-1.5 text-xs sm:text-sm font-title border-b-2 transition-colors cursor-pointer whitespace-nowrap shrink-0 ${
+                  viewTab === 'history'
+                    ? 'border-[var(--wsd-accent)] text-[var(--wsd-heading)] font-semibold'
+                    : 'border-transparent text-[var(--wsd-text-muted)] hover:text-[var(--wsd-text)]'
+                }`}
+              >
+                <Receipt className="w-4 h-4 shrink-0" />
+                <span>
+                  {isKm ? 'ប្រវត្តិ' : 'History'}
+                  {myDonations.length > 0 && (
+                    <span className="font-rajdhani font-bold ml-1 opacity-75">
+                      ({myDonations.length})
                     </span>
-                  </button>
-                )}
-              </div>
+                  )}
+                </span>
+              </button>
 
               {isAdmin && (
                 <button
                   type="button"
-                  disabled={paymentsDisabled}
-                  onClick={() => {
-                    if (paymentsDisabled) return;
-                    setConfigDraft(khqrConfig);
-                    setShowConfigModal(true);
-                  }}
-                  className="inline-flex items-center gap-1 text-xs font-semibold text-[#0E7466] dark:text-[#2DD4BF] hover:opacity-80 cursor-pointer disabled:opacity-45 disabled:cursor-not-allowed whitespace-nowrap shrink-0 ml-auto"
+                  onClick={() => setViewTab('verify')}
+                  className={`pb-1.5 inline-flex items-center gap-1.5 text-xs sm:text-sm font-title border-b-2 transition-colors cursor-pointer whitespace-nowrap shrink-0 ${
+                    viewTab === 'verify'
+                      ? 'border-[var(--wsd-accent)] text-[var(--wsd-heading)] font-semibold'
+                      : 'border-transparent text-[var(--wsd-text-muted)] hover:text-[var(--wsd-text)]'
+                  }`}
                 >
-                  <Settings2 className="w-4 h-4 shrink-0" />
-                  <span className="font-rajdhani">KHQR</span>
+                  <ShieldCheck className="w-4 h-4 shrink-0" />
+                  <span>
+                    {isKm ? 'ផ្ទៀងផ្ទាត់' : 'Verify'}
+                    {pendingCount > 0 && (
+                      <span className="font-rajdhani font-bold ml-1 text-[var(--wsd-warning)]">
+                        ({pendingCount})
+                      </span>
+                    )}
+                  </span>
                 </button>
               )}
             </div>
+
+            {isAdmin && (
+              <button
+                type="button"
+                disabled={paymentsDisabled}
+                onClick={() => {
+                  if (paymentsDisabled) return;
+                  setConfigDraft(khqrConfig);
+                  setShowConfigModal(true);
+                }}
+                className="pb-1.5 inline-flex items-center gap-1 text-xs font-semibold text-[var(--wsd-text-secondary)] hover:text-[var(--wsd-accent)] cursor-pointer disabled:opacity-45 disabled:cursor-not-allowed whitespace-nowrap shrink-0 ml-auto"
+              >
+                <Settings2 className="w-4 h-4 shrink-0" />
+                <span className="font-rajdhani">KHQR</span>
+              </button>
+            )}
           </div>
         </div>
 
@@ -772,17 +768,17 @@ export default function DonationsPage({
             TAB 1: STEP 1 — CLEAN 2x2 MERIT FUND SELECTION
             ===================================================================== */}
         {viewTab === 'donate' && (!selectedFund || paymentsDisabled) && (
-          <div className="space-y-4 animate-view-enter">
+          <div className="space-y-3.5 animate-view-enter">
             {paymentsDisabled && (
               <div
                 role="status"
-                className="app-card rounded-[18px] px-4 py-3 text-center text-xs sm:text-sm font-medium text-[#0F1F1B] dark:text-slate-200 border border-[#0E7466]/20 dark:border-teal-300/18"
+                className="wsd-matte-card rounded-[14px] px-4 py-3 text-center text-xs sm:text-sm font-medium text-[var(--wsd-text-secondary)]"
               >
                 {DEV_PAYMENTS_DISABLED_MESSAGE_KM}
               </div>
             )}
 
-            <section className="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4">
+            <section className="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-3.5">
               {MERIT_FUNDS.map((fund) => {
                 const Icon = fund.Icon;
                 return (
@@ -791,10 +787,10 @@ export default function DonationsPage({
                     type="button"
                     disabled={paymentsDisabled}
                     onClick={() => handleSelectFund(fund)}
-                    className="group app-card rounded-[20px] px-4 py-6 sm:px-5 sm:py-7 border border-[#0E7466]/20 hover:border-[#0E7466]/45 dark:border-teal-300/18 dark:hover:border-teal-300/40 flex flex-col items-center justify-center text-center gap-3 min-h-[124px] sm:min-h-[144px] transition-all active:scale-[0.97] cursor-pointer disabled:opacity-55 disabled:cursor-not-allowed disabled:active:scale-100"
+                    className="group wsd-matte-card rounded-[16px] px-4 py-6 sm:px-5 sm:py-7 hover:border-[var(--wsd-accent)]/55 flex flex-col items-center justify-center text-center gap-3 min-h-[124px] sm:min-h-[144px] transition-all active:scale-[0.98] cursor-pointer disabled:opacity-60 disabled:cursor-not-allowed disabled:active:scale-100"
                   >
-                    <Icon className="w-7 h-7 sm:w-8 sm:h-8 text-[#0E7466] dark:text-[#2DD4BF] stroke-[1.75] transition-transform group-hover:scale-105" />
-                    <span className="font-title text-[14.5px] sm:text-[15.5px] text-[#0F1F1B] dark:text-white leading-snug">
+                    <Icon className="w-7 h-7 sm:w-8 sm:h-8 text-[var(--wsd-accent)] stroke-[1.7] transition-transform group-hover:scale-105" />
+                    <span className="font-title text-[14.5px] sm:text-[15.5px] text-[var(--wsd-heading)] leading-snug">
                       {isKm ? fund.titleKm : fund.titleEn}
                     </span>
                   </button>
@@ -806,24 +802,24 @@ export default function DonationsPage({
               <button
                 type="button"
                 onClick={() => setViewTab('history')}
-                className="w-full app-card rounded-[18px] px-4 py-3.5 text-left flex items-center justify-between gap-3 hover:border-[#0E7466]/35 transition-colors cursor-pointer"
+                className="w-full wsd-matte-card rounded-[14px] px-4 py-3.5 text-left flex items-center justify-between gap-3 hover:border-[var(--wsd-accent)]/50 transition-colors cursor-pointer"
               >
                 <div className="min-w-0 flex items-center gap-2 text-xs sm:text-sm truncate">
-                  <span className="font-semibold text-[#0F1F1B] dark:text-white truncate">
+                  <span className="font-semibold text-[var(--wsd-text)] truncate">
                     {myDonations[0].fund_label}
                   </span>
-                  <span className="text-slate-300 dark:text-slate-600" aria-hidden="true">
+                  <span className="text-[var(--wsd-text-muted)]" aria-hidden="true">
                     ·
                   </span>
-                  <span className="font-rajdhani font-bold text-[#0E7466] dark:text-[#2DD4BF] tabular-nums shrink-0">
+                  <span className="font-rajdhani font-bold text-[var(--wsd-accent)] tabular-nums shrink-0">
                     {formatMoney(myDonations[0].amount, myDonations[0].currency)}
                   </span>
-                  <span className="text-slate-300 dark:text-slate-600" aria-hidden="true">
+                  <span className="text-[var(--wsd-text-muted)]" aria-hidden="true">
                     ·
                   </span>
                   <span className="text-xs shrink-0">{renderStatusInline(myDonations[0].status)}</span>
                 </div>
-                <ChevronRight className="w-4 h-4 text-slate-400 shrink-0" />
+                <ChevronRight className="w-4 h-4 text-[var(--wsd-text-muted)] shrink-0" />
               </button>
             )}
           </div>
@@ -835,17 +831,17 @@ export default function DonationsPage({
         {viewTab === 'donate' && selectedFund && !paymentsDisabled && (
           <div className="space-y-4 animate-view-enter">
             {/* Compact Selected Fund Header */}
-            <div className="app-card rounded-[18px] px-4 py-3 flex items-center justify-between gap-3">
+            <div className="wsd-matte-card rounded-[18px] px-4 py-3 flex items-center justify-between gap-3">
               <button
                 type="button"
                 onClick={() => setSelectedFund(null)}
-                className="inline-flex items-center gap-1 text-xs sm:text-sm font-semibold text-[#0E7466] dark:text-[#2DD4BF] hover:opacity-80 cursor-pointer whitespace-nowrap"
+                className="inline-flex items-center gap-1 text-xs sm:text-sm font-semibold text-[var(--wsd-accent)] hover:opacity-80 cursor-pointer whitespace-nowrap"
               >
                 <ChevronLeft className="w-4 h-4" />
                 <span>{isKm ? 'ត្រឡប់' : 'Back'}</span>
               </button>
               <div className="flex items-center gap-2 min-w-0">
-                <selectedFund.Icon className="w-4 h-4 text-[#0E7466] dark:text-[#2DD4BF] shrink-0" />
+                <selectedFund.Icon className="w-4 h-4 text-[var(--wsd-accent)] shrink-0" />
                 <span className="font-title text-sm sm:text-base text-[#0F1F1B] dark:text-white truncate">
                   {isKm ? selectedFund.titleKm : selectedFund.titleEn}
                 </span>
@@ -854,7 +850,7 @@ export default function DonationsPage({
 
             <div className="grid grid-cols-1 lg:grid-cols-12 gap-4 items-start">
               {/* Left: Clean Ordered Input Panel */}
-              <div className="lg:col-span-7 app-card rounded-[20px] p-4 sm:p-5 space-y-4">
+              <div className="lg:col-span-7 wsd-matte-card rounded-[20px] p-4 sm:p-5 space-y-4">
                 {/* Amount + Currency */}
                 <div className="space-y-2.5">
                   <div className="flex items-center justify-between gap-2">
@@ -867,7 +863,7 @@ export default function DonationsPage({
                         onClick={() => handleCurrencyChange('KHR')}
                         className={`px-2.5 py-1 rounded-md text-xs font-semibold transition-colors cursor-pointer ${
                           currency === 'KHR'
-                            ? 'bg-[#2B8E81] text-white'
+                            ? 'bg-[var(--wsd-accent)] text-[var(--wsd-accent-fg)]'
                             : 'text-slate-600 dark:text-slate-400'
                         }`}
                       >
@@ -878,7 +874,7 @@ export default function DonationsPage({
                         onClick={() => handleCurrencyChange('USD')}
                         className={`px-2.5 py-1 rounded-md text-xs font-semibold transition-colors cursor-pointer ${
                           currency === 'USD'
-                            ? 'bg-[#2B8E81] text-white'
+                            ? 'bg-[var(--wsd-accent)] text-[var(--wsd-accent-fg)]'
                             : 'text-slate-600 dark:text-slate-400'
                         }`}
                       >
@@ -896,9 +892,9 @@ export default function DonationsPage({
                       value={amountInput}
                       onChange={(e) => setAmountInput(e.target.value)}
                       placeholder={currency === 'KHR' ? '20000' : '10'}
-                      className="w-full h-12 px-4 pr-16 rounded-xl border border-slate-200 dark:border-white/12 bg-white dark:bg-[#0B191A] font-rajdhani text-2xl font-bold tabular-nums text-[#0F1F1B] dark:text-white focus:outline-none focus:border-[#0E7466] dark:focus:border-[#2DD4BF]"
+                      className="w-full h-12 px-4 pr-16 rounded-xl border bg-transparent border-[var(--wsd-border)] font-rajdhani text-2xl font-bold tabular-nums text-[#0F1F1B] dark:text-white focus:outline-none focus:border-[#0E7466] dark:focus:border-[#2DD4BF]"
                     />
-                    <span className="absolute right-3.5 top-1/2 -translate-y-1/2 font-rajdhani font-bold text-xs text-[#0E7466] dark:text-[#2DD4BF]">
+                    <span className="absolute right-3.5 top-1/2 -translate-y-1/2 font-rajdhani font-bold text-xs text-[var(--wsd-accent)]">
                       {currency === 'KHR' ? 'KHR ៛' : 'USD $'}
                     </span>
                   </div>
@@ -913,7 +909,7 @@ export default function DonationsPage({
                           onClick={() => setAmountInput(String(preset))}
                           className={`h-10 px-2 rounded-xl border text-xs sm:text-sm font-rajdhani font-semibold tabular-nums transition-colors cursor-pointer ${
                             active
-                              ? 'border-[#0E7466] bg-[#2B8E81] text-white'
+                              ? 'border-[#0E7466] bg-[var(--wsd-accent)] text-[var(--wsd-accent-fg)]'
                               : 'border-slate-200 dark:border-white/10 text-[#0F1F1B] dark:text-slate-200 hover:border-[#0E7466]/45'
                           }`}
                         >
@@ -935,7 +931,7 @@ export default function DonationsPage({
                       value={donorName}
                       onChange={(e) => setDonorName(e.target.value)}
                       placeholder={isKm ? 'បញ្ចូលឈ្មោះ' : 'Full name'}
-                      className="w-full h-10 px-3 rounded-xl border border-slate-200 dark:border-white/12 bg-white dark:bg-[#0B191A] text-sm text-[#0F1F1B] dark:text-white focus:outline-none focus:border-[#0E7466]"
+                      className="w-full h-10 px-3 rounded-xl border bg-transparent border-[var(--wsd-border)] text-sm text-[#0F1F1B] dark:text-white focus:outline-none focus:border-[#0E7466]"
                     />
                   </div>
                   <div>
@@ -947,7 +943,7 @@ export default function DonationsPage({
                       value={note}
                       onChange={(e) => setNote(e.target.value)}
                       placeholder={isKm ? 'ឧទ្ទិសកុសល...' : 'Optional'}
-                      className="w-full h-10 px-3 rounded-xl border border-slate-200 dark:border-white/12 bg-white dark:bg-[#0B191A] text-sm text-[#0F1F1B] dark:text-white focus:outline-none focus:border-[#0E7466]"
+                      className="w-full h-10 px-3 rounded-xl border bg-transparent border-[var(--wsd-border)] text-sm text-[#0F1F1B] dark:text-white focus:outline-none focus:border-[#0E7466]"
                     />
                   </div>
                 </div>
@@ -974,7 +970,7 @@ export default function DonationsPage({
                         <button
                           type="button"
                           onClick={() => slipInputRef.current?.click()}
-                          className="text-xs font-semibold text-[#0E7466] dark:text-[#2DD4BF] cursor-pointer"
+                          className="text-xs font-semibold text-[var(--wsd-accent)] cursor-pointer"
                         >
                           {isKm ? 'ប្ដូរ' : 'Change'}
                         </button>
@@ -994,7 +990,7 @@ export default function DonationsPage({
                       onClick={() => slipInputRef.current?.click()}
                       className="w-full h-10 px-3 rounded-xl border border-dashed border-slate-300 dark:border-white/18 hover:border-[#0E7466] text-xs font-medium text-slate-600 dark:text-slate-300 flex items-center justify-center gap-2 transition-colors cursor-pointer"
                     >
-                      <Upload className="w-3.5 h-3.5 text-[#0E7466] dark:text-[#2DD4BF]" />
+                      <Upload className="w-3.5 h-3.5 text-[var(--wsd-accent)]" />
                       <span>{isKm ? 'ភ្ជាប់រូប Slip (ស្រេចចិត្ត)' : 'Attach Slip (Optional)'}</span>
                     </button>
                   )}
@@ -1002,7 +998,7 @@ export default function DonationsPage({
               </div>
 
               {/* Right: Live Dynamic KHQR Standee + Primary CTA */}
-              <div className="lg:col-span-5 app-card rounded-[20px] p-4 sm:p-5 space-y-3.5">
+              <div className="lg:col-span-5 wsd-matte-card rounded-[20px] p-4 sm:p-5 space-y-3.5">
                 <div
                   ref={khqrCardRef}
                   className="rounded-[16px] overflow-hidden border border-slate-200 bg-white text-[#0F1F1B]"
@@ -1081,7 +1077,7 @@ export default function DonationsPage({
                     {savingQrPng ? (
                       <Loader2 className="w-3.5 h-3.5 animate-spin" />
                     ) : (
-                      <Download className="w-3.5 h-3.5 text-[#0E7466] dark:text-[#2DD4BF]" />
+                      <Download className="w-3.5 h-3.5 text-[var(--wsd-accent)]" />
                     )}
                     <span>{isKm ? 'រក្សាទុក QR' : 'Save QR'}</span>
                   </button>
@@ -1103,7 +1099,7 @@ export default function DonationsPage({
                     {copiedKey === 'bank-acc' ? (
                       <Check className="w-3.5 h-3.5 text-emerald-600" />
                     ) : (
-                      <Copy className="w-3.5 h-3.5 text-[#0E7466] dark:text-[#2DD4BF]" />
+                      <Copy className="w-3.5 h-3.5 text-[var(--wsd-accent)]" />
                     )}
                     <span className="font-rajdhani tabular-nums">
                       {isKm
@@ -1118,7 +1114,7 @@ export default function DonationsPage({
                   type="button"
                   disabled={submitting || numericAmount <= 0 || paymentsDisabled}
                   onClick={handleSubmitDonation}
-                  className="w-full h-11 px-4 rounded-xl bg-[#2B8E81] hover:bg-[#23776C] text-white text-sm font-semibold active:scale-[0.98] transition-all flex items-center justify-center gap-2 cursor-pointer disabled:opacity-55"
+                  className="w-full h-11 px-4 rounded-xl bg-[var(--wsd-accent)] hover:bg-[var(--wsd-accent-strong)] text-[var(--wsd-accent-fg)] text-sm font-semibold active:scale-[0.98] transition-all flex items-center justify-center gap-2 cursor-pointer disabled:opacity-55"
                 >
                   {submitting ? (
                     <Loader2 className="w-4 h-4 animate-spin" />
@@ -1136,7 +1132,7 @@ export default function DonationsPage({
             TAB 2: MY RECEIPTS HISTORY
             ===================================================================== */}
         {viewTab === 'history' && (
-          <div className="app-card rounded-[20px] overflow-hidden animate-view-enter">
+          <div className="wsd-matte-card rounded-[20px] overflow-hidden animate-view-enter">
             <div className="px-4 py-3.5 sm:px-5 border-b border-slate-100 dark:border-white/[0.06] flex items-center justify-between gap-3">
               <h2 className="font-title text-base text-[#0F1F1B] dark:text-white">
                 {isKm ? 'ប្រវត្តិបរិច្ចាគ' : 'My Receipts'}
@@ -1144,7 +1140,7 @@ export default function DonationsPage({
               <button
                 type="button"
                 onClick={() => setViewTab('donate')}
-                className="text-xs font-semibold text-[#0E7466] dark:text-[#2DD4BF] hover:opacity-80 cursor-pointer"
+                className="text-xs font-semibold text-[var(--wsd-accent)] hover:opacity-80 cursor-pointer"
               >
                 {isKm ? '+ បរិច្ចាគថ្មី' : '+ New'}
               </button>
@@ -1191,7 +1187,7 @@ export default function DonationsPage({
                     </div>
 
                     <div className="shrink-0 flex items-center gap-1.5">
-                      <span className="font-rajdhani font-bold text-base text-[#0E7466] dark:text-[#2DD4BF] tabular-nums">
+                      <span className="font-rajdhani font-bold text-base text-[var(--wsd-accent)] tabular-nums">
                         {formatMoney(item.amount, item.currency)}
                       </span>
                       <ChevronRight className="w-4 h-4 text-slate-400" />
@@ -1207,7 +1203,7 @@ export default function DonationsPage({
             TAB 3: ADMIN VERIFICATION
             ===================================================================== */}
         {viewTab === 'verify' && isAdmin && (
-          <div className="app-card rounded-[20px] overflow-hidden animate-view-enter">
+          <div className="wsd-matte-card rounded-[20px] overflow-hidden animate-view-enter">
             <div className="px-4 py-3.5 sm:px-5 border-b border-slate-100 dark:border-white/[0.06] flex flex-wrap items-center justify-between gap-2.5">
               <h2 className="font-title text-base text-[#0F1F1B] dark:text-white">
                 {isKm ? 'ផ្ទៀងផ្ទាត់ការបរិច្ចាគ' : 'Verify Donations'}
@@ -1228,7 +1224,7 @@ export default function DonationsPage({
                     onClick={() => setVerifyFilter(tab.key)}
                     className={`px-2.5 py-1 rounded-lg text-xs font-semibold transition-colors cursor-pointer ${
                       verifyFilter === tab.key
-                        ? 'bg-[#2B8E81] text-white'
+                        ? 'bg-[var(--wsd-accent)] text-[var(--wsd-accent-fg)]'
                         : 'text-slate-500 dark:text-slate-400 hover:text-[#0F1F1B] dark:hover:text-white'
                     }`}
                   >
@@ -1257,7 +1253,7 @@ export default function DonationsPage({
                         <span className="text-slate-300 dark:text-slate-600" aria-hidden="true">
                           ·
                         </span>
-                        <span className="text-xs font-medium text-[#0E7466] dark:text-[#2DD4BF]">
+                        <span className="text-xs font-medium text-[var(--wsd-accent)]">
                           {item.fund_label}
                         </span>
                         <span className="text-slate-300 dark:text-slate-600" aria-hidden="true">
@@ -1286,7 +1282,7 @@ export default function DonationsPage({
                           onClick={() => setZoomSlipUrl(item.slip_image || null)}
                           className="h-9 px-2.5 rounded-lg border border-slate-200 dark:border-white/12 text-xs font-semibold text-slate-700 dark:text-slate-200 inline-flex items-center gap-1 cursor-pointer"
                         >
-                          <FileImage className="w-3.5 h-3.5 text-[#0E7466] dark:text-[#2DD4BF]" />
+                          <FileImage className="w-3.5 h-3.5 text-[var(--wsd-accent)]" />
                           <span className="font-rajdhani">Slip</span>
                         </button>
                       )}
@@ -1306,7 +1302,7 @@ export default function DonationsPage({
                             type="button"
                             disabled={updatingId === item.id}
                             onClick={() => handleVerifyDonation(item, 'approved')}
-                            className="h-9 px-3 rounded-lg bg-[#2B8E81] hover:bg-[#23776C] text-white text-xs font-semibold inline-flex items-center gap-1 cursor-pointer disabled:opacity-50"
+                            className="h-9 px-3 rounded-lg bg-[var(--wsd-accent)] hover:bg-[var(--wsd-accent-strong)] text-[var(--wsd-accent-fg)] text-xs font-semibold inline-flex items-center gap-1 cursor-pointer disabled:opacity-50"
                           >
                             {updatingId === item.id ? (
                               <Loader2 className="w-3.5 h-3.5 animate-spin" />
@@ -1365,7 +1361,7 @@ export default function DonationsPage({
                   type="button"
                   disabled={savingReceiptPng}
                   onClick={handleDownloadReceiptPng}
-                  className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-[#2B8E81] hover:bg-[#23776C] text-white text-xs font-semibold cursor-pointer disabled:opacity-60"
+                  className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-[var(--wsd-accent)] hover:bg-[var(--wsd-accent-strong)] text-[var(--wsd-accent-fg)] text-xs font-semibold cursor-pointer disabled:opacity-60"
                 >
                   {savingReceiptPng ? (
                     <Loader2 className="w-3.5 h-3.5 animate-spin" />
@@ -1587,7 +1583,7 @@ export default function DonationsPage({
                       ) : configDraft.rawStaticKhqrKhr ? (
                         <CheckCircle2 className="w-3.5 h-3.5 shrink-0" />
                       ) : (
-                        <Upload className="w-3.5 h-3.5 text-[#0E7466] dark:text-[#2DD4BF] shrink-0" />
+                        <Upload className="w-3.5 h-3.5 text-[var(--wsd-accent)] shrink-0" />
                       )}
                       <span>{isKm ? 'QR រៀល (៛)' : 'KHR QR'}</span>
                     </button>
@@ -1607,7 +1603,7 @@ export default function DonationsPage({
                       ) : configDraft.rawStaticKhqrUsd ? (
                         <CheckCircle2 className="w-3.5 h-3.5 shrink-0" />
                       ) : (
-                        <Upload className="w-3.5 h-3.5 text-[#0E7466] dark:text-[#2DD4BF] shrink-0" />
+                        <Upload className="w-3.5 h-3.5 text-[var(--wsd-accent)] shrink-0" />
                       )}
                       <span>{isKm ? 'QR ដុល្លារ ($)' : 'USD QR'}</span>
                     </button>
@@ -1627,7 +1623,7 @@ export default function DonationsPage({
                         setConfigDraft((prev) => ({ ...prev, acledaAccount: e.target.value }))
                       }
                       placeholder={isKm ? 'លេខគណនី' : 'Account number'}
-                      className="w-full h-10 px-3 rounded-xl border border-slate-200 dark:border-white/12 bg-white dark:bg-[#0B191A] font-rajdhani text-sm text-[#0F1F1B] dark:text-white focus:outline-none focus:border-[#0E7466]"
+                      className="w-full h-10 px-3 rounded-xl border bg-transparent border-[var(--wsd-border)] font-rajdhani text-sm text-[#0F1F1B] dark:text-white focus:outline-none focus:border-[#0E7466]"
                     />
                   </div>
                   <div>
@@ -1642,7 +1638,7 @@ export default function DonationsPage({
                         setConfigDraft((prev) => ({ ...prev, bakongAccountId: e.target.value }))
                       }
                       placeholder="account@bank"
-                      className="w-full h-10 px-3 rounded-xl border border-slate-200 dark:border-white/12 bg-white dark:bg-[#0B191A] font-rajdhani text-sm text-[#0F1F1B] dark:text-white focus:outline-none focus:border-[#0E7466]"
+                      className="w-full h-10 px-3 rounded-xl border bg-transparent border-[var(--wsd-border)] font-rajdhani text-sm text-[#0F1F1B] dark:text-white focus:outline-none focus:border-[#0E7466]"
                     />
                   </div>
                 </div>
@@ -1659,7 +1655,7 @@ export default function DonationsPage({
                       onChange={(e) =>
                         setConfigDraft((prev) => ({ ...prev, merchantName: e.target.value }))
                       }
-                      className="w-full h-10 px-3 rounded-xl border border-slate-200 dark:border-white/12 bg-white dark:bg-[#0B191A] font-rajdhani text-sm text-[#0F1F1B] dark:text-white focus:outline-none focus:border-[#0E7466]"
+                      className="w-full h-10 px-3 rounded-xl border bg-transparent border-[var(--wsd-border)] font-rajdhani text-sm text-[#0F1F1B] dark:text-white focus:outline-none focus:border-[#0E7466]"
                     />
                   </div>
                   <div>
@@ -1673,7 +1669,7 @@ export default function DonationsPage({
                       onChange={(e) =>
                         setConfigDraft((prev) => ({ ...prev, merchantCity: e.target.value }))
                       }
-                      className="w-full h-10 px-3 rounded-xl border border-slate-200 dark:border-white/12 bg-white dark:bg-[#0B191A] font-rajdhani text-sm text-[#0F1F1B] dark:text-white focus:outline-none focus:border-[#0E7466]"
+                      className="w-full h-10 px-3 rounded-xl border bg-transparent border-[var(--wsd-border)] font-rajdhani text-sm text-[#0F1F1B] dark:text-white focus:outline-none focus:border-[#0E7466]"
                     />
                   </div>
                 </div>
@@ -1690,7 +1686,7 @@ export default function DonationsPage({
                 <button
                   type="submit"
                   disabled={savingConfig}
-                  className="px-4 py-2 rounded-xl bg-[#2B8E81] hover:bg-[#23776C] text-white text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer disabled:opacity-60"
+                  className="px-4 py-2 rounded-xl bg-[var(--wsd-accent)] hover:bg-[var(--wsd-accent-strong)] text-[var(--wsd-accent-fg)] text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer disabled:opacity-60"
                 >
                   {savingConfig && <Loader2 className="w-3.5 h-3.5 animate-spin" />}
                   <span>{isKm ? 'រក្សាទុក' : 'Save'}</span>
@@ -1706,7 +1702,7 @@ export default function DonationsPage({
         toast &&
         createPortal(
           <div className="fixed bottom-[calc(5.65rem+env(safe-area-inset-bottom))] md:bottom-6 right-4 sm:right-6 z-[9998] flex items-center gap-2 px-4 py-2.5 rounded-xl bg-white/95 dark:bg-[#0F2020]/95 backdrop-blur-xl shadow-lg border border-[#0E7466]/20 text-xs font-battambang text-[#0F1F1B] dark:text-white max-w-[calc(100vw-2rem)]">
-            <CheckCircle2 className="w-4 h-4 text-[#0E7466] dark:text-[#2DD4BF] shrink-0" />
+            <CheckCircle2 className="w-4 h-4 text-[var(--wsd-accent)] shrink-0" />
             <span>{toast}</span>
           </div>,
           document.body

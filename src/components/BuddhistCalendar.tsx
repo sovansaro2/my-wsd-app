@@ -23,7 +23,6 @@ import {
 import { checkAndNotifyUpcomingLocally } from '../lib/pushNotifications';
 import { MonasteryEvent, EventType } from '../types/calendar';
 import { useLanguage } from '../contexts/LanguageContext';
-import { EmeraldHeaderBackdrop } from './ui/EmeraldHeaderBackdrop';
 
 interface BuddhistCalendarProps {
   onBack?: () => void;
@@ -379,47 +378,34 @@ export default function BuddhistCalendar({ onBack, onYearChange, userRole }: Bud
 
   return (
     <div className="flex flex-col pb-8 md:pb-4 font-battambang transition-colors duration-200">
-      <div className="w-full space-y-6">
+      <div className="w-full space-y-5">
         {/* Section 1: ប្រតិទិនកម្មវិធី */}
-        <section className="relative -mx-3.5 -mt-4 px-3.5 pt-2 pb-1 md:mx-0 md:mt-0 md:px-0 md:pt-0 md:pb-0 space-y-3">
-          <EmeraldHeaderBackdrop heightClassName="h-[calc(38%+18rem)]" />
-
-          <div className="relative z-10 flex items-center justify-between gap-3 px-1">
+        <section className="space-y-3">
+          <div className="hidden md:flex items-center justify-between gap-3 px-1">
             {onBack ? (
               <button
                 type="button"
                 onClick={onBack}
                 aria-label={isKm ? 'ត្រឡប់ទៅទំព័រដើម' : 'Back to Home'}
-                className="hidden md:inline-flex items-center gap-1.5 py-1 text-sm font-semibold text-[#0A7355] dark:text-[#34D399] hover:opacity-80 active:scale-95 transition-all cursor-pointer shrink-0"
+                className="inline-flex items-center gap-1.5 py-1 text-sm font-medium text-[var(--wsd-ink-muted)] hover:text-[var(--wsd-ink)] active:scale-95 transition-all cursor-pointer shrink-0"
               >
-                <ArrowLeft className="w-5 h-5 shrink-0" />
+                <ArrowLeft className="w-4 h-4 shrink-0" />
                 <span>{isKm ? 'ទំព័រដើម' : 'Home'}</span>
               </button>
             ) : (
               <div />
             )}
 
-            <div className="flex items-center gap-3">
-              {!isViewingTodayMonth && (
-                <button
-                  type="button"
-                  onClick={handleGoToday}
-                  className="text-xs font-semibold text-[#FDE047] md:text-[#0A7355] md:dark:text-[#34D399] hover:opacity-80 cursor-pointer"
-                >
-                  {isKm ? 'ថ្ងៃនេះ' : 'Today'}
-                </button>
-              )}
-              <h2 className="hidden md:block font-title text-[24px] text-[#0F1F1B] dark:text-white leading-tight">
-                {isKm ? `ប្រតិទិនខ្មែរ ឆ្នាំ${toKhmerNumber(currentYear)}` : `Khmer Calendar ${currentYear}`}
-              </h2>
-            </div>
+            <h2 className="font-title text-[22px] text-[var(--wsd-ink)] leading-tight">
+              {isKm ? `ប្រតិទិនខ្មែរ ឆ្នាំ${toKhmerNumber(currentYear)}` : `Khmer Calendar ${currentYear}`}
+            </h2>
           </div>
 
-          {/* Crisp Minimalist Calendar Card */}
-          <div className="relative z-10 app-card rounded-[26px] p-5 sm:p-6">
+          {/* V2 Monochrome Border-Only Calendar Card */}
+          <div className="wsd-matte-card rounded-[22px] p-4 sm:p-5">
             {/* Month Header */}
-            <div className="flex items-center justify-between mb-5">
-              <h3 className="font-title text-xl sm:text-2xl text-[#12323A] dark:text-white leading-tight">
+            <div className="flex items-center justify-between gap-2 mb-4">
+              <h3 className="font-title text-lg sm:text-xl text-[var(--wsd-ink)] leading-tight">
                 {isKm
                   ? `${KHMER_SOLAR_MONTHS[currentMonth]} ${toKhmerNumber(currentYear)}`
                   : new Date(currentYear, currentMonth, 1).toLocaleDateString('en-US', {
@@ -428,35 +414,44 @@ export default function BuddhistCalendar({ onBack, onYearChange, userRole }: Bud
                     })}
               </h3>
 
-              <div className="flex items-center gap-2">
+              <div className="flex items-center gap-1.5">
+                {!isViewingTodayMonth && (
+                  <button
+                    type="button"
+                    onClick={handleGoToday}
+                    className="px-2.5 py-1.5 text-xs font-medium border border-[var(--wsd-border)] hover:border-[var(--wsd-accent)] text-[var(--wsd-ink)] rounded-xl transition-colors cursor-pointer"
+                  >
+                    {isKm ? 'ថ្ងៃនេះ' : 'Today'}
+                  </button>
+                )}
                 <button
                   type="button"
                   onClick={handlePrevMonth}
                   aria-label={isKm ? 'ខែមុន' : 'Previous month'}
-                  className="w-9 h-9 rounded-xl flex items-center justify-center text-[#12323A] dark:text-slate-200 hover:bg-[#F8F6F0] dark:hover:bg-teal-950/50 active:scale-95 transition-all cursor-pointer"
+                  className="w-8 h-8 rounded-xl border border-[var(--wsd-border)] hover:border-[var(--wsd-accent)] flex items-center justify-center text-[var(--wsd-ink)] active:scale-95 transition-all cursor-pointer"
                 >
-                  <ChevronLeft className="w-5 h-5" />
+                  <ChevronLeft className="w-4 h-4" />
                 </button>
                 <button
                   type="button"
                   onClick={handleNextMonth}
                   aria-label={isKm ? 'ខែបន្ទាប់' : 'Next month'}
-                  className="w-9 h-9 rounded-xl flex items-center justify-center text-[#12323A] dark:text-slate-200 hover:bg-[#F8F6F0] dark:hover:bg-teal-950/50 active:scale-95 transition-all cursor-pointer"
+                  className="w-8 h-8 rounded-xl border border-[var(--wsd-border)] hover:border-[var(--wsd-accent)] flex items-center justify-center text-[var(--wsd-ink)] active:scale-95 transition-all cursor-pointer"
                 >
-                  <ChevronRight className="w-5 h-5" />
+                  <ChevronRight className="w-4 h-4" />
                 </button>
               </div>
             </div>
 
             {/* Weekday Header Row */}
-            <div className="grid grid-cols-7 mb-2 text-center">
+            <div className="grid grid-cols-7 mb-1.5 text-center">
               {WEEKDAYS_COMPACT.map((day, idx) => (
                 <div
                   key={day + idx}
-                  className={`py-1.5 text-xs sm:text-[13px] font-medium ${
+                  className={`py-1 text-xs sm:text-[13px] font-medium ${
                     idx === 0
-                      ? 'text-[#B68D18] dark:text-[#E2BD42]'
-                      : 'text-[#8A9497] dark:text-slate-400'
+                      ? 'text-[#9A7418] dark:text-[#E2BD42]'
+                      : 'text-[var(--wsd-ink-muted)]'
                   }`}
                 >
                   {day}
@@ -465,7 +460,7 @@ export default function BuddhistCalendar({ onBack, onYearChange, userRole }: Bud
             </div>
 
             {/* Clean 7-Column Days Grid with Khmer Lunar Days (កើត / រោច) */}
-            <div className="grid grid-cols-7 gap-y-1.5 gap-x-1">
+            <div className="grid grid-cols-7 gap-y-1 gap-x-1">
               {calendarDays.map((cell) => {
                 const isSelected = cell.dateKey === selectedDateKey;
                 const isTodayCell = cell.dateKey === todayDateStr;
@@ -480,22 +475,22 @@ export default function BuddhistCalendar({ onBack, onYearChange, userRole }: Bud
                     onClick={() => handleSelectDay(cell.date, cell.isCurrentMonth)}
                     className={`w-full py-1.5 sm:py-2 rounded-2xl flex flex-col items-center justify-center transition-all cursor-pointer select-none ${
                       isSelected
-                        ? 'bg-[#163F48] text-white shadow-sm'
+                        ? 'bg-[var(--wsd-accent)] text-[var(--wsd-accent-fg)]'
                         : isTodayCell
-                          ? 'ring-1.5 ring-[#163F48] dark:ring-[#E2BD42] text-[#12323A] dark:text-white'
+                          ? 'ring-1.5 ring-[var(--wsd-accent)] text-[var(--wsd-ink)]'
                           : cell.isCurrentMonth
-                            ? 'text-[#12323A] dark:text-slate-100 hover:bg-[#F8F6F0] dark:hover:bg-teal-950/40'
-                            : 'text-[#C2C8CA] dark:text-slate-600'
+                            ? 'text-[var(--wsd-ink)] hover:bg-black/[0.03] dark:hover:bg-white/[0.04]'
+                            : 'text-[var(--wsd-ink-muted)] opacity-40'
                     }`}
                   >
                     <span
                       className={`font-rajdhani text-[15px] sm:text-base leading-none tabular-nums ${
                         isSelected
-                          ? 'font-bold text-white'
+                          ? 'font-bold text-[var(--wsd-accent-fg)]'
                           : !cell.isCurrentMonth
-                            ? 'font-medium text-[#C2C8CA] dark:text-slate-600'
+                            ? 'font-medium'
                             : isSeil || isHoliday
-                              ? 'font-bold text-[#9A7B1C] dark:text-[#E2BD42]'
+                              ? 'font-bold text-[#9A7418] dark:text-[#E2BD42]'
                               : isTodayCell
                                 ? 'font-bold'
                                 : 'font-semibold'
@@ -507,12 +502,12 @@ export default function BuddhistCalendar({ onBack, onYearChange, userRole }: Bud
                     <span
                       className={`text-[9.5px] sm:text-[10.5px] leading-tight mt-1 whitespace-nowrap ${
                         isSelected
-                          ? 'text-[#E2BD42] font-medium'
+                          ? 'text-[var(--wsd-accent-fg)] opacity-85 font-medium'
                           : !cell.isCurrentMonth
-                            ? 'text-[#CFD4D6] dark:text-slate-700'
+                            ? 'text-[var(--wsd-ink-muted)]'
                             : isSeil || isHoliday
-                              ? 'text-[#9A7B1C] dark:text-[#E2BD42] font-medium'
-                              : 'text-[#7D878A] dark:text-slate-400'
+                              ? 'text-[#9A7418] dark:text-[#E2BD42] font-medium'
+                              : 'text-[var(--wsd-ink-muted)]'
                       }`}
                     >
                       {cell.lunar.lunarDayStr}
@@ -526,14 +521,14 @@ export default function BuddhistCalendar({ onBack, onYearChange, userRole }: Bud
                       {isSeil && (
                         <span
                           className={`w-1.5 h-1.5 rounded-full ${
-                            isSelected ? 'bg-[#E2BD42]' : 'bg-[#D4AE32]'
+                            isSelected ? 'bg-[#E2BD42] dark:bg-[#9A7418]' : 'bg-[#C49A28] dark:bg-[#E2BD42]'
                           }`}
                         />
                       )}
                       {hasEvents && (
                         <span
                           className={`w-1.5 h-1.5 rounded-full ${
-                            isSelected ? 'bg-white' : 'bg-[#163F48] dark:bg-[#E2BD42]'
+                            isSelected ? 'bg-[var(--wsd-accent-fg)]' : 'bg-[var(--wsd-accent)]'
                           }`}
                         />
                       )}
@@ -544,15 +539,15 @@ export default function BuddhistCalendar({ onBack, onYearChange, userRole }: Bud
             </div>
 
             {/* Quiet Selected-Date Lunar Info Footer */}
-            <div className="mt-5 pt-4 border-t border-[#F0ECE2] dark:border-teal-900/40 space-y-2">
+            <div className="mt-4 pt-3.5 border-t border-[var(--wsd-border)] space-y-2">
               <div className="flex flex-wrap items-baseline justify-between gap-2">
-                <p className="text-xs sm:text-sm text-[#12323A] dark:text-slate-100 font-medium">
+                <p className="text-xs sm:text-sm text-[var(--wsd-ink)] font-medium">
                   ថ្ងៃ{selectedLunar.dayOfWeekKhmer} {selectedLunar.lunarDayStr} ខែ{selectedLunar.lunarMonthStr} ព.ស.{' '}
                   {toKhmerNumber(selectedLunar.buddhistEra)}
                 </p>
 
                 {(selectedLunar.holidayName || selectedLunar.isSeil) && (
-                  <span className="text-xs font-semibold text-[#9A7B1C] dark:text-[#E2BD42]">
+                  <span className="text-xs font-semibold text-[#9A7418] dark:text-[#E2BD42]">
                     {selectedLunar.holidayName || selectedLunar.seilTitle || 'ថ្ងៃសីល'}
                   </span>
                 )}
@@ -563,13 +558,13 @@ export default function BuddhistCalendar({ onBack, onYearChange, userRole }: Bud
                   {selectedDateEvents.map((ev) => (
                     <div
                       key={ev.id}
-                      className="flex items-center justify-between gap-2 text-xs sm:text-sm text-[#163F48] dark:text-teal-200"
+                      className="flex items-center justify-between gap-2 text-xs sm:text-sm text-[var(--wsd-ink)]"
                     >
                       <span className={`font-semibold truncate ${ev.is_completed ? 'line-through opacity-60' : ''}`}>
                         • {ev.title}
                       </span>
                       {ev.event_time && (
-                        <span className="font-rajdhani font-semibold tabular-nums text-[#6B7477] dark:text-slate-400 shrink-0">
+                        <span className="font-rajdhani font-semibold tabular-nums text-[var(--wsd-ink-muted)] shrink-0">
                           {ev.event_time}
                         </span>
                       )}
@@ -582,10 +577,10 @@ export default function BuddhistCalendar({ onBack, onYearChange, userRole }: Bud
         </section>
 
         {/* Section 2: ព្រឹត្តិការណ៍ និងពិធីបុណ្យ */}
-        <section aria-label={isKm ? 'ព្រឹត្តិការណ៍ និងពិធីបុណ្យ' : 'Events & Ceremonies'} className="space-y-3.5">
+        <section aria-label={isKm ? 'ព្រឹត្តិការណ៍ និងពិធីបុណ្យ' : 'Events & Ceremonies'} className="space-y-3">
           <div className="px-1 space-y-2.5">
             <div className="flex items-center justify-between gap-3">
-              <h2 className="font-title text-[21px] sm:text-[26px] text-[#12323A] dark:text-white leading-tight whitespace-nowrap">
+              <h2 className="font-title text-lg sm:text-xl text-[var(--wsd-ink)] leading-tight whitespace-nowrap">
                 {isKm ? 'ព្រឹត្តិការណ៍ និងពិធីបុណ្យ' : 'Events & Ceremonies'}
               </h2>
 
@@ -593,23 +588,23 @@ export default function BuddhistCalendar({ onBack, onYearChange, userRole }: Bud
                 <button
                   type="button"
                   onClick={() => handleOpenAddModal()}
-                  className="inline-flex items-center gap-1 text-xs sm:text-sm font-semibold text-[#163F48] dark:text-[#E2BD42] hover:opacity-80 cursor-pointer whitespace-nowrap shrink-0"
+                  className="inline-flex items-center gap-1 px-2.5 py-1 text-xs sm:text-sm font-medium border border-[var(--wsd-border)] hover:border-[var(--wsd-accent)] text-[var(--wsd-ink)] rounded-xl transition-colors cursor-pointer whitespace-nowrap shrink-0"
                 >
-                  <Plus className="w-4 h-4 shrink-0" />
+                  <Plus className="w-3.5 h-3.5 shrink-0" />
                   <span>{isKm ? 'បន្ថែម' : 'Add'}</span>
                 </button>
               )}
             </div>
 
             {historyEvents.length > 0 && (
-              <div className="flex items-center gap-5 border-b border-[#EAE6DC] dark:border-teal-900/40">
+              <div className="flex items-center gap-5 border-b border-[var(--wsd-border)]">
                 <button
                   type="button"
                   onClick={() => setEventsView('upcoming')}
                   className={`pb-2 text-xs sm:text-sm whitespace-nowrap border-b-2 -mb-px transition-colors cursor-pointer ${
                     eventsView === 'upcoming'
-                      ? 'border-[#12323A] text-[#12323A] dark:border-[#E2BD42] dark:text-[#E2BD42] font-semibold'
-                      : 'border-transparent text-[#7D878A] dark:text-slate-400 hover:text-[#12323A] dark:hover:text-slate-200'
+                      ? 'border-[var(--wsd-accent)] text-[var(--wsd-ink)] font-semibold'
+                      : 'border-transparent text-[var(--wsd-ink-muted)] hover:text-[var(--wsd-ink)]'
                   }`}
                 >
                   {isKm ? 'ខាងមុខ' : 'Upcoming'}
@@ -619,8 +614,8 @@ export default function BuddhistCalendar({ onBack, onYearChange, userRole }: Bud
                   onClick={() => setEventsView('history')}
                   className={`pb-2 text-xs sm:text-sm whitespace-nowrap border-b-2 -mb-px transition-colors cursor-pointer ${
                     eventsView === 'history'
-                      ? 'border-[#12323A] text-[#12323A] dark:border-[#E2BD42] dark:text-[#E2BD42] font-semibold'
-                      : 'border-transparent text-[#7D878A] dark:text-slate-400 hover:text-[#12323A] dark:hover:text-slate-200'
+                      ? 'border-[var(--wsd-accent)] text-[var(--wsd-ink)] font-semibold'
+                      : 'border-transparent text-[var(--wsd-ink-muted)] hover:text-[var(--wsd-ink)]'
                   }`}
                 >
                   {isKm ? 'ប្រវត្តិ' : 'Past'}
@@ -630,18 +625,22 @@ export default function BuddhistCalendar({ onBack, onYearChange, userRole }: Bud
           </div>
 
           {unavailable && !loading && (
-            <button type="button" onClick={fetchEvents}>
+            <button
+              type="button"
+              onClick={fetchEvents}
+              className="w-full wsd-matte-card rounded-[16px] p-3.5 text-xs text-rose-600 dark:text-rose-400 text-center cursor-pointer"
+            >
               {isKm ? 'មិនអាចផ្ទុកកម្មវិធីបាន។ សាកល្បងម្ដងទៀត' : 'Cannot load events. Retry'}
             </button>
           )}
           {loading ? (
-            <div className="bg-white dark:bg-[#10252C] rounded-[24px] border border-[#EAE6DC] dark:border-teal-900/40 p-8 text-center text-sm text-[#7D878A]">
+            <div className="wsd-matte-card rounded-[20px] p-8 text-center text-sm text-[var(--wsd-ink-muted)]">
               {isKm ? 'កំពុងផ្ទុកកម្មវិធីបុណ្យ...' : 'Loading events...'}
             </div>
           ) : unavailable && !events.length ? null : displayedEventsList.length === 0 ? (
-            <div className="bg-white dark:bg-[#10252C] rounded-[24px] border border-[#EAE6DC] dark:border-teal-900/40 p-8 text-center space-y-2">
-              <CalendarIcon className="w-7 h-7 text-[#B4BCBE] dark:text-slate-600 mx-auto" />
-              <p className="text-sm text-[#6B7477] dark:text-slate-400">
+            <div className="wsd-matte-card rounded-[20px] p-8 text-center space-y-2">
+              <CalendarIcon className="w-7 h-7 text-[var(--wsd-ink-muted)] opacity-50 mx-auto" />
+              <p className="text-sm text-[var(--wsd-ink-muted)]">
                 {eventsView === 'upcoming'
                   ? isKm
                     ? 'មិនទាន់មានព្រឹត្តិការណ៍ ឬពិធីបុណ្យខាងមុខទេ។'
@@ -652,7 +651,7 @@ export default function BuddhistCalendar({ onBack, onYearChange, userRole }: Bud
               </p>
             </div>
           ) : (
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-3.5 sm:gap-4">
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-3.5">
               {displayedEventsList.map((ev) => {
                 const evDate = parseLocalDate(ev.event_date);
                 const evLunar = calculateKhmerLunar(evDate);
@@ -660,44 +659,44 @@ export default function BuddhistCalendar({ onBack, onYearChange, userRole }: Bud
                   <article
                     key={ev.id}
                     onClick={() => handleJumpToDate(ev.event_date)}
-                    className="bg-white dark:bg-[#10252C] rounded-[24px] border border-[#EAE6DC] dark:border-teal-900/40 shadow-[0_2px_10px_rgba(18,50,58,0.03)] p-5 sm:p-6 hover:border-[#12323A]/25 dark:hover:border-[#E2BD42]/45 transition-colors cursor-pointer space-y-2"
+                    className="wsd-matte-card rounded-[20px] p-4 sm:p-5 hover:border-[var(--wsd-accent)] transition-colors cursor-pointer space-y-2"
                   >
                     <div className="flex items-start justify-between gap-2">
-                      <span className="text-xs font-semibold text-[#9A7B1C] dark:text-[#E2BD42]">
+                      <span className="text-xs font-semibold text-[#9A7418] dark:text-[#E2BD42]">
                         {getEventTypeLabel(ev.event_type, isKm)}
                       </span>
-                      <span className="text-xs font-rajdhani font-semibold tabular-nums text-[#6B7477] dark:text-slate-400">
+                      <span className="text-xs font-rajdhani font-semibold tabular-nums text-[var(--wsd-ink-muted)]">
                         {isKm
                           ? `${toKhmerNumber(evDate.getDate())} ${KHMER_SOLAR_MONTHS[evDate.getMonth()]} ${toKhmerNumber(evDate.getFullYear())}`
                           : ev.event_date}
                       </span>
                     </div>
 
-                    <h3 className={`font-title text-lg sm:text-xl text-[#12323A] dark:text-white leading-snug ${ev.is_completed ? 'line-through opacity-60' : ''}`}>
+                    <h3 className={`font-title text-base sm:text-lg text-[var(--wsd-ink)] leading-snug ${ev.is_completed ? 'line-through opacity-60' : ''}`}>
                       {ev.title}
                     </h3>
 
-                    <p className="text-xs text-[#6B7477] dark:text-slate-400">
+                    <p className="text-xs text-[var(--wsd-ink-muted)]">
                       ថ្ងៃ{evLunar.dayOfWeekKhmer} {evLunar.lunarDayStr} ខែ{evLunar.lunarMonthStr}
                       {ev.event_time ? ` · ម៉ោង ${ev.event_time}` : ''}
                     </p>
 
                     {(ev.description || ev.location || ev.host_name) && (
-                      <p className="text-xs sm:text-sm text-[#5C6669] dark:text-slate-300 line-clamp-2 leading-relaxed">
+                      <p className="text-xs sm:text-sm text-[var(--wsd-ink-muted)] line-clamp-2 leading-relaxed">
                         {ev.description || [ev.location, ev.host_name].filter(Boolean).join(' · ')}
                       </p>
                     )}
 
                     {isAdmin && (
                       <div
-                        className="pt-2 border-t border-[#F0ECE2] dark:border-teal-900/40 flex items-center justify-end gap-3"
+                        className="pt-2 border-t border-[var(--wsd-border)] flex items-center justify-end gap-3"
                         onClick={(e) => e.stopPropagation()}
                       >
                         <button
                           type="button"
                           onClick={() => handleToggleComplete(ev)}
                           title={ev.is_completed ? 'មិនទាន់រួច' : 'បានបញ្ចប់'}
-                          className={`cursor-pointer ${ev.is_completed ? 'text-emerald-600' : 'text-[#7D878A] hover:text-emerald-600'}`}
+                          className={`cursor-pointer ${ev.is_completed ? 'text-emerald-600 dark:text-emerald-400' : 'text-[var(--wsd-ink-muted)] hover:text-emerald-600'}`}
                         >
                           <CheckCircle2 className="w-4 h-4" />
                         </button>
@@ -705,7 +704,7 @@ export default function BuddhistCalendar({ onBack, onYearChange, userRole }: Bud
                           type="button"
                           onClick={() => handleOpenEditModal(ev)}
                           title={isKm ? 'កែប្រែ' : 'Edit'}
-                          className="text-[#163F48] dark:text-[#E2BD42] hover:opacity-75 cursor-pointer"
+                          className="text-[var(--wsd-ink)] hover:opacity-75 cursor-pointer"
                         >
                           <Edit className="w-4 h-4" />
                         </button>
@@ -713,7 +712,7 @@ export default function BuddhistCalendar({ onBack, onYearChange, userRole }: Bud
                           type="button"
                           onClick={() => setConfirmDeleteEvent(ev)}
                           title={isKm ? 'លុប' : 'Delete'}
-                          className="text-rose-500 hover:text-rose-700 cursor-pointer"
+                          className="text-rose-500 hover:text-rose-600 cursor-pointer"
                         >
                           <Trash2 className="w-4 h-4" />
                         </button>
@@ -730,14 +729,14 @@ export default function BuddhistCalendar({ onBack, onYearChange, userRole }: Bud
         {isAdmin && isModalOpen && (
           <div
             onClick={() => setIsModalOpen(false)}
-            className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-[#031F18]/55 dark:bg-black/65 backdrop-blur-md"
+            className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/55 backdrop-blur-md"
           >
             <div
               onClick={(e) => e.stopPropagation()}
-              className="bg-white/98 dark:bg-[#111F1B]/98 backdrop-blur-xl border border-emerald-950/[0.08] dark:border-emerald-400/15 rounded-[24px] w-full max-w-lg max-h-[88dvh] flex flex-col overflow-hidden shadow-2xl"
+              className="bg-[var(--wsd-canvas)] border border-[var(--wsd-border)] rounded-[22px] w-full max-w-lg max-h-[88dvh] flex flex-col overflow-hidden"
             >
-              <div className="px-5 py-4 border-b border-[#F0ECE2] dark:border-teal-900/40 flex items-center justify-between">
-                <h3 className="font-title text-lg text-[#12323A] dark:text-white">
+              <div className="px-5 py-4 border-b border-[var(--wsd-border)] flex items-center justify-between">
+                <h3 className="font-title text-lg text-[var(--wsd-ink)]">
                   {editingEvent
                     ? isKm
                       ? 'កែប្រែកម្មវិធីបុណ្យ'
@@ -749,7 +748,7 @@ export default function BuddhistCalendar({ onBack, onYearChange, userRole }: Bud
                 <button
                   type="button"
                   onClick={() => setIsModalOpen(false)}
-                  className="p-1 text-[#7D878A] hover:text-[#12323A] dark:hover:text-white cursor-pointer"
+                  className="p-1 text-[var(--wsd-ink-muted)] hover:text-[var(--wsd-ink)] cursor-pointer"
                 >
                   <X className="w-5 h-5" />
                 </button>
@@ -757,13 +756,13 @@ export default function BuddhistCalendar({ onBack, onYearChange, userRole }: Bud
 
               <form onSubmit={handleSaveModalEvent} className="p-5 space-y-3.5 overflow-y-auto">
                 {formError && (
-                  <div className="p-3 rounded-xl border border-rose-200 dark:border-rose-900/50 text-xs text-rose-600 dark:text-rose-400">
+                  <div className="p-3 rounded-xl border border-rose-300 dark:border-rose-900/60 text-xs text-rose-600 dark:text-rose-400">
                     {formError}
                   </div>
                 )}
 
                 <div>
-                  <label className="block text-xs font-semibold text-[#12323A] dark:text-slate-300 mb-1">
+                  <label className="block text-xs font-semibold text-[var(--wsd-ink-muted)] mb-1">
                     {isKm ? 'ឈ្មោះកម្មវិធី / ពិធីបុណ្យ' : 'Event Title'} <span className="text-rose-500">*</span>
                   </label>
                   <input
@@ -771,19 +770,19 @@ export default function BuddhistCalendar({ onBack, onYearChange, userRole }: Bud
                     value={formTitle}
                     onChange={(e) => setFormTitle(e.target.value)}
                     placeholder={isKm ? 'ឧ. ពិធីបុណ្យភ្ជុំបិណ្ឌ, បុណ្យកឋិនទាន...' : 'e.g. Pchum Ben Ceremony...'}
-                    className="w-full px-3 py-2 text-sm bg-white dark:bg-[#0B171B] border border-[#EAE6DC] dark:border-teal-900/50 rounded-xl text-[#12323A] dark:text-white focus:outline-none focus:border-[#12323A]"
+                    className="w-full px-3 py-2 text-sm bg-transparent border border-[var(--wsd-border)] rounded-xl text-[var(--wsd-ink)] focus:outline-none focus:border-[var(--wsd-accent)]"
                   />
                 </div>
 
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                   <div>
-                    <label className="block text-xs font-semibold text-[#12323A] dark:text-slate-300 mb-1">
+                    <label className="block text-xs font-semibold text-[var(--wsd-ink-muted)] mb-1">
                       {isKm ? 'ប្រភេទកម្មវិធី' : 'Event Type'}
                     </label>
                     <select
                       value={formType}
                       onChange={(e) => setFormType(e.target.value as EventType)}
-                      className="w-full px-3 py-2 text-sm bg-white dark:bg-[#0B171B] border border-[#EAE6DC] dark:border-teal-900/50 rounded-xl text-[#12323A] dark:text-white"
+                      className="w-full px-3 py-2 text-sm bg-[var(--wsd-canvas)] border border-[var(--wsd-border)] rounded-xl text-[var(--wsd-ink)] focus:outline-none focus:border-[var(--wsd-accent)]"
                     >
                       <option value="ceremony">{isKm ? 'ពិធីបុណ្យប្រចាំឆ្នាំ' : 'Ceremony'}</option>
                       <option value="monastery">{isKm ? 'កម្មវិធីពិសេស' : 'Monastery Event'}</option>
@@ -792,32 +791,32 @@ export default function BuddhistCalendar({ onBack, onYearChange, userRole }: Bud
                   </div>
 
                   <div>
-                    <label className="block text-xs font-semibold text-[#12323A] dark:text-slate-300 mb-1">
+                    <label className="block text-xs font-semibold text-[var(--wsd-ink-muted)] mb-1">
                       {isKm ? 'កាលបរិច្ឆេទ' : 'Date'} <span className="text-rose-500">*</span>
                     </label>
                     <input
                       type="date"
                       value={formDate}
                       onChange={(e) => setFormDate(e.target.value)}
-                      className="w-full px-3 py-2 text-sm font-rajdhani bg-white dark:bg-[#0B171B] border border-[#EAE6DC] dark:border-teal-900/50 rounded-xl text-[#12323A] dark:text-white"
+                      className="w-full px-3 py-2 text-sm font-rajdhani bg-transparent border border-[var(--wsd-border)] rounded-xl text-[var(--wsd-ink)] focus:outline-none focus:border-[var(--wsd-accent)]"
                     />
                   </div>
                 </div>
 
                 <div className="grid grid-cols-2 gap-3">
                   <div>
-                    <label className="block text-xs font-semibold text-[#12323A] dark:text-slate-300 mb-1">
+                    <label className="block text-xs font-semibold text-[var(--wsd-ink-muted)] mb-1">
                       {isKm ? 'ម៉ោង' : 'Time'}
                     </label>
                     <input
                       type="time"
                       value={formTime}
                       onChange={(e) => setFormTime(e.target.value)}
-                      className="w-full px-3 py-2 text-sm font-rajdhani bg-white dark:bg-[#0B171B] border border-[#EAE6DC] dark:border-teal-900/50 rounded-xl text-[#12323A] dark:text-white"
+                      className="w-full px-3 py-2 text-sm font-rajdhani bg-transparent border border-[var(--wsd-border)] rounded-xl text-[var(--wsd-ink)] focus:outline-none focus:border-[var(--wsd-accent)]"
                     />
                   </div>
                   <div>
-                    <label className="block text-xs font-semibold text-[#12323A] dark:text-slate-300 mb-1">
+                    <label className="block text-xs font-semibold text-[var(--wsd-ink-muted)] mb-1">
                       {isKm ? 'ចំនួនព្រះសង្ឃ (អង្គ)' : 'Monks Count'}
                     </label>
                     <input
@@ -825,38 +824,38 @@ export default function BuddhistCalendar({ onBack, onYearChange, userRole }: Bud
                       min="0"
                       value={formMonksCount}
                       onChange={(e) => setFormMonksCount(parseInt(e.target.value, 10) || 0)}
-                      className="w-full px-3 py-2 text-sm font-rajdhani bg-white dark:bg-[#0B171B] border border-[#EAE6DC] dark:border-teal-900/50 rounded-xl text-[#12323A] dark:text-white"
+                      className="w-full px-3 py-2 text-sm font-rajdhani bg-transparent border border-[var(--wsd-border)] rounded-xl text-[var(--wsd-ink)] focus:outline-none focus:border-[var(--wsd-accent)]"
                     />
                   </div>
                 </div>
 
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                   <div>
-                    <label className="block text-xs font-semibold text-[#12323A] dark:text-slate-300 mb-1">
+                    <label className="block text-xs font-semibold text-[var(--wsd-ink-muted)] mb-1">
                       {isKm ? 'ម្ចាស់បុណ្យ / អ្នកនិមន្ត' : 'Host Name'}
                     </label>
                     <input
                       type="text"
                       value={formHostName}
                       onChange={(e) => setFormHostName(e.target.value)}
-                      className="w-full px-3 py-2 text-sm bg-white dark:bg-[#0B171B] border border-[#EAE6DC] dark:border-teal-900/50 rounded-xl text-[#12323A] dark:text-white"
+                      className="w-full px-3 py-2 text-sm bg-transparent border border-[var(--wsd-border)] rounded-xl text-[var(--wsd-ink)] focus:outline-none focus:border-[var(--wsd-accent)]"
                     />
                   </div>
                   <div>
-                    <label className="block text-xs font-semibold text-[#12323A] dark:text-slate-300 mb-1">
+                    <label className="block text-xs font-semibold text-[var(--wsd-ink-muted)] mb-1">
                       {isKm ? 'លេខទូរស័ព្ទ' : 'Phone'}
                     </label>
                     <input
                       type="tel"
                       value={formPhone}
                       onChange={(e) => setFormPhone(e.target.value)}
-                      className="w-full px-3 py-2 text-sm font-rajdhani bg-white dark:bg-[#0B171B] border border-[#EAE6DC] dark:border-teal-900/50 rounded-xl text-[#12323A] dark:text-white"
+                      className="w-full px-3 py-2 text-sm font-rajdhani bg-transparent border border-[var(--wsd-border)] rounded-xl text-[var(--wsd-ink)] focus:outline-none focus:border-[var(--wsd-accent)]"
                     />
                   </div>
                 </div>
 
                 <div>
-                  <label className="block text-xs font-semibold text-[#12323A] dark:text-slate-300 mb-1">
+                  <label className="block text-xs font-semibold text-[var(--wsd-ink-muted)] mb-1">
                     {isKm ? 'ទីតាំង' : 'Location'}
                   </label>
                   <input
@@ -864,35 +863,35 @@ export default function BuddhistCalendar({ onBack, onYearChange, userRole }: Bud
                     value={formLocation}
                     onChange={(e) => setFormLocation(e.target.value)}
                     placeholder={isKm ? 'ឧ. សាលាឆាន់វត្តស្នាយដួច...' : 'e.g. Wat Snay Duoc Hall...'}
-                    className="w-full px-3 py-2 text-sm bg-white dark:bg-[#0B171B] border border-[#EAE6DC] dark:border-teal-900/50 rounded-xl text-[#12323A] dark:text-white"
+                    className="w-full px-3 py-2 text-sm bg-transparent border border-[var(--wsd-border)] rounded-xl text-[var(--wsd-ink)] focus:outline-none focus:border-[var(--wsd-accent)]"
                   />
                 </div>
 
                 <div>
-                  <label className="block text-xs font-semibold text-[#12323A] dark:text-slate-300 mb-1">
+                  <label className="block text-xs font-semibold text-[var(--wsd-ink-muted)] mb-1">
                     {isKm ? 'ព័ត៌មានលម្អិត' : 'Description'}
                   </label>
                   <textarea
                     rows={3}
                     value={formDescription}
                     onChange={(e) => setFormDescription(e.target.value)}
-                    className="w-full px-3 py-2 text-sm bg-white dark:bg-[#0B171B] border border-[#EAE6DC] dark:border-teal-900/50 rounded-xl text-[#12323A] dark:text-white"
+                    className="w-full px-3 py-2 text-sm bg-transparent border border-[var(--wsd-border)] rounded-xl text-[var(--wsd-ink)] focus:outline-none focus:border-[var(--wsd-accent)]"
                   />
                 </div>
 
-                <div className="pt-3 border-t border-[#F0ECE2] dark:border-teal-900/40 flex items-center justify-end gap-2.5">
+                <div className="pt-3 border-t border-[var(--wsd-border)] flex items-center justify-end gap-2.5">
                   <button
                     type="button"
                     onClick={() => setIsModalOpen(false)}
                     disabled={modalLoading}
-                    className="px-4 py-2 text-xs sm:text-sm font-medium text-[#6B7477] hover:text-[#12323A] cursor-pointer"
+                    className="px-4 py-2 text-xs sm:text-sm font-medium text-[var(--wsd-ink-muted)] hover:text-[var(--wsd-ink)] cursor-pointer"
                   >
                     {isKm ? 'បោះបង់' : 'Cancel'}
                   </button>
                   <button
                     type="submit"
                     disabled={modalLoading}
-                    className="px-5 py-2 rounded-xl bg-[#163F48] hover:bg-[#12323A] text-white text-xs sm:text-sm font-semibold transition-colors cursor-pointer disabled:opacity-50"
+                    className="px-5 py-2 rounded-xl bg-[var(--wsd-accent)] hover:opacity-90 text-[var(--wsd-accent-fg)] text-xs sm:text-sm font-semibold transition-opacity cursor-pointer disabled:opacity-50"
                   >
                     {modalLoading ? (isKm ? 'កំពុងរក្សាទុក...' : 'Saving...') : isKm ? 'រក្សាទុក' : 'Save'}
                   </button>
@@ -906,16 +905,16 @@ export default function BuddhistCalendar({ onBack, onYearChange, userRole }: Bud
         {isAdmin && confirmDeleteEvent && (
           <div
             onClick={() => setConfirmDeleteEvent(null)}
-            className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-[#031F18]/55 dark:bg-black/65 backdrop-blur-md"
+            className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/55 backdrop-blur-md"
           >
             <div
               onClick={(e) => e.stopPropagation()}
-              className="bg-white/98 dark:bg-[#111F1B]/98 backdrop-blur-xl border border-emerald-950/[0.08] dark:border-emerald-400/15 rounded-[24px] w-full max-w-md p-6 text-center shadow-2xl space-y-4"
+              className="bg-[var(--wsd-canvas)] border border-[var(--wsd-border)] rounded-[22px] w-full max-w-md p-6 text-center space-y-4"
             >
-              <h3 className="font-title text-lg text-[#12323A] dark:text-white">
+              <h3 className="font-title text-lg text-[var(--wsd-ink)]">
                 {isKm ? 'បញ្ជាក់ការលុបកម្មវិធី' : 'Confirm Delete Event'}
               </h3>
-              <p className="text-sm text-[#5C6669] dark:text-slate-300 leading-relaxed">
+              <p className="text-sm text-[var(--wsd-ink-muted)] leading-relaxed">
                 {isKm
                   ? `តើអ្នកពិតជាចង់លុបកម្មវិធី «${confirmDeleteEvent.title}» មែនទេ?`
                   : `Are you sure you want to delete "${confirmDeleteEvent.title}"?`}
@@ -925,7 +924,7 @@ export default function BuddhistCalendar({ onBack, onYearChange, userRole }: Bud
                   type="button"
                   onClick={() => setConfirmDeleteEvent(null)}
                   disabled={deleteLoading}
-                  className="px-4 py-2 text-sm text-[#6B7477] hover:text-[#12323A] cursor-pointer"
+                  className="px-4 py-2 text-sm text-[var(--wsd-ink-muted)] hover:text-[var(--wsd-ink)] cursor-pointer"
                 >
                   {isKm ? 'បោះបង់' : 'Cancel'}
                 </button>

@@ -13,6 +13,7 @@ import eventsRoutes from './routes/events';
 import pushRoutes, { dispatchScheduledReminders } from './routes/push';
 import donationsRoutes from './routes/donations';
 import structureRoutes from './routes/structure';
+import aiRoutes from './routes/ai';
 import type { WorkerEnv } from './types';
 import { getWorkerSupabaseDiagnostics } from './lib/supabase';
 import { evaluateServerPaymentSafety } from '../shared/paymentSafety';
@@ -133,6 +134,7 @@ app.route('/api/events', eventsRoutes);
 app.route('/api/push', pushRoutes);
 app.route('/api/donations', donationsRoutes);
 app.route('/api/structure', structureRoutes);
+app.route('/api/ai', aiRoutes);
 
 app.route('/api/gallery', createWorkerGalleryRoutes());
 

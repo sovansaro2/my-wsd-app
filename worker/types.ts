@@ -36,6 +36,8 @@ export interface WorkerEnv {
   VAPID_PRIVATE_KEY?: string;
   VAPID_SUBJECT?: string;
   GOOGLE_OAUTH_ENABLED?: string;
+  GEMINI_API_KEY?: string;
+  GEMINI_MODEL?: string;
 }
 
 export interface AuthUser {

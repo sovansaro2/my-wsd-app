@@ -32,28 +32,30 @@
    WSD LIQUID GLASS — OPTICAL MATERIAL & DESIGN TOKENS
    ========================================================= */
 :root {
-  /* Bright Neutral Canvas & Clean Editorial Surfaces (Light) */
-  --wsd-bg: #F6F7F6;
+  /* Bright Neutral Ivory Canvas & Clean Matte Editorial Surfaces (Light) */
+  --wsd-bg: #F4F3EE;
   --wsd-surface: #FFFFFF;
-  --wsd-surface-secondary: #ECEFED;
-  --wsd-surface-elevated: #FAFBF9;
+  --wsd-surface-secondary: #ECEBE5;
+  --wsd-surface-elevated: #FAF9F6;
+  --wsd-bar-glass: rgba(244, 243, 238, 0.86);
 
-  /* Restrained Monastery Sage Accent */
-  --wsd-accent: #3D5E52;
-  --wsd-accent-strong: #2E4A40;
-  --wsd-accent-soft: rgba(61, 94, 82, 0.08);
-  --wsd-accent-soft-hover: rgba(61, 94, 82, 0.14);
-  --wsd-accent-fg: #FFFFFF;
+  /* Restrained Warm Charcoal Monochrome Accent (Light) */
+  --wsd-accent: #242B29;
+  --wsd-accent-strong: #161B1A;
+  --wsd-accent-soft: rgba(36, 43, 41, 0.07);
+  --wsd-accent-soft-hover: rgba(36, 43, 41, 0.13);
+  --wsd-accent-fg: #F7F6F2;
 
-  /* Typography Ink Hierarchy */
-  --wsd-text: #161C1A;
-  --wsd-text-secondary: #58635E;
-  --wsd-text-muted: #7C8782;
+  /* Typography Ink Hierarchy (Softened Monastery Slate-Charcoal) */
+  --wsd-text: #26302C;
+  --wsd-heading: #242B29;
+  --wsd-text-secondary: #53605B;
+  --wsd-text-muted: #75817C;
 
-  /* Delicate Structural Hairlines & Borders */
-  --wsd-border: rgba(22, 28, 26, 0.09);
-  --wsd-hairline: rgba(22, 28, 26, 0.07);
-  --wsd-hairline-strong: rgba(22, 28, 26, 0.12);
+  /* Crisp Structural Borders & Hairlines */
+  --wsd-border: rgba(24, 30, 28, 0.14);
+  --wsd-hairline: rgba(24, 30, 28, 0.085);
+  --wsd-hairline-strong: rgba(24, 30, 28, 0.20);
 
   /* Semantic Status Colors */
   --wsd-success: #2A7457;
@@ -190,28 +192,30 @@
 }
 
 .dark {
-  /* Deep Neutral Obsidian Canvas & Clean Dark Surfaces */
-  --wsd-bg: #0E1211;
-  --wsd-surface: #171D1B;
+  /* Deep Neutral Charcoal Canvas & Matte Dark Surfaces */
+  --wsd-bg: #111514;
+  --wsd-surface: #181E1C;
   --wsd-surface-secondary: #202825;
-  --wsd-surface-elevated: #1C2320;
+  --wsd-surface-elevated: #1D2422;
+  --wsd-bar-glass: rgba(17, 21, 20, 0.88);
 
-  /* Restrained Sage Accent (Dark) */
-  --wsd-accent: #95B6A8;
-  --wsd-accent-strong: #AECAC0;
-  --wsd-accent-soft: rgba(149, 182, 168, 0.12);
-  --wsd-accent-soft-hover: rgba(149, 182, 168, 0.20);
-  --wsd-accent-fg: #0E1211;
+  /* Restrained Warm Stone Monochrome Accent (Dark) */
+  --wsd-accent: #E2E6E4;
+  --wsd-accent-strong: #F2F4F3;
+  --wsd-accent-soft: rgba(226, 230, 228, 0.10);
+  --wsd-accent-soft-hover: rgba(226, 230, 228, 0.17);
+  --wsd-accent-fg: #111514;
 
-  /* Typography Ink Hierarchy (Dark) */
-  --wsd-text: #F2F5F3;
-  --wsd-text-secondary: #9EAAA4;
-  --wsd-text-muted: #707D77;
+  /* Typography Ink Hierarchy (Dark — Soft Off-White Headings & High Secondary Contrast) */
+  --wsd-text: #EBF0EE;
+  --wsd-heading: #E8EEEC;
+  --wsd-text-secondary: #C1CCC6;
+  --wsd-text-muted: #98A7A0;
 
-  /* Delicate Structural Hairlines & Borders (Dark) */
-  --wsd-border: rgba(242, 245, 243, 0.10);
-  --wsd-hairline: rgba(242, 245, 243, 0.07);
-  --wsd-hairline-strong: rgba(242, 245, 243, 0.13);
+  /* Crisp Structural Borders & Hairlines (Dark) */
+  --wsd-border: rgba(244, 246, 245, 0.15);
+  --wsd-hairline: rgba(244, 246, 245, 0.09);
+  --wsd-hairline-strong: rgba(244, 246, 245, 0.22);
 
   /* Semantic Status Colors (Dark) */
   --wsd-success: #70C7A3;
@@ -306,14 +310,43 @@
   --wsd-focus-ring: rgba(149, 182, 168, 0.44);
 }
 
-@theme {
-  --font-sans: 'Rajdhani', 'Battambang', 'Khmer OS Battambang', sans-serif;
-  --font-rajdhani: 'Rajdhani', 'Battambang', 'Khmer OS Battambang', sans-serif;
-  --font-battambang: 'Rajdhani', 'Battambang', 'Khmer OS Battambang', sans-serif;
-  --font-khmer: 'Rajdhani', 'Battambang', 'Khmer OS Battambang', sans-serif;
-  --font-hanuman: 'Rajdhani', 'Battambang', 'Khmer OS Battambang', sans-serif;
+/* Integrated Edge-to-Edge Native Bars & Matte Editorial Cards (V2) */
+.wsd-native-bar-top {
+  background: var(--wsd-bar-glass);
+  -webkit-backdrop-filter: blur(20px) saturate(135%);
+  backdrop-filter: blur(20px) saturate(135%);
+  border-bottom: 1px solid var(--wsd-hairline);
+}
 
-  --font-title: 'Rajdhani', 'Koulen', 'Khmer OS Battambang', sans-serif;
+.wsd-native-bar-bottom {
+  background: var(--wsd-bar-glass);
+  -webkit-backdrop-filter: blur(22px) saturate(140%);
+  backdrop-filter: blur(22px) saturate(140%);
+  border-top: 1px solid var(--wsd-hairline);
+}
+
+.wsd-matte-card {
+  background: transparent;
+  border: 1px solid var(--wsd-border);
+  box-shadow:
+    0 2px 10px -1px rgba(24, 32, 29, 0.08),
+    0 0 1px 0 rgba(24, 32, 29, 0.06);
+}
+
+.dark .wsd-matte-card {
+  box-shadow:
+    0 2px 12px -1px rgba(0, 0, 0, 0.38),
+    0 0 1px 0 rgba(255, 255, 255, 0.05);
+}
+
+@theme {
+  --font-sans: 'Rajdhani', 'Hanuman', 'Battambang', 'Khmer OS Battambang', sans-serif;
+  --font-rajdhani: 'Rajdhani', 'Hanuman', 'Battambang', 'Khmer OS Battambang', sans-serif;
+  --font-battambang: 'Rajdhani', 'Hanuman', 'Battambang', 'Khmer OS Battambang', sans-serif;
+  --font-khmer: 'Rajdhani', 'Hanuman', 'Battambang', 'Khmer OS Battambang', sans-serif;
+  --font-hanuman: 'Rajdhani', 'Hanuman', 'Battambang', 'Khmer OS Battambang', sans-serif;
+
+  --font-title: 'Rajdhani', 'Hanuman', 'Koulen', 'Khmer OS Battambang', sans-serif;
   --font-moul: 'Rajdhani', 'Moul', 'Khmer OS Muol', serif;
   --font-moul-light: 'Rajdhani', 'Khmer OS Muol Light', 'Moul Light', 'Moul', serif;
   --font-tacteing: 'Tacteing', serif;
@@ -327,7 +360,7 @@
     text-size-adjust: 100%;
     -webkit-font-smoothing: antialiased;
     -moz-osx-font-smoothing: grayscale;
-    font-family: 'Rajdhani', 'Battambang', 'Khmer OS Battambang', sans-serif;
+    font-family: 'Rajdhani', 'Hanuman', 'Battambang', 'Khmer OS Battambang', sans-serif;
     width: 100%;
     max-width: 100vw;
     overflow-x: clip;
@@ -341,7 +374,7 @@
   body {
     background-color: var(--wsd-bg);
     color: var(--wsd-text);
-    font-family: 'Rajdhani', 'Battambang', 'Khmer OS Battambang', sans-serif;
+    font-family: 'Rajdhani', 'Hanuman', 'Battambang', 'Khmer OS Battambang', sans-serif;
     font-weight: 400;
     font-size: 1rem;
     line-height: 1.68;
@@ -370,7 +403,7 @@
     }
   }
 
-  /* English & Khmer hybrid typography: Rajdhani for Latin/numerals, Battambang 400 for Khmer UI */
+  /* English & Khmer hybrid typography: Rajdhani for Latin/numerals, Hanuman for Khmer UI */
   html[lang="en"],
   html[lang="en"] body,
   .lang-en,
@@ -379,11 +412,11 @@
   html[lang="km"] body,
   .lang-km,
   .lang-km body {
-    font-family: 'Rajdhani', 'Battambang', 'Khmer OS Battambang', sans-serif;
+    font-family: 'Rajdhani', 'Hanuman', 'Battambang', 'Khmer OS Battambang', sans-serif;
   }
 
   .font-title {
-    font-family: 'Rajdhani', 'Koulen', 'Khmer OS Battambang', sans-serif !important;
+    font-family: 'Rajdhani', 'Hanuman', 'Koulen', 'Khmer OS Battambang', sans-serif !important;
     font-weight: 700 !important;
     line-height: 1.58 !important;
     letter-spacing: 0 !important;
@@ -410,14 +443,14 @@
 
   .font-rajdhani,
   .font-sans {
-    font-family: 'Rajdhani', 'Battambang', 'Khmer OS Battambang', sans-serif !important;
+    font-family: 'Rajdhani', 'Hanuman', 'Battambang', 'Khmer OS Battambang', sans-serif !important;
   }
 
   .font-battambang,
   .font-khmer,
   .font-hanuman,
   [data-font="khmer"] {
-    font-family: 'Rajdhani', 'Battambang', 'Khmer OS Battambang', sans-serif !important;
+    font-family: 'Rajdhani', 'Hanuman', 'Battambang', 'Khmer OS Battambang', sans-serif !important;
     letter-spacing: 0;
   }
 
