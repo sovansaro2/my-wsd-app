@@ -276,7 +276,7 @@ export const LiquidGlassAuthScreen: React.FC<LiquidGlassAuthScreenProps> = ({
         : 'Google sign-in is not enabled yet.'
       : null);
 
-  const renderGoogleSection = () => (
+  const renderGoogleSection = () => !googleOAuthEnabled ? null : (
     <div className={isRegister ? 'mt-2.5' : 'mt-3.5'}>
       <div
         className={`flex items-center gap-3 ${isRegister ? 'mb-2.5' : 'mb-3.5'}`}
