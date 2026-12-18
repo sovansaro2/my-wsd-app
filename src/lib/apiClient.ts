@@ -37,6 +37,7 @@ import {
 import {
   ACCESS_SCOPE_HEADER,
   clearPrivilegedFinancialStorageKeys,
+  isPrivateSeilPeriodsPath,
   shouldAllowOfflineCaching,
 } from '../../shared/dataPrivacy';
 import { clearPkceVerifierStorage } from './googleOAuth';
@@ -273,7 +274,9 @@ async function apiFetch(path: string, options: ApiFetchOptions = {}, retries = 1
     normalizedPathLower === '/api/financial-balance' ||
     normalizedPathLower.startsWith('/api/financial-balance/');
   const isPinProtectedFinancialPath =
-    isSensitiveBalancePath || normalizedPathLower === '/api/financial-summary';
+    isSensitiveBalancePath ||
+    normalizedPathLower === '/api/financial-summary' ||
+    isPrivateSeilPeriodsPath(path);
   const gallery = normalizedPathLower.startsWith('/api/gallery/');
   const isNoStorePath = gallery || normalizedPathLower.startsWith('/api/backup/') || isAuthPath || isPinProtectedFinancialPath;
   const isDonationConfigGet = isGetOrHead && (path === '/api/donations/config' || path.startsWith('/api/donations/config?'));
@@ -753,6 +756,13 @@ export const api = {
   clearNotifications: () => apiFetch('/api/notifications', { method: 'DELETE' }),
 
   getSeilPeriods: () => apiFetch('/api/seil-periods'),
+  getSeilPeriodsWithBalances: () =>
+    apiFetch('/api/seil-periods?scope=private', {
+      signal: pinSignal(),
+      method: 'GET',
+      skipOfflineQueue: true,
+      cache: 'no-store',
+    }),
   createSeilPeriod: (data: any) => apiFetch('/api/seil-periods', { method: 'POST', body: JSON.stringify(data) }),
   getFinancialRecords: (seil_id: string) => apiFetch(`/api/financial-records?seil_id=${seil_id}`),
   createFinancialRecord: (data: any) => apiFetch('/api/financial-records', { method: 'POST', body: JSON.stringify(data) }),

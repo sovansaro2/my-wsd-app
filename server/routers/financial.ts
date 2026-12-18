@@ -20,6 +20,7 @@ import {
   resolveDatabaseErrorResponse,
   sanitizeAdminFinancialRecord,
   sanitizePublicFinancialRecord,
+  sanitizeAdminSeilPeriod,
   sanitizePublicSeilPeriod,
 } from '../../shared/dataPrivacy';
 import {
@@ -37,7 +38,8 @@ import {
   type SupabaseSecurityRpcClientLike,
 } from '../../shared/securityRpc';
 
-const SEIL_PERIOD_PUBLIC_COLUMNS = 'id, name, date_range_text, previous_balance, created_at';
+const SEIL_PERIOD_PUBLIC_COLUMNS = 'id, name, date_range_text, created_at';
+const SEIL_PERIOD_ADMIN_COLUMNS = 'id, name, date_range_text, previous_balance, created_at';
 const FINANCIAL_RECORD_COLUMNS =
   'id, seil_id, type, description, amount, record_date, note, is_high_level, notify_public, created_at';
 
@@ -173,7 +175,7 @@ export function createFinancialRouter(overrides: Partial<FinancialRouterDeps> = 
     try {
       const client = deps.getAdminClient();
       const [seils, financials] = await Promise.all([
-        completeRead(client.from('seil_periods').select(SEIL_PERIOD_PUBLIC_COLUMNS,{count:'exact'}).order('created_at',{ascending:false})),
+        completeRead(client.from('seil_periods').select(SEIL_PERIOD_ADMIN_COLUMNS,{count:'exact'}).order('created_at',{ascending:false})),
         completeRead(client.from('financial_records').select(FINANCIAL_RECORD_COLUMNS,{count:'exact'}).order('created_at',{ascending:false})),
       ]);
       const {income:totalIncome,expense:totalExpense} = totals(financials);
@@ -195,10 +197,87 @@ export function createFinancialRouter(overrides: Partial<FinancialRouterDeps> = 
     }
   });
 
-  router.get('/seil-periods', async (_req, res) => {
+  router.get('/seil-periods', async (req, res) => {
     try {
-      const data = await completeRead(deps.getAdminClient().from('seil_periods')
-        .select(SEIL_PERIOD_PUBLIC_COLUMNS,{count:'exact'}).order('created_at',{ascending:false}));
+      const wantsPrivate = isPrivateFinancialScopeRequested({
+        scope: req.query.scope,
+        include_private: req.query.include_private,
+      });
+
+      const client = deps.getAdminClient();
+
+      if (wantsPrivate) {
+        res.setHeader(ACCESS_SCOPE_HEADER, ACCESS_SCOPE_PRIVILEGED);
+        res.setHeader('Cache-Control', 'private, no-store, max-age=0');
+        res.setHeader('Pragma', 'no-cache');
+        res.setHeader('Vary', `Authorization, ${PIN_AUTH_HEADER}`);
+
+        const authResult = await deps.resolveOptionalAuth(req);
+        if (authResult.ok === false) {
+          return res.status(authResult.status).json({
+            detail: authResult.detail,
+            code: authResult.code,
+          });
+        }
+
+        const verifiedUser = authResult.user;
+        if (!verifiedUser) {
+          return res.status(401).json({
+            detail: 'Authentication required to access private seil period balances',
+            code: 'AUTH_TOKEN_MISSING',
+          });
+        }
+        if (!isVerifiedAdminSession(verifiedUser as any)) {
+          return res.status(403).json({
+            detail: 'Admin access required to access private seil period balances',
+            code: 'FORBIDDEN_ADMIN_REQUIRED',
+          });
+        }
+
+        const pinCheck = await authorizeBalancePinRequest({
+          user: normalizePinAuthUser(verifiedUser as Record<string, any>),
+          pinAuthHeader: req.header(PIN_AUTH_HEADER),
+          rawPepper: deps.getBalancePinPepper(),
+          auditLog: deps.auditLog,
+          auditContext: {
+            runtime: 'express',
+            method: req.method,
+            endpoint: '/api/seil-periods',
+          },
+          nowSeconds: deps.nowSeconds ? deps.nowSeconds() : undefined,
+        });
+
+        if (isPinAuthorizationFailure(pinCheck)) {
+          if (pinCheck.retryAfterSeconds) {
+            res.setHeader('Retry-After', String(pinCheck.retryAfterSeconds));
+          }
+          return res.status(pinCheck.status).json({
+            detail: pinCheck.detail,
+            code: pinCheck.code,
+            ...(pinCheck.retryAfterSeconds ? { retry_after_seconds: pinCheck.retryAfterSeconds } : {}),
+            ...(pinCheck.lockedUntil ? { locked_until: pinCheck.lockedUntil } : {}),
+            ...(pinCheck.legacyPinReplacementRequired !== undefined
+              ? { legacy_pin_replacement_required: pinCheck.legacyPinReplacementRequired }
+              : {}),
+          });
+        }
+
+        const data = await completeRead(
+          client
+            .from('seil_periods')
+            .select(SEIL_PERIOD_ADMIN_COLUMNS, { count: 'exact' })
+            .order('created_at', { ascending: false })
+        );
+        return res.json((data || []).map((row: Record<string, any>) => sanitizeAdminSeilPeriod(row)));
+      }
+
+      res.setHeader(ACCESS_SCOPE_HEADER, ACCESS_SCOPE_PUBLIC);
+      const data = await completeRead(
+        client
+          .from('seil_periods')
+          .select(SEIL_PERIOD_PUBLIC_COLUMNS, { count: 'exact' })
+          .order('created_at', { ascending: false })
+      );
 
       return res.json((data || []).map((row: Record<string, any>) => sanitizePublicSeilPeriod(row)));
     } catch (error) {
@@ -215,14 +294,14 @@ export function createFinancialRouter(overrides: Partial<FinancialRouterDeps> = 
         .getAdminClient()
         .from('seil_periods')
         .insert([payload])
-        .select(SEIL_PERIOD_PUBLIC_COLUMNS);
+        .select(SEIL_PERIOD_ADMIN_COLUMNS);
 
       if (error && (error.code === '42501' || error.message?.includes('row-level security'))) {
         const retry = await deps
           .getDirectClient()
           .from('seil_periods')
           .insert([payload])
-          .select(SEIL_PERIOD_PUBLIC_COLUMNS);
+          .select(SEIL_PERIOD_ADMIN_COLUMNS);
         data = retry.data;
         error = retry.error;
       }
@@ -237,7 +316,9 @@ export function createFinancialRouter(overrides: Partial<FinancialRouterDeps> = 
           code: DB_SERVICE_UNAVAILABLE_CODE,
         });
       }
-      return res.json(sanitizePublicSeilPeriod(data[0]));
+      res.setHeader(ACCESS_SCOPE_HEADER, ACCESS_SCOPE_PRIVILEGED);
+      res.setHeader('Cache-Control', 'private, no-store, max-age=0');
+      return res.json(sanitizeAdminSeilPeriod(data[0]));
     } catch (error) {
       const mapped = resolveDatabaseErrorResponse(error);
       return res.status(mapped.status).json({ detail: mapped.detail, code: mapped.code });
@@ -253,7 +334,7 @@ export function createFinancialRouter(overrides: Partial<FinancialRouterDeps> = 
         .from('seil_periods')
         .update(payload)
         .eq('id', req.params.id)
-        .select(SEIL_PERIOD_PUBLIC_COLUMNS);
+        .select(SEIL_PERIOD_ADMIN_COLUMNS);
 
       if (error && (error.code === '42501' || error.message?.includes('row-level security'))) {
         const retry = await deps
@@ -261,7 +342,7 @@ export function createFinancialRouter(overrides: Partial<FinancialRouterDeps> = 
           .from('seil_periods')
           .update(payload)
           .eq('id', req.params.id)
-          .select(SEIL_PERIOD_PUBLIC_COLUMNS);
+          .select(SEIL_PERIOD_ADMIN_COLUMNS);
         data = retry.data;
         error = retry.error;
       }
@@ -273,7 +354,9 @@ export function createFinancialRouter(overrides: Partial<FinancialRouterDeps> = 
       if (!data || data.length === 0) {
         return res.status(404).json({ detail: 'Seil period not found', code: 'NOT_FOUND' });
       }
-      return res.json(sanitizePublicSeilPeriod(data[0]));
+      res.setHeader(ACCESS_SCOPE_HEADER, ACCESS_SCOPE_PRIVILEGED);
+      res.setHeader('Cache-Control', 'private, no-store, max-age=0');
+      return res.json(sanitizeAdminSeilPeriod(data[0]));
     } catch (error) {
       const mapped = resolveDatabaseErrorResponse(error);
       return res.status(mapped.status).json({ detail: mapped.detail, code: mapped.code });
@@ -569,70 +652,40 @@ export function createFinancialRouter(overrides: Partial<FinancialRouterDeps> = 
     }
   });
 
-  router.get('/financial-summary', async (req, res) => {
+  router.get('/financial-summary', deps.requireAuth, deps.requireAdmin, async (req, res) => {
     try {
-      const authResult = await deps.resolveOptionalAuth(req);
-      if (authResult.ok === false) {
-        return res.status(authResult.status).json({
-          detail: authResult.detail,
-          code: authResult.code,
-        });
-      }
+      res.setHeader(ACCESS_SCOPE_HEADER, ACCESS_SCOPE_PRIVILEGED);
+      res.setHeader('Cache-Control', 'private, no-store, max-age=0');
+      res.setHeader('Pragma', 'no-cache');
+      res.setHeader('Vary', `Authorization, ${PIN_AUTH_HEADER}`);
 
-      const verifiedUser = authResult.user;
-      const isVerifiedAdmin = isVerifiedAdminSession(verifiedUser as any);
-      const wantsPrivate = isPrivateFinancialScopeRequested({
-        scope: req.query.scope,
-        include_private: req.query.include_private,
+      const verifiedUser = req.user!;
+      const pinCheck = await authorizeBalancePinRequest({
+        user: normalizePinAuthUser(verifiedUser as Record<string, any>),
+        pinAuthHeader: req.header(PIN_AUTH_HEADER),
+        rawPepper: deps.getBalancePinPepper(),
+        auditLog: deps.auditLog,
+        auditContext: {
+          runtime: 'express',
+          method: req.method,
+          endpoint: '/api/financial-summary',
+        },
+        nowSeconds: deps.nowSeconds ? deps.nowSeconds() : undefined,
       });
 
-      if (wantsPrivate && !isVerifiedAdmin) {
-        if (!verifiedUser) {
-          return res.status(401).json({
-            detail: 'Authentication required to access private financial summary',
-            code: 'AUTH_TOKEN_MISSING',
-          });
+      if (isPinAuthorizationFailure(pinCheck)) {
+        if (pinCheck.retryAfterSeconds) {
+          res.setHeader('Retry-After', String(pinCheck.retryAfterSeconds));
         }
-        return res.status(403).json({
-          detail: 'Admin access required to access private financial summary',
-          code: 'FORBIDDEN_ADMIN_REQUIRED',
+        return res.status(pinCheck.status).json({
+          detail: pinCheck.detail,
+          code: pinCheck.code,
+          ...(pinCheck.retryAfterSeconds ? { retry_after_seconds: pinCheck.retryAfterSeconds } : {}),
+          ...(pinCheck.lockedUntil ? { locked_until: pinCheck.lockedUntil } : {}),
+          ...(pinCheck.legacyPinReplacementRequired !== undefined
+            ? { legacy_pin_replacement_required: pinCheck.legacyPinReplacementRequired }
+            : {}),
         });
-      }
-
-      // Enforce server-side short-lived Balance PIN authorization for privileged financial summary
-      if (isVerifiedAdmin && verifiedUser) {
-        res.setHeader(ACCESS_SCOPE_HEADER, ACCESS_SCOPE_PRIVILEGED);
-        res.setHeader('Cache-Control', 'private, no-store, max-age=0');
-        res.setHeader('Pragma', 'no-cache');
-        res.setHeader('Vary', `Authorization, ${PIN_AUTH_HEADER}`);
-
-        const pinCheck = await authorizeBalancePinRequest({
-          user: normalizePinAuthUser(verifiedUser as Record<string, any>),
-          pinAuthHeader: req.header(PIN_AUTH_HEADER),
-          rawPepper: deps.getBalancePinPepper(),
-          auditLog: deps.auditLog,
-          auditContext: {
-            runtime: 'express',
-            method: req.method,
-            endpoint: '/api/financial-summary',
-          },
-          nowSeconds: deps.nowSeconds ? deps.nowSeconds() : undefined,
-        });
-
-        if (isPinAuthorizationFailure(pinCheck)) {
-          if (pinCheck.retryAfterSeconds) {
-            res.setHeader('Retry-After', String(pinCheck.retryAfterSeconds));
-          }
-          return res.status(pinCheck.status).json({
-            detail: pinCheck.detail,
-            code: pinCheck.code,
-            ...(pinCheck.retryAfterSeconds ? { retry_after_seconds: pinCheck.retryAfterSeconds } : {}),
-            ...(pinCheck.lockedUntil ? { locked_until: pinCheck.lockedUntil } : {}),
-            ...(pinCheck.legacyPinReplacementRequired !== undefined
-              ? { legacy_pin_replacement_required: pinCheck.legacyPinReplacementRequired }
-              : {}),
-          });
-        }
       }
 
       const client = deps.getAdminClient();
@@ -642,24 +695,14 @@ export function createFinancialRouter(overrides: Partial<FinancialRouterDeps> = 
           typeof quarter !== 'string' || !/^(all|[1-4])$/.test(quarter)) {
         return res.status(400).json({detail:'Invalid report period'});
       }
-      let finQuery = client.from('financial_records').select(FINANCIAL_RECORD_COLUMNS,{count:'exact'}).order('created_at');
-      if (!isVerifiedAdmin) finQuery = finQuery.eq('notify_public', true);
       const [seils, raw] = await Promise.all([
-        completeRead(client.from('seil_periods').select(SEIL_PERIOD_PUBLIC_COLUMNS,{count:'exact'}).order('created_at')),
-        completeRead(finQuery),
+        completeRead(client.from('seil_periods').select(SEIL_PERIOD_ADMIN_COLUMNS,{count:'exact'}).order('created_at')),
+        completeRead(client.from('financial_records').select(FINANCIAL_RECORD_COLUMNS,{count:'exact'}).order('created_at')),
       ]);
-      const visible = isVerifiedAdmin ? raw : filterPublicFinancialRecords(raw);
-      const summary = reconcile(seils,visible,year as string | undefined,quarter);
-      const accessScope = isVerifiedAdmin ? ACCESS_SCOPE_PRIVILEGED : ACCESS_SCOPE_PUBLIC;
-      res.setHeader(ACCESS_SCOPE_HEADER, accessScope);
-      if (isVerifiedAdmin) {
-        res.setHeader('Cache-Control', 'private, no-store, max-age=0');
-        res.setHeader('Pragma', 'no-cache');
-        res.setHeader('Vary', `Authorization, ${PIN_AUTH_HEADER}`);
-      }
+      const summary = reconcile(seils, raw, year as string | undefined, quarter);
 
       return res.json({
-        access_scope: accessScope,
+        access_scope: ACCESS_SCOPE_PRIVILEGED,
         ...summary,
       });
     } catch (error) {

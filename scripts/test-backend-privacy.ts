@@ -33,6 +33,7 @@ import {
   clearPrivilegedFinancialStorageKeys,
   payloadContainsPrivateFinancialData,
   shouldAllowOfflineCaching,
+  stripPrivateSeilPeriodFieldsList,
 } from '../shared/dataPrivacy';
 import {
   STORAGE_BUCKET_MISSING_CODE,
@@ -648,22 +649,92 @@ async function main() {
       }
     });
 
-    await runTest('2. Public GET /api/financial-summary excludes private amounts from totals & top lists (Express & Worker)', async () => {
-      for (const [label, res] of [
-        ['Express', await fetch(`${srv.baseUrl}/api/financial-summary?year=2026`)],
-        ['Worker', await worker.request('/api/financial-summary?year=2026')],
+    await runTest('2. GET /api/financial-summary requires Admin + Balance PIN (Express & Worker)', async () => {
+      for (const [label, requester] of [
+        ['Express', (p: string, init?: RequestInit) => fetch(`${srv.baseUrl}${p}`, init)],
+        ['Worker', (p: string, init?: RequestInit) => worker.request(p, init)],
       ] as const) {
-        assert.equal(res.status, 200, label);
-        assert.equal(res.headers.get(ACCESS_SCOPE_HEADER), ACCESS_SCOPE_PUBLIC, label);
-        const body = (await res.json()) as any;
-        assert.equal(body.total_income, 200000, `${label} total_income must exclude 900,000 private record`);
-        assert.equal(body.total_expense, 0, `${label} total_expense must exclude 400,000 private record`);
-        assert.equal(body.total_records_count, 1, label);
-        assert.equal(body.top_incomes.length, 1, label);
-        assert.equal(body.top_expenses.length, 0, label);
-        assert.equal(body.seil_breakdown[0].income, 200000, label);
-        assert.equal(body.seil_breakdown[0].expense, 0, label);
-        assert.equal('internal_email' in body.top_incomes[0], false, label);
+        // Unauthenticated -> 401
+        const unauthRes = await requester('/api/financial-summary?year=2026');
+        assert.equal(unauthRes.status, 401, `${label} unauthenticated financial-summary must return 401`);
+
+        // Non-admin -> 403
+        const userRes = await requester('/api/financial-summary?year=2026', {
+          headers: { Authorization: `Bearer ${REGULAR_USER_TOKEN}` },
+        });
+        assert.equal(userRes.status, 403, `${label} non-admin financial-summary must return 403`);
+
+        // Spoofed metadata non-admin -> 403
+        const spoofRes = await requester('/api/financial-summary?year=2026', {
+          headers: { Authorization: `Bearer ${SPOOFED_METADATA_USER_TOKEN}` },
+        });
+        assert.equal(spoofRes.status, 403, `${label} spoofed-admin financial-summary must return 403`);
+
+        // Admin without PIN -> 403 PIN_AUTH_REQUIRED
+        const adminNoPinRes = await requester('/api/financial-summary?year=2026', {
+          headers: { Authorization: `Bearer ${ADMIN_TOKEN}` },
+        });
+        assert.equal(adminNoPinRes.status, 403, `${label} admin without PIN must return 403`);
+        const adminNoPinBody = (await adminNoPinRes.json()) as any;
+        assert.equal(adminNoPinBody.code, 'PIN_AUTH_REQUIRED', `${label} must require PIN authorization`);
+      }
+    });
+
+    await runTest('2b. Public GET /api/seil-periods omits previous_balance while ?scope=private requires Admin + PIN (Express & Worker)', async () => {
+      const pepperRes = resolveBalancePinPepper(SYNTHETIC_TEST_PEPPER);
+      assert.equal(pepperRes.ok, true);
+      const issuedPinAuth = await issuePinAuthorizationToken({
+        userId: 'user-admin-001',
+        sessionId: 'sess-privacy-admin-001',
+        pinAuthGeneration: 1,
+        pinVersion: 1,
+        pepperBytes: pepperRes.pepperBytes,
+      });
+
+      for (const [label, requester] of [
+        ['Express', (p: string, init?: RequestInit) => fetch(`${srv.baseUrl}${p}`, init)],
+        ['Worker', (p: string, init?: RequestInit) => worker.request(p, init)],
+      ] as const) {
+        // Default public seil-periods: 200, public metadata only, NO previous_balance
+        const pubRes = await requester('/api/seil-periods');
+        assert.equal(pubRes.status, 200, label);
+        assert.equal(pubRes.headers.get(ACCESS_SCOPE_HEADER), ACCESS_SCOPE_PUBLIC, label);
+        const pubRows = (await pubRes.json()) as any[];
+        assert.ok(pubRows.length > 0, `${label} must return public seil periods`);
+        assert.equal(pubRows[0].name, 'សីលទី១', label);
+        assert.equal('previous_balance' in pubRows[0], false, `${label} public seil-periods must omit previous_balance`);
+        assert.equal('internal_secret' in pubRows[0], false, `${label} public seil-periods must strip internal columns`);
+
+        // Private scope: unauthenticated -> 401
+        const privUnauth = await requester('/api/seil-periods?scope=private');
+        assert.equal(privUnauth.status, 401, `${label} unauthenticated private seil-periods must return 401`);
+
+        // Private scope: non-admin -> 403
+        const privUser = await requester('/api/seil-periods?scope=private', {
+          headers: { Authorization: `Bearer ${REGULAR_USER_TOKEN}` },
+        });
+        assert.equal(privUser.status, 403, `${label} non-admin private seil-periods must return 403`);
+
+        // Private scope: admin without PIN -> 403 PIN_AUTH_REQUIRED
+        const privAdminNoPin = await requester('/api/seil-periods?scope=private', {
+          headers: { Authorization: `Bearer ${ADMIN_TOKEN}` },
+        });
+        assert.equal(privAdminNoPin.status, 403, `${label} admin without PIN must return 403`);
+        assert.equal(((await privAdminNoPin.json()) as any).code, 'PIN_AUTH_REQUIRED', label);
+
+        // Private scope: PIN-authorized admin -> 200 with previous_balance + no-store
+        const privAdminOk = await requester('/api/seil-periods?scope=private', {
+          headers: {
+            Authorization: `Bearer ${ADMIN_TOKEN}`,
+            [PIN_AUTH_HEADER]: issuedPinAuth.token,
+          },
+        });
+        assert.equal(privAdminOk.status, 200, `${label} PIN-authorized admin private seil-periods must return 200`);
+        assert.equal(privAdminOk.headers.get(ACCESS_SCOPE_HEADER), ACCESS_SCOPE_PRIVILEGED, label);
+        assert.ok((privAdminOk.headers.get('cache-control') || '').includes('no-store'), label);
+        const privRows = (await privAdminOk.json()) as any[];
+        assert.equal(privRows[0].previous_balance, 50000, `${label} PIN-authorized admin must receive previous_balance`);
+        assert.equal('internal_secret' in privRows[0], false, `${label} private seil-periods must strip internal columns`);
       }
     });
 
@@ -885,7 +956,6 @@ async function main() {
         const readPaths = [
           '/api/seil-periods',
           '/api/financial-records',
-          '/api/financial-summary',
           '/api/name-lists/categories',
           '/api/name-lists/records',
           '/api/name-lists/donors-100k',
@@ -1138,6 +1208,49 @@ async function main() {
         body: form2,
       });
       assert.equal(wUpload.status, 415);
+    });
+
+    await runTest('14. Offline cache privacy guards reject financial-summary & previous_balance and scrub legacy seil caches', async () => {
+      assert.equal(
+        payloadContainsPrivateFinancialData('/api/financial-summary?year=2026', { total_income: 100 }),
+        true,
+        'financial-summary must never be cacheable'
+      );
+      assert.equal(
+        payloadContainsPrivateFinancialData('/api/seil-periods?scope=private', [{ id: 's1', name: 'P1' }]),
+        true,
+        'private seil-periods query must never be cacheable'
+      );
+      assert.equal(
+        payloadContainsPrivateFinancialData('/api/seil-periods', [{ id: 's1', name: 'P1', previous_balance: 500000 }]),
+        true,
+        'seil-periods payload with previous_balance must be rejected'
+      );
+      assert.equal(
+        payloadContainsPrivateFinancialData('cached_seils', [{ id: 's1', name: 'P1', previous_balance: 0 }]),
+        true,
+        'cached_seils with previous_balance must be rejected'
+      );
+
+      const scrubbed = stripPrivateSeilPeriodFieldsList([
+        { id: 's1', name: 'P1', date_range_text: 'Apr 2026', previous_balance: 500000, created_at: '2026-04-01' },
+      ]);
+      assert.equal('previous_balance' in scrubbed[0], false, 'scrubbed seil period must omit previous_balance');
+      assert.equal(scrubbed[0].name, 'P1');
+      assert.equal(
+        payloadContainsPrivateFinancialData('/api/seil-periods', scrubbed),
+        false,
+        'sanitized public seil-periods without previous_balance remains cacheable'
+      );
+      assert.equal(
+        shouldAllowOfflineCaching({
+          path: '/api/seil-periods',
+          data: scrubbed,
+          accessScopeHeader: ACCESS_SCOPE_PUBLIC,
+          cacheControlHeader: 'public, max-age=60',
+        }),
+        true
+      );
     });
   } finally {
     await srv.close();

@@ -1117,12 +1117,23 @@ async function main() {
         assert.equal(bypassSum.status, 403, `${label} admin /api/financial-summary must block missing PIN`);
         assert.equal(((await bypassSum.json()) as any).code, 'PIN_AUTH_REQUIRED', label);
 
-        // Public transparency remains accessible without PIN
-        const publicSum = await requester('/api/financial-summary?year=2026');
-        assert.equal(publicSum.status, 200, `${label} public financial-summary must remain accessible`);
-        assert.equal(publicSum.headers.get(ACCESS_SCOPE_HEADER), ACCESS_SCOPE_PUBLIC, label);
-        const pubBody = (await publicSum.json()) as any;
-        assert.equal(pubBody.total_income, 200000, `${label} public summary includes only notify_public=true`);
+        // Unauthenticated financial-summary MUST fail closed (401) — never expose private balances
+        const unauthSum = await requester('/api/financial-summary?year=2026');
+        assert.equal(unauthSum.status, 401, `${label} unauthenticated financial-summary must return 401`);
+
+        // Public seil-periods omits previous_balance while ?scope=private requires Admin + PIN
+        const publicSeils = await requester('/api/seil-periods');
+        assert.equal(publicSeils.status, 200, `${label} public seil-periods must remain accessible`);
+        assert.equal(publicSeils.headers.get(ACCESS_SCOPE_HEADER), ACCESS_SCOPE_PUBLIC, label);
+        const seilRows = (await publicSeils.json()) as any[];
+        assert.ok(seilRows.length > 0, label);
+        assert.equal('previous_balance' in seilRows[0], false, `${label} public seil-periods must omit previous_balance`);
+
+        const bypassSeilsPriv = await requester('/api/seil-periods?scope=private', {
+          headers: { Authorization: `Bearer ${ADMIN_DEV1_TOKEN}` },
+        });
+        assert.equal(bypassSeilsPriv.status, 403, `${label} admin private seil-periods must block missing PIN`);
+        assert.equal(((await bypassSeilsPriv.json()) as any).code, 'PIN_AUTH_REQUIRED', label);
       }
 
       // Verify PIN on Device 1 -> obtain short-lived token

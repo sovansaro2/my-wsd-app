@@ -2,6 +2,8 @@ import { uniqueRows } from '../lib/listRows';
 import { useCambodiaToday } from '../lib/useCambodiaToday';
 import { calculateKhmerLunar } from '../lib/khmerCalendar';
 import { scopedStorage } from '../lib/offlineScope';
+import { scrubLegacySeilStorageKey } from '../lib/offlineStore';
+import { stripPrivateSeilPeriodFieldsList } from '../../shared/dataPrivacy';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { api } from '../lib/apiClient';
 import {
@@ -94,8 +96,8 @@ export default function Dashboard({
   const isKm = language === 'km';
   const [seils, setSeils] = useState<SeilPeriod[]>(() => {
     try {
-      const cached = mirror.getItem('cached_seils');
-      return cached ? uniqueRows<any>(JSON.parse(cached)) : [];
+      const cleaned = scrubLegacySeilStorageKey(mirror, 'cached_seils');
+      return cleaned ? uniqueRows<any>(cleaned) : [];
     } catch {
       return [];
     }
@@ -158,7 +160,7 @@ export default function Dashboard({
         failed = true;
         return;
       }
-      const rows = result.value;
+      const rows = index === 0 ? stripPrivateSeilPeriodFieldsList(result.value as any[]) : result.value;
       try {
         mirror.setItem(index === 0 ? 'cached_seils' : 'cached_name_list_categories', JSON.stringify(rows));
       } catch {}

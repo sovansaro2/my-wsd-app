@@ -1,5 +1,7 @@
 import { uniqueRows } from '../lib/listRows';
 import { cachedProfile as readOwnedProfile, scopedStorage } from '../lib/offlineScope';
+import { scrubLegacySeilStorageKey } from '../lib/offlineStore';
+import { stripPrivateSeilPeriodFieldsList } from '../../shared/dataPrivacy';
 import { useState, useEffect, useCallback, useRef } from 'react';
 import { Eye, EyeOff, ShieldCheck, X, Loader2, Wallet, ArrowDownLeft, ArrowUpRight, Lock } from 'lucide-react';
 import { motion, AnimatePresence } from 'motion/react';
@@ -194,10 +196,9 @@ export default function FinancialOverviewCard({
     if (isNonAdmin) return;
     let cancelled = false;
     try {
-      const cachedSeils = mirror.getItem('cached_seils');
-      if (cachedSeils) {
-        const parsed = JSON.parse(cachedSeils);
-        if (Array.isArray(parsed)) setSeilCount(uniqueRows(parsed).length);
+      const cleanedSeils = scrubLegacySeilStorageKey(mirror, 'cached_seils');
+      if (cleanedSeils) {
+        setSeilCount(uniqueRows(cleanedSeils).length);
       }
       // Remove any legacy privileged financial cache from shared localStorage
       mirror.removeItem('cached_financials');
@@ -213,7 +214,7 @@ export default function FinancialOverviewCard({
         if (!cancelled && revision === current && Array.isArray(seilData)) {
           setSeilCount(uniqueRows(seilData).length);
           try {
-            mirror.setItem('cached_seils', JSON.stringify(seilData));
+            mirror.setItem('cached_seils', JSON.stringify(stripPrivateSeilPeriodFieldsList(seilData)));
           } catch {}
         }
       } catch (err) {

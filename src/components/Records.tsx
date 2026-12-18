@@ -1,8 +1,11 @@
 import { uniqueRows } from '../lib/listRows';
 import { getCambodiaDateOffset } from '../../shared/calendarReminders';
 import { scopedStorage, offlineScope } from '../lib/offlineScope';
+import { scrubLegacySeilStorageKey } from '../lib/offlineStore';
 import React, { useState, useEffect, useCallback, useRef, lazy, Suspense } from 'react';
-import { api } from '../lib/apiClient';
+import { api, getInMemoryPinAuthToken } from '../lib/apiClient';
+import PinPad from './PinPad';
+import { OverlayPortal } from './ui/ModalOverlay';
 
 import { Pencil, Star, ArrowUpCircle, ArrowDownCircle, Plus, X, Check, Download, Loader2, Bell, Award, Share2, CalendarDays, Lock, Trash2, FileSpreadsheet } from 'lucide-react';
 import { IOSFolder } from './ui/IOSFolder';
@@ -37,7 +40,7 @@ interface SeilPeriod {
   id: string;
   name: string;
   date_range_text: string;
-  previous_balance: number;
+  previous_balance?: number;
 }
 
 interface FinancialRecord {
@@ -122,18 +125,22 @@ export default function Records({ userRole, onAddRecord }: RecordsProps = {}) {
   const exportScope = offlineScope();
   const [periods, setPeriods] = useState<SeilPeriod[]>(() => {
     try {
-      const cached = mirror.getItem('cached_seils');
-      return cached ? uniqueRows<SeilPeriod>(JSON.parse(cached)) : [];
+      const cleaned = scrubLegacySeilStorageKey(mirror, 'cached_seils');
+      return cleaned ? uniqueRows<SeilPeriod>(cleaned) : [];
     } catch {
       return [];
     }
   });
   const [selectedPeriod, setSelectedPeriod] = useState<SeilPeriod | null>(null);
   const [records, setRecords] = useState<FinancialRecord[]>([]);
+  const [unlockedBalancesByPeriodId, setUnlockedBalancesByPeriodId] = useState<Record<string, number>>({});
+  const [showBalancePinModal, setShowBalancePinModal] = useState(false);
+  const [balancePinError, setBalancePinError] = useState('');
+  const [isLoadingPrivateBalances, setIsLoadingPrivateBalances] = useState(false);
   const [isLoading, setIsLoading] = useState(() => {
     try {
-      const cached = mirror.getItem('cached_seils');
-      return !(cached && JSON.parse(cached).length > 0);
+      const cleaned = scrubLegacySeilStorageKey(mirror, 'cached_seils');
+      return !(cleaned && cleaned.length > 0);
     } catch {
       return true;
     }
@@ -141,11 +148,47 @@ export default function Records({ userRole, onAddRecord }: RecordsProps = {}) {
   const [activeTab, setActiveTab] = useState<'income' | 'expense'>('income');
   const [showLockedModal, setShowLockedModal] = useState(false);
 
-  useEffect(() => {
-    if (userRole !== 'admin' && selectedPeriod) {
-      setSelectedPeriod(null);
+  const loadPrivateSeilBalances = useCallback(async () => {
+    if (userRole !== 'admin') return false;
+    setIsLoadingPrivateBalances(true);
+    try {
+      const privatePeriods = await api.getSeilPeriodsWithBalances();
+      if (Array.isArray(privatePeriods)) {
+        const nextMap: Record<string, number> = {};
+        for (const row of privatePeriods) {
+          if (row?.id && typeof row.previous_balance === 'number' && Number.isFinite(row.previous_balance)) {
+            nextMap[row.id] = row.previous_balance;
+          }
+        }
+        setUnlockedBalancesByPeriodId(nextMap);
+        return true;
+      }
+      return false;
+    } catch {
+      return false;
+    } finally {
+      setIsLoadingPrivateBalances(false);
     }
   }, [userRole]);
+
+  useEffect(() => {
+    if (userRole !== 'admin') {
+      setUnlockedBalancesByPeriodId({});
+      if (selectedPeriod) setSelectedPeriod(null);
+    }
+  }, [userRole]);
+
+  useEffect(() => {
+    const onFinancialAccessEnded = () => {
+      setUnlockedBalancesByPeriodId({});
+      setShowBalancePinModal(false);
+      setBalancePinError('');
+    };
+    window.addEventListener('financial-access-ended', onFinancialAccessEnded);
+    return () => {
+      window.removeEventListener('financial-access-ended', onFinancialAccessEnded);
+    };
+  }, []);
 
   const handlePeriodClick = useCallback((period: SeilPeriod) => {
     if (userRole !== 'admin') {
@@ -318,8 +361,15 @@ export default function Records({ userRole, onAddRecord }: RecordsProps = {}) {
   useEffect(() => {
     if (selectedPeriod) {
       fetchRecords(selectedPeriod.id);
+      if (
+        userRole === 'admin' &&
+        typeof unlockedBalancesByPeriodId[selectedPeriod.id] !== 'number' &&
+        getInMemoryPinAuthToken()
+      ) {
+        void loadPrivateSeilBalances();
+      }
     }
-  }, [selectedPeriod]);
+  }, [selectedPeriod, userRole, loadPrivateSeilBalances]);
 
   const fetchPeriods = async () => {
     try {
@@ -425,11 +475,51 @@ export default function Records({ userRole, onAddRecord }: RecordsProps = {}) {
     setEditingSeil(seil);
     setSeilName(seil.name);
     setSeilDateRange(seil.date_range_text || '');
-    setSeilPreviousBalance(seil.previous_balance ? seil.previous_balance.toString() : '');
+    const unlockedVal =
+      typeof unlockedBalancesByPeriodId[seil.id] === 'number'
+        ? unlockedBalancesByPeriodId[seil.id]
+        : typeof seil.previous_balance === 'number'
+          ? seil.previous_balance
+          : undefined;
+    setSeilPreviousBalance(unlockedVal !== undefined ? unlockedVal.toString() : '');
     setConfirmingSeilDeleteId(null);
     setSeilErrorMessage('');
     setIsEditSeilModalOpen(true);
-  }, []);
+    if (unlockedVal === undefined && userRole === 'admin' && getInMemoryPinAuthToken()) {
+      void loadPrivateSeilBalances();
+    }
+  }, [unlockedBalancesByPeriodId, userRole, loadPrivateSeilBalances]);
+
+  const handleBalancePinVerify = async (pin: string) => {
+    setBalancePinError('');
+    try {
+      await api.verifyBalancePin(pin, true);
+      const ok = await loadPrivateSeilBalances();
+      if (!ok) {
+        setBalancePinError(language === 'en' ? 'Unable to load opening balance.' : 'មិនអាចទាញយកសមតុល្យដើមគ្រាបានទេ។');
+        return;
+      }
+      setShowBalancePinModal(false);
+      setBalancePinError('');
+    } catch (err: any) {
+      const msg =
+        err?.code === 'PIN_LOCKED'
+          ? (language === 'en' ? 'Too many attempts. Please wait and try again.' : 'បញ្ចូលខុសច្រើនដង សូមរង់ចាំបន្តិច។')
+          : (language === 'en' ? 'Incorrect PIN.' : 'លេខ PIN មិនត្រឹមត្រូវ។');
+      setBalancePinError(msg);
+    }
+  };
+
+  useEffect(() => {
+    if (
+      isEditSeilModalOpen &&
+      editingSeil &&
+      seilPreviousBalance === '' &&
+      typeof unlockedBalancesByPeriodId[editingSeil.id] === 'number'
+    ) {
+      setSeilPreviousBalance(unlockedBalancesByPeriodId[editingSeil.id].toString());
+    }
+  }, [isEditSeilModalOpen, editingSeil, unlockedBalancesByPeriodId, seilPreviousBalance]);
 
   const saveSeil = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -438,6 +528,9 @@ export default function Records({ userRole, onAddRecord }: RecordsProps = {}) {
     try {
       const data = await api.createSeilPeriod({ name: seilName, date_range_text: seilDateRange || null, previous_balance: parseFloat(seilPreviousBalance || '0') });
       setIsSeilModalOpen(false);
+      if (data?.id && typeof data.previous_balance === 'number') {
+        setUnlockedBalancesByPeriodId(prev => ({ ...prev, [data.id]: data.previous_balance }));
+      }
       await fetchPeriods();
       if (data) setSelectedPeriod(data);
     } catch (error) {
@@ -453,13 +546,22 @@ export default function Records({ userRole, onAddRecord }: RecordsProps = {}) {
     setIsSavingSeil(true);
     setSeilErrorMessage('');
     try {
-      const data = await api.updateSeilPeriod(editingSeil.id, { 
-        name: seilName, 
-        date_range_text: seilDateRange || null, 
-        previous_balance: parseFloat(seilPreviousBalance || '0') 
-      });
+      const payload: Record<string, any> = {
+        name: seilName,
+        date_range_text: seilDateRange || null,
+      };
+      if (seilPreviousBalance.trim() !== '') {
+        const parsedPrev = parseFloat(seilPreviousBalance);
+        if (Number.isFinite(parsedPrev)) {
+          payload.previous_balance = parsedPrev;
+        }
+      }
+      const data = await api.updateSeilPeriod(editingSeil.id, payload);
       setIsEditSeilModalOpen(false);
       setConfirmingSeilDeleteId(null);
+      if (data?.id && typeof data.previous_balance === 'number') {
+        setUnlockedBalancesByPeriodId(prev => ({ ...prev, [data.id]: data.previous_balance }));
+      }
       await fetchPeriods();
       if (data && selectedPeriod?.id === editingSeil.id) {
          setSelectedPeriod(data);
@@ -855,13 +957,33 @@ export default function Records({ userRole, onAddRecord }: RecordsProps = {}) {
                     />
                   </div>
                   <div>
-                    <label className="block text-[13px] font-medium text-[var(--wsd-text-secondary)] mb-1">
-                      ប្រាក់ប្រតិបត្តិការសល់ពីមុន (៛)
-                    </label>
+                    <div className="flex items-center justify-between mb-1">
+                      <label className="block text-[13px] font-medium text-[var(--wsd-text-secondary)]">
+                        ប្រាក់ប្រតិបត្តិការសល់ពីមុន (៛)
+                      </label>
+                      {editingSeil && typeof unlockedBalancesByPeriodId[editingSeil.id] !== 'number' && (
+                        <button
+                          type="button"
+                          onClick={() => {
+                            setBalancePinError('');
+                            setShowBalancePinModal(true);
+                          }}
+                          className="inline-flex items-center gap-1 text-[11.5px] font-medium text-[var(--wsd-accent)] hover:underline cursor-pointer"
+                        >
+                          <Lock className="w-3 h-3" />
+                          <span>{language === 'en' ? 'Unlock with PIN' : 'បើកមើលដោយ PIN'}</span>
+                        </button>
+                      )}
+                    </div>
                     <input
                       type="number"
                       value={seilPreviousBalance}
                       onChange={(e) => setSeilPreviousBalance(e.target.value)}
+                      placeholder={
+                        editingSeil && typeof unlockedBalancesByPeriodId[editingSeil.id] !== 'number'
+                          ? (language === 'en' ? 'Protected by PIN (leave blank to keep unchanged)' : 'ការពារដោយ PIN (ទុកទំនេរដើម្បីរក្សាតម្លៃដើម)')
+                          : '0'
+                      }
                       className="w-full bg-transparent border border-[var(--wsd-border)] text-[var(--wsd-heading)] rounded-xl px-4 py-3 focus:outline-none focus:border-[var(--wsd-accent)] transition-colors text-sm font-rajdhani tabular-nums"
                     />
                   </div>
@@ -957,6 +1079,26 @@ export default function Records({ userRole, onAddRecord }: RecordsProps = {}) {
         </Suspense>
       )}
 
+      {showBalancePinModal && userRole === 'admin' && (
+        <OverlayPortal>
+          <div className="fixed inset-0 z-[220] flex items-center justify-center p-4 bg-black/55 backdrop-blur-sm">
+            <div className="w-full max-w-sm bg-[var(--wsd-surface)] border border-[var(--wsd-border)] rounded-2xl p-5">
+              <PinPad
+                title={language === 'en' ? 'Verify Balance PIN' : 'បញ្ជាក់លេខកូដ PIN'}
+                subtitle={language === 'en' ? 'Enter your 6-digit PIN to view opening balances.' : 'សូមបញ្ចូលលេខ PIN 6 ខ្ទង់ ដើម្បីមើលសមតុល្យដើមគ្រា។'}
+                error={balancePinError}
+                isLoading={isLoadingPrivateBalances}
+                onComplete={handleBalancePinVerify}
+                onCancel={() => {
+                  setShowBalancePinModal(false);
+                  setBalancePinError('');
+                }}
+              />
+            </div>
+          </div>
+        </OverlayPortal>
+      )}
+
             </>
 
     );
@@ -967,8 +1109,15 @@ export default function Records({ userRole, onAddRecord }: RecordsProps = {}) {
 
   const totalIncome = incomeRecords.reduce((sum, r) => sum + Number(r.amount), 0);
   const totalExpense = expenseRecords.reduce((sum, r) => sum + Number(r.amount), 0);
-  const previousBalance = Number(selectedPeriod?.previous_balance || 0);
-  const currentBalance = previousBalance + totalIncome - totalExpense;
+  const unlockedPreviousBalance =
+    selectedPeriod && typeof unlockedBalancesByPeriodId[selectedPeriod.id] === 'number'
+      ? unlockedBalancesByPeriodId[selectedPeriod.id]
+      : typeof selectedPeriod?.previous_balance === 'number'
+        ? selectedPeriod.previous_balance
+        : null;
+  const hasUnlockedBalance = unlockedPreviousBalance !== null && Number.isFinite(unlockedPreviousBalance);
+  const periodNet = totalIncome - totalExpense;
+  const currentBalance = hasUnlockedBalance ? unlockedPreviousBalance + periodNet : null;
 
   return (
     <div className="flex flex-col bg-transparent pb-24 md:pb-6 font-battambang animate-view-enter">
@@ -1036,12 +1185,35 @@ export default function Records({ userRole, onAddRecord }: RecordsProps = {}) {
           <div className="grid grid-cols-2 gap-2.5">
             <div className="wsd-matte-card rounded-xl px-3 py-2.5 flex flex-col justify-center">
               <p className="text-[var(--wsd-text-muted)] text-[11px] font-medium mb-0.5">{t('records_prev_balance')}</p>
-              <p className="font-rajdhani font-bold text-base sm:text-lg text-[var(--wsd-heading)] tabular-nums">{formatCurrency(previousBalance)}</p>
+              {hasUnlockedBalance ? (
+                <p className="font-rajdhani font-bold text-base sm:text-lg text-[var(--wsd-heading)] tabular-nums">
+                  {formatCurrency(unlockedPreviousBalance)}
+                </p>
+              ) : (
+                <button
+                  type="button"
+                  onClick={() => {
+                    setBalancePinError('');
+                    setShowBalancePinModal(true);
+                  }}
+                  disabled={isLoadingPrivateBalances}
+                  className="inline-flex items-center gap-1.5 text-left text-xs sm:text-[13px] font-medium text-[var(--wsd-accent)] hover:underline cursor-pointer disabled:opacity-50"
+                >
+                  <Lock className="w-3.5 h-3.5 shrink-0" />
+                  <span>{isLoadingPrivateBalances ? '...' : (language === 'en' ? 'Unlock with PIN' : 'បញ្ចូល PIN ដើម្បីមើល')}</span>
+                </button>
+              )}
             </div>
             
             <div className="wsd-matte-card rounded-xl px-3 py-2.5 flex flex-col justify-center">
-              <p className="text-[var(--wsd-text-muted)] text-[11px] font-medium mb-0.5">{t('records_current_balance')}</p>
-              <p className="font-rajdhani font-bold text-base sm:text-lg text-[var(--wsd-heading)] tabular-nums">{formatCurrency(currentBalance)}</p>
+              <p className="text-[var(--wsd-text-muted)] text-[11px] font-medium mb-0.5">
+                {hasUnlockedBalance ? t('records_current_balance') : (language === 'en' ? 'Period Net' : 'សមតុល្យក្នុងគ្រា')}
+              </p>
+              <p className="font-rajdhani font-bold text-base sm:text-lg text-[var(--wsd-heading)] tabular-nums">
+                {hasUnlockedBalance && currentBalance !== null
+                  ? formatCurrency(currentBalance)
+                  : `${periodNet >= 0 ? '+' : ''}${formatCurrency(periodNet)}`}
+              </p>
             </div>
           </div>
         </div>
@@ -1189,10 +1361,12 @@ export default function Records({ userRole, onAddRecord }: RecordsProps = {}) {
             <p className="text-xl ">{selectedPeriod?.name} {selectedPeriod?.date_range_text ? `(${selectedPeriod.date_range_text})` : ''}</p>
           </div>
 
-          <div className="flex justify-between items-center bg-gray-100 p-4 rounded-xl mb-8">
-            <span className=" text-xl">បច្ច័យសល់ពីសីលមុន៖</span>
-            <span className=" text-xl">{formatCurrency(previousBalance)}</span>
-          </div>
+          {hasUnlockedBalance && (
+            <div className="flex justify-between items-center bg-gray-100 p-4 rounded-xl mb-8">
+              <span className=" text-xl">បច្ច័យសល់ពីសីលមុន៖</span>
+              <span className=" text-xl">{formatCurrency(unlockedPreviousBalance)}</span>
+            </div>
+          )}
 
           <div className="grid grid-cols-2 gap-8 mb-8">
             <div className="flex flex-col">
@@ -1229,8 +1403,12 @@ export default function Records({ userRole, onAddRecord }: RecordsProps = {}) {
           </div>
 
           <div className="flex justify-between items-center bg-[#F8F6F0] border-2 border-[#163F48] p-6 rounded-2xl">
-            <span className=" text-2xl text-[#12323A]">បច្ច័យសល់ជាក់ស្ដែង៖</span>
-            <span className=" text-3xl text-[#163F48]">{formatCurrency(currentBalance)}</span>
+            <span className=" text-2xl text-[#12323A]">
+              {hasUnlockedBalance ? 'បច្ច័យសល់ជាក់ស្ដែង៖' : 'សមតុល្យក្នុងគ្រា (ចំណូល - ចំណាយ)៖'}
+            </span>
+            <span className=" text-3xl text-[#163F48]">
+              {hasUnlockedBalance && currentBalance !== null ? formatCurrency(currentBalance) : formatCurrency(periodNet)}
+            </span>
           </div>
           
           <div className="mt-16 flex justify-end px-12 text-center text-gray-900">
@@ -1744,6 +1922,25 @@ export default function Records({ userRole, onAddRecord }: RecordsProps = {}) {
           </motion.div>
         )}
       </>
+      {showBalancePinModal && userRole === 'admin' && (
+        <OverlayPortal>
+          <div className="fixed inset-0 z-[220] flex items-center justify-center p-4 bg-black/55 backdrop-blur-sm">
+            <div className="w-full max-w-sm bg-[var(--wsd-surface)] border border-[var(--wsd-border)] rounded-2xl p-5">
+              <PinPad
+                title={language === 'en' ? 'Verify Balance PIN' : 'បញ្ជាក់លេខកូដ PIN'}
+                subtitle={language === 'en' ? 'Enter your 6-digit PIN to view opening balances.' : 'សូមបញ្ចូលលេខ PIN 6 ខ្ទង់ ដើម្បីមើលសមតុល្យដើមគ្រា។'}
+                error={balancePinError}
+                isLoading={isLoadingPrivateBalances}
+                onComplete={handleBalancePinVerify}
+                onCancel={() => {
+                  setShowBalancePinModal(false);
+                  setBalancePinError('');
+                }}
+              />
+            </div>
+          </div>
+        </OverlayPortal>
+      )}
     </div>
   );
 }

@@ -78,8 +78,11 @@ export interface PublicSeilPeriod {
   id: string;
   name: string;
   date_range_text: string | null;
-  previous_balance: number;
   created_at: string | null;
+}
+
+export interface AdminSeilPeriod extends PublicSeilPeriod {
+  previous_balance: number;
 }
 
 export interface PublicNameListCategory {
@@ -208,9 +211,38 @@ export function sanitizePublicSeilPeriod(row: Record<string, any>): PublicSeilPe
     id: String(row.id ?? ''),
     name: String(row.name ?? ''),
     date_range_text: row.date_range_text ?? null,
+    created_at: row.created_at ?? null,
+  };
+}
+
+export function sanitizeAdminSeilPeriod(row: Record<string, any>): AdminSeilPeriod {
+  return {
+    id: String(row.id ?? ''),
+    name: String(row.name ?? ''),
+    date_range_text: row.date_range_text ?? null,
     previous_balance: Number(row.previous_balance) || 0,
     created_at: row.created_at ?? null,
   };
+}
+
+/**
+ * Removes private `previous_balance` from a seil-period object before persisting
+ * or reading from shared browser caches (`localStorage` / `IndexedDB`).
+ */
+export function stripPrivateSeilPeriodFields<T extends Record<string, any>>(
+  row: T
+): Omit<T, 'previous_balance'> {
+  if (!row || typeof row !== 'object') return row;
+  if (!('previous_balance' in row)) return row;
+  const { previous_balance: _omitted, ...publicRow } = row;
+  return publicRow;
+}
+
+export function stripPrivateSeilPeriodFieldsList<T extends Record<string, any>>(
+  rows: readonly T[] | null | undefined
+): Array<Omit<T, 'previous_balance'>> {
+  if (!Array.isArray(rows)) return [];
+  return rows.map((row) => stripPrivateSeilPeriodFields(row));
 }
 
 export function sanitizePublicNameListCategory(row: Record<string, any>): PublicNameListCategory {
@@ -400,14 +432,48 @@ export function isPrivilegedFinancialStorageKey(key: string | null | undefined):
   );
 }
 
+export function isSeilPeriodsApiPath(path: string | null | undefined): boolean {
+  if (!path) return false;
+  const normalized = path.trim().toLowerCase().split('?')[0];
+  return normalized === '/api/seil-periods' || normalized.startsWith('/api/seil-periods/');
+}
+
+export function isPrivateSeilPeriodsPath(path: string | null | undefined): boolean {
+  if (!path || !isSeilPeriodsApiPath(path)) return false;
+  const queryStart = path.indexOf('?');
+  if (queryStart === -1) return false;
+  const params = new URLSearchParams(path.slice(queryStart + 1));
+  return isPrivateFinancialScopeRequested({
+    scope: params.get('scope'),
+    include_private: params.get('include_private'),
+  });
+}
+
 /**
  * Inspects a payload intended for offline caching and returns `true` if it contains
- * any financial record not explicitly marked `notify_public === true`.
+ * any private financial record, summary, or seil-period `previous_balance`.
  */
 export function payloadContainsPrivateFinancialData(path: string, data: unknown): boolean {
   const normalizedPath = String(path ?? '').trim().toLowerCase();
-  if (normalizedPath.startsWith('/api/financial-balance') || normalizedPath === 'cached_financial_balance') {
+  if (
+    normalizedPath.startsWith('/api/financial-balance') ||
+    normalizedPath.startsWith('/api/financial-summary') ||
+    normalizedPath === 'cached_financial_balance'
+  ) {
     return true;
+  }
+  if (isSeilPeriodsApiPath(path) || normalizedPath === 'cached_seils' || normalizedPath === 'cached_seil_periods') {
+    if (isPrivateSeilPeriodsPath(path)) return true;
+    if (Array.isArray(data)) {
+      return data.some(
+        (item) =>
+          Boolean(item && typeof item === 'object' && 'previous_balance' in item && (item as any).previous_balance !== undefined)
+      );
+    }
+    if (data && typeof data === 'object' && 'previous_balance' in data && (data as any).previous_balance !== undefined) {
+      return true;
+    }
+    return false;
   }
   if (!isFinancialApiPath(path) && !isPrivilegedFinancialStorageKey(path)) {
     return false;

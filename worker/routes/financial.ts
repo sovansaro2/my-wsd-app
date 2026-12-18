@@ -20,6 +20,7 @@ import {
   resolveDatabaseErrorResponse,
   sanitizeAdminFinancialRecord,
   sanitizePublicFinancialRecord,
+  sanitizeAdminSeilPeriod,
   sanitizePublicSeilPeriod,
 } from '../../shared/dataPrivacy';
 import {
@@ -37,7 +38,8 @@ import {
   type SupabaseSecurityRpcClientLike,
 } from '../../shared/securityRpc';
 
-const SEIL_PERIOD_PUBLIC_COLUMNS = 'id, name, date_range_text, previous_balance, created_at';
+const SEIL_PERIOD_PUBLIC_COLUMNS = 'id, name, date_range_text, created_at';
+const SEIL_PERIOD_ADMIN_COLUMNS = 'id, name, date_range_text, previous_balance, created_at';
 const FINANCIAL_RECORD_COLUMNS =
   'id, seil_id, type, description, amount, record_date, note, is_high_level, notify_public, created_at';
 
@@ -181,7 +183,7 @@ export function createWorkerFinancialRoutes(
     try {
       const supabaseAdmin = deps.getAdminClient(c.env);
       const [seils, financials] = await Promise.all([
-        completeRead(supabaseAdmin.from('seil_periods').select(SEIL_PERIOD_PUBLIC_COLUMNS,{count:'exact'}).order('created_at',{ascending:false})),
+        completeRead(supabaseAdmin.from('seil_periods').select(SEIL_PERIOD_ADMIN_COLUMNS,{count:'exact'}).order('created_at',{ascending:false})),
         completeRead(supabaseAdmin.from('financial_records').select(FINANCIAL_RECORD_COLUMNS,{count:'exact'}).order('created_at',{ascending:false})),
       ]);
       const {income:totalIncome,expense:totalExpense} = totals(financials);
@@ -205,9 +207,91 @@ export function createWorkerFinancialRoutes(
 
   financialRoutes.get('/seil-periods', async (c) => {
     try {
+      const wantsPrivate = isPrivateFinancialScopeRequested({
+        scope: c.req.query('scope'),
+        include_private: c.req.query('include_private'),
+      });
+
       const supabaseAdmin = deps.getAdminClient(c.env);
-      const data = await completeRead(supabaseAdmin.from('seil_periods')
-        .select(SEIL_PERIOD_PUBLIC_COLUMNS,{count:'exact'}).order('created_at',{ascending:false}));
+
+      if (wantsPrivate) {
+        c.header(ACCESS_SCOPE_HEADER, ACCESS_SCOPE_PRIVILEGED);
+        c.header('Cache-Control', 'private, no-store, max-age=0');
+        c.header('Pragma', 'no-cache');
+        c.header('Vary', `Authorization, ${PIN_AUTH_HEADER}`);
+
+        const authResult = await deps.resolveOptionalAuth(c);
+        if (authResult.ok === false) {
+          return c.json({ detail: authResult.detail, code: authResult.code }, authResult.status);
+        }
+
+        const verifiedUser = authResult.user;
+        if (!verifiedUser) {
+          return c.json(
+            {
+              detail: 'Authentication required to access private seil period balances',
+              code: 'AUTH_TOKEN_MISSING',
+            },
+            401
+          );
+        }
+        if (!isVerifiedAdminSession(verifiedUser as any)) {
+          return c.json(
+            {
+              detail: 'Admin access required to access private seil period balances',
+              code: 'FORBIDDEN_ADMIN_REQUIRED',
+            },
+            403
+          );
+        }
+
+        const pinCheck = await authorizeBalancePinRequest({
+          user: normalizeWorkerPinAuthUser(verifiedUser as Record<string, any>),
+          pinAuthHeader: c.req.header(PIN_AUTH_HEADER),
+          rawPepper: deps.getBalancePinPepper(c.env),
+          auditLog: deps.auditLog ? (event) => deps.auditLog!(c.env, event) : undefined,
+          auditContext: {
+            runtime: 'worker',
+            method: c.req.method,
+            endpoint: '/api/seil-periods',
+          },
+          nowSeconds: deps.nowSeconds ? deps.nowSeconds() : undefined,
+        });
+
+        if (isPinAuthorizationFailure(pinCheck)) {
+          if (pinCheck.retryAfterSeconds) {
+            c.header('Retry-After', String(pinCheck.retryAfterSeconds));
+          }
+          return c.json(
+            {
+              detail: pinCheck.detail,
+              code: pinCheck.code,
+              ...(pinCheck.retryAfterSeconds ? { retry_after_seconds: pinCheck.retryAfterSeconds } : {}),
+              ...(pinCheck.lockedUntil ? { locked_until: pinCheck.lockedUntil } : {}),
+              ...(pinCheck.legacyPinReplacementRequired !== undefined
+                ? { legacy_pin_replacement_required: pinCheck.legacyPinReplacementRequired }
+                : {}),
+            },
+            pinCheck.status as any
+          );
+        }
+
+        const data = await completeRead(
+          supabaseAdmin
+            .from('seil_periods')
+            .select(SEIL_PERIOD_ADMIN_COLUMNS, { count: 'exact' })
+            .order('created_at', { ascending: false })
+        );
+        return c.json((data || []).map((row: Record<string, any>) => sanitizeAdminSeilPeriod(row)));
+      }
+
+      c.header(ACCESS_SCOPE_HEADER, ACCESS_SCOPE_PUBLIC);
+      const data = await completeRead(
+        supabaseAdmin
+          .from('seil_periods')
+          .select(SEIL_PERIOD_PUBLIC_COLUMNS, { count: 'exact' })
+          .order('created_at', { ascending: false })
+      );
 
       return c.json((data || []).map((row: Record<string, any>) => sanitizePublicSeilPeriod(row)));
     } catch (error) {
@@ -225,14 +309,14 @@ export function createWorkerFinancialRoutes(
       let { data, error } = await supabaseAdmin
         .from('seil_periods')
         .insert([payload])
-        .select(SEIL_PERIOD_PUBLIC_COLUMNS);
+        .select(SEIL_PERIOD_ADMIN_COLUMNS);
 
       if (error && (error.code === '42501' || error.message?.includes('row-level security'))) {
         const retry = await deps
           .getDirectClient(c.env)
           .from('seil_periods')
           .insert([payload])
-          .select(SEIL_PERIOD_PUBLIC_COLUMNS);
+          .select(SEIL_PERIOD_ADMIN_COLUMNS);
         data = retry.data;
         error = retry.error;
       }
@@ -247,7 +331,9 @@ export function createWorkerFinancialRoutes(
           503
         );
       }
-      return c.json(sanitizePublicSeilPeriod(data[0]));
+      c.header(ACCESS_SCOPE_HEADER, ACCESS_SCOPE_PRIVILEGED);
+      c.header('Cache-Control', 'private, no-store, max-age=0');
+      return c.json(sanitizeAdminSeilPeriod(data[0]));
     } catch (error) {
       const mapped = resolveDatabaseErrorResponse(error);
       return c.json({ detail: mapped.detail, code: mapped.code }, mapped.status);
@@ -265,7 +351,7 @@ export function createWorkerFinancialRoutes(
         .from('seil_periods')
         .update(payload)
         .eq('id', id)
-        .select(SEIL_PERIOD_PUBLIC_COLUMNS);
+        .select(SEIL_PERIOD_ADMIN_COLUMNS);
 
       if (error && (error.code === '42501' || error.message?.includes('row-level security'))) {
         const retry = await deps
@@ -273,7 +359,7 @@ export function createWorkerFinancialRoutes(
           .from('seil_periods')
           .update(payload)
           .eq('id', id)
-          .select(SEIL_PERIOD_PUBLIC_COLUMNS);
+          .select(SEIL_PERIOD_ADMIN_COLUMNS);
         data = retry.data;
         error = retry.error;
       }
@@ -285,7 +371,9 @@ export function createWorkerFinancialRoutes(
       if (!data || data.length === 0) {
         return c.json({ detail: 'Seil period not found', code: 'NOT_FOUND' }, 404);
       }
-      return c.json(sanitizePublicSeilPeriod(data[0]));
+      c.header(ACCESS_SCOPE_HEADER, ACCESS_SCOPE_PRIVILEGED);
+      c.header('Cache-Control', 'private, no-store, max-age=0');
+      return c.json(sanitizeAdminSeilPeriod(data[0]));
     } catch (error) {
       const mapped = resolveDatabaseErrorResponse(error);
       return c.json({ detail: mapped.detail, code: mapped.code }, mapped.status);
@@ -565,79 +653,43 @@ export function createWorkerFinancialRoutes(
     }
   });
 
-  financialRoutes.get('/financial-summary', async (c) => {
+  financialRoutes.get('/financial-summary', deps.requireAuth, deps.requireAdmin, async (c) => {
     try {
-      const authResult = await deps.resolveOptionalAuth(c);
-      if (authResult.ok === false) {
-        return c.json(
-          { detail: authResult.detail, code: authResult.code },
-          authResult.status
-        );
-      }
+      c.header(ACCESS_SCOPE_HEADER, ACCESS_SCOPE_PRIVILEGED);
+      c.header('Cache-Control', 'private, no-store, max-age=0');
+      c.header('Pragma', 'no-cache');
+      c.header('Vary', `Authorization, ${PIN_AUTH_HEADER}`);
 
-      const verifiedUser = authResult.user;
-      const isVerifiedAdmin = isVerifiedAdminSession(verifiedUser as any);
-      const wantsPrivate = isPrivateFinancialScopeRequested({
-        scope: c.req.query('scope'),
-        include_private: c.req.query('include_private'),
+      const verifiedUser = c.get('user')!;
+      const pinCheck = await authorizeBalancePinRequest({
+        user: normalizeWorkerPinAuthUser(verifiedUser as Record<string, any>),
+        pinAuthHeader: c.req.header(PIN_AUTH_HEADER),
+        rawPepper: deps.getBalancePinPepper(c.env),
+        auditLog: deps.auditLog ? (event) => deps.auditLog!(c.env, event) : undefined,
+        auditContext: {
+          runtime: 'worker',
+          method: c.req.method,
+          endpoint: '/api/financial-summary',
+        },
+        nowSeconds: deps.nowSeconds ? deps.nowSeconds() : undefined,
       });
 
-      if (wantsPrivate && !isVerifiedAdmin) {
-        if (!verifiedUser) {
-          return c.json(
-            {
-              detail: 'Authentication required to access private financial summary',
-              code: 'AUTH_TOKEN_MISSING',
-            },
-            401
-          );
+      if (isPinAuthorizationFailure(pinCheck)) {
+        if (pinCheck.retryAfterSeconds) {
+          c.header('Retry-After', String(pinCheck.retryAfterSeconds));
         }
         return c.json(
           {
-            detail: 'Admin access required to access private financial summary',
-            code: 'FORBIDDEN_ADMIN_REQUIRED',
+            detail: pinCheck.detail,
+            code: pinCheck.code,
+            ...(pinCheck.retryAfterSeconds ? { retry_after_seconds: pinCheck.retryAfterSeconds } : {}),
+            ...(pinCheck.lockedUntil ? { locked_until: pinCheck.lockedUntil } : {}),
+            ...(pinCheck.legacyPinReplacementRequired !== undefined
+              ? { legacy_pin_replacement_required: pinCheck.legacyPinReplacementRequired }
+              : {}),
           },
-          403
+          pinCheck.status as any
         );
-      }
-
-      // Enforce server-side short-lived Balance PIN authorization for privileged financial summary
-      if (isVerifiedAdmin && verifiedUser) {
-        c.header(ACCESS_SCOPE_HEADER, ACCESS_SCOPE_PRIVILEGED);
-        c.header('Cache-Control', 'private, no-store, max-age=0');
-        c.header('Pragma', 'no-cache');
-        c.header('Vary', `Authorization, ${PIN_AUTH_HEADER}`);
-
-        const pinCheck = await authorizeBalancePinRequest({
-          user: normalizeWorkerPinAuthUser(verifiedUser as Record<string, any>),
-          pinAuthHeader: c.req.header(PIN_AUTH_HEADER),
-          rawPepper: deps.getBalancePinPepper(c.env),
-          auditLog: deps.auditLog ? (event) => deps.auditLog!(c.env, event) : undefined,
-          auditContext: {
-            runtime: 'worker',
-            method: c.req.method,
-            endpoint: '/api/financial-summary',
-          },
-          nowSeconds: deps.nowSeconds ? deps.nowSeconds() : undefined,
-        });
-
-        if (isPinAuthorizationFailure(pinCheck)) {
-          if (pinCheck.retryAfterSeconds) {
-            c.header('Retry-After', String(pinCheck.retryAfterSeconds));
-          }
-          return c.json(
-            {
-              detail: pinCheck.detail,
-              code: pinCheck.code,
-              ...(pinCheck.retryAfterSeconds ? { retry_after_seconds: pinCheck.retryAfterSeconds } : {}),
-              ...(pinCheck.lockedUntil ? { locked_until: pinCheck.lockedUntil } : {}),
-              ...(pinCheck.legacyPinReplacementRequired !== undefined
-                ? { legacy_pin_replacement_required: pinCheck.legacyPinReplacementRequired }
-                : {}),
-            },
-            pinCheck.status as any
-          );
-        }
       }
 
       const supabaseAdmin = deps.getAdminClient(c.env);
@@ -647,24 +699,14 @@ export function createWorkerFinancialRoutes(
           typeof quarter !== 'string' || !/^(all|[1-4])$/.test(quarter)) {
         return c.json({detail:'Invalid report period'},400);
       }
-      let finQuery = supabaseAdmin.from('financial_records').select(FINANCIAL_RECORD_COLUMNS,{count:'exact'}).order('created_at');
-      if (!isVerifiedAdmin) finQuery = finQuery.eq('notify_public', true);
       const [seils, raw] = await Promise.all([
-        completeRead(supabaseAdmin.from('seil_periods').select(SEIL_PERIOD_PUBLIC_COLUMNS,{count:'exact'}).order('created_at')),
-        completeRead(finQuery),
+        completeRead(supabaseAdmin.from('seil_periods').select(SEIL_PERIOD_ADMIN_COLUMNS,{count:'exact'}).order('created_at')),
+        completeRead(supabaseAdmin.from('financial_records').select(FINANCIAL_RECORD_COLUMNS,{count:'exact'}).order('created_at')),
       ]);
-      const visible = isVerifiedAdmin ? raw : filterPublicFinancialRecords(raw);
-      const summary = reconcile(seils,visible,year as string | undefined,quarter);
-      const accessScope = isVerifiedAdmin ? ACCESS_SCOPE_PRIVILEGED : ACCESS_SCOPE_PUBLIC;
-      c.header(ACCESS_SCOPE_HEADER, accessScope);
-      if (isVerifiedAdmin) {
-        c.header('Cache-Control', 'private, no-store, max-age=0');
-        c.header('Pragma', 'no-cache');
-        c.header('Vary', `Authorization, ${PIN_AUTH_HEADER}`);
-      }
+      const summary = reconcile(seils, raw, year as string | undefined, quarter);
 
       return c.json({
-        access_scope: accessScope,
+        access_scope: ACCESS_SCOPE_PRIVILEGED,
         ...summary,
       });
     } catch (error) {

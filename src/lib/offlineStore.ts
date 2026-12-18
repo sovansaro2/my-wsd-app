@@ -12,8 +12,12 @@ import {
   clearPrivilegedFinancialStorageKeys,
   filterPublicFinancialRecords,
   isFinancialApiPath,
+  isPrivateSeilPeriodsPath,
+  isSeilPeriodsApiPath,
   payloadContainsPrivateFinancialData,
   shouldAllowOfflineCaching,
+  stripPrivateSeilPeriodFields,
+  stripPrivateSeilPeriodFieldsList,
 } from '../../shared/dataPrivacy';
 
 // Dedicated IndexedDB store for caching read-only data for Offline usage
@@ -58,17 +62,51 @@ export interface OutboxItem {
 }
 
 /**
+ * Scrubs any legacy `previous_balance` fields from persistent localStorage seil-period
+ * caches (`cached_seils`, `cached_seil_periods`) without deleting public period metadata.
+ */
+export function scrubLegacySeilStorageKey(
+  storage: Pick<Storage, 'getItem' | 'setItem' | 'removeItem'> | null | undefined,
+  key: 'cached_seils' | 'cached_seil_periods'
+): any[] | null {
+  if (!storage) return null;
+  try {
+    const raw = storage.getItem(key);
+    if (!raw) return null;
+    const parsed = JSON.parse(raw);
+    if (!Array.isArray(parsed)) return null;
+    const hadPrivateBalance = parsed.some(
+      (item) => Boolean(item && typeof item === 'object' && 'previous_balance' in item)
+    );
+    const cleaned = stripPrivateSeilPeriodFieldsList(parsed);
+    if (hadPrivateBalance) {
+      storage.setItem(key, JSON.stringify(cleaned));
+    }
+    return cleaned;
+  } catch {
+    return null;
+  }
+}
+
+/**
  * Save data to IndexedDB cache
  */
 export async function setCache<T = any>(key: string, data: T): Promise<void> {
   const scope = offlineScope();
   if (!accountId() && localStorage.getItem("access_token")) return;
+
+  let dataToStore: any = data;
+  if (isSeilPeriodsApiPath(key) && !isPrivateSeilPeriodsPath(key) && Array.isArray(data)) {
+    dataToStore = stripPrivateSeilPeriodFieldsList(data);
+  }
+
   // Never persist payment/donation configs, authentication responses, or private financial records in offline caches
   if (
     key.startsWith('/api/backup/') || isPaymentApiPath(key) ||
     isPaymentStorageKey(key) ||
     isAuthApiPath(key) ||
-    payloadContainsPrivateFinancialData(key, data)
+    isPrivateSeilPeriodsPath(key) ||
+    payloadContainsPrivateFinancialData(key, dataToStore)
   ) {
     try {
       await cacheStore.removeItem(scope + key);
@@ -76,9 +114,8 @@ export async function setCache<T = any>(key: string, data: T): Promise<void> {
     return;
   }
 
-  let dataToStore: any = data;
-  if (key.startsWith('/api/events') && Array.isArray(data)) {
-    dataToStore = data.map((ev: any) => {
+  if (key.startsWith('/api/events') && Array.isArray(dataToStore)) {
+    dataToStore = dataToStore.map((ev: any) => {
       if (!ev || typeof ev !== 'object' || !('phone' in ev)) return ev;
       const { phone: _phone, ...publicEvent } = ev;
       return publicEvent;
@@ -106,8 +143,14 @@ export async function getCache<T = any>(key: string): Promise<T | null> {
 }
 
 async function readCache<T>(key: string, scope:string): Promise<T | null> {
-  // Never serve stale cached payment/donation configs or authentication/profile authorization responses
-  if (key.startsWith('/api/backup/') || isPaymentApiPath(key) || isPaymentStorageKey(key) || isAuthApiPath(key)) {
+  // Never serve stale cached payment/donation configs, private seil balances, or authentication/profile authorization responses
+  if (
+    key.startsWith('/api/backup/') ||
+    isPaymentApiPath(key) ||
+    isPaymentStorageKey(key) ||
+    isAuthApiPath(key) ||
+    isPrivateSeilPeriodsPath(key)
+  ) {
     try {
       await cacheStore.removeItem(scope + key);
     } catch {}
@@ -116,6 +159,22 @@ async function readCache<T>(key: string, scope:string): Promise<T | null> {
   try {
     const envelope = await cacheStore.getItem<CacheEnvelope<T>>(scope + key);
     if (envelope && envelope.data !== null && envelope.data !== undefined) {
+      if (isSeilPeriodsApiPath(key) && Array.isArray(envelope.data)) {
+        const hadPrivateBalance = envelope.data.some(
+          (item: any) => Boolean(item && typeof item === 'object' && 'previous_balance' in item)
+        );
+        if (hadPrivateBalance) {
+          const cleaned = stripPrivateSeilPeriodFieldsList(envelope.data);
+          try {
+            await cacheStore.setItem(scope + key, {
+              data: cleaned,
+              timestamp: envelope.timestamp || Date.now(),
+            });
+          } catch {}
+          return cleaned as unknown as T;
+        }
+        return envelope.data;
+      }
       if (payloadContainsPrivateFinancialData(key, envelope.data)) {
         try {
           await cacheStore.removeItem(scope + key);
@@ -188,10 +247,8 @@ async function readCache<T>(key: string, scope:string): Promise<T | null> {
 
     // 3. Fallback to localStorage mirrors for critical top-level data
     if (key === '/api/seil-periods') {
-      try {
-        const saved = scopedStorage(scope).getItem('cached_seil_periods');
-        if (saved) return JSON.parse(saved);
-      } catch {}
+      const cleaned = scrubLegacySeilStorageKey(scopedStorage(scope), 'cached_seil_periods');
+      if (cleaned) return cleaned as unknown as T;
     }
     if (key === '/api/financial-records?seil_id=' || key === '/api/financial-records') {
       try {
@@ -247,15 +304,34 @@ export async function purgeAuthCaches(): Promise<string[]> {
   const removedKeys: string[] = [];
   try {
     const keysToDelete: string[] = [];
-    await cacheStore.iterate<any, void>((_val, k) => {
-      const path = k.slice(k.indexOf("/api/"));
-      if (isAuthApiPath(path) || isFinancialApiPath(path)) {
+    const seilKeysToScrub: Array<{ key: string; data: any[]; timestamp: number }> = [];
+    await cacheStore.iterate<any, void>((val, k) => {
+      const apiIdx = k.indexOf('/api/');
+      const path = apiIdx >= 0 ? k.slice(apiIdx) : k;
+      if (isAuthApiPath(path) || isFinancialApiPath(path) || isPrivateSeilPeriodsPath(path)) {
         keysToDelete.push(k);
+      } else if (
+        isSeilPeriodsApiPath(path) &&
+        val?.data &&
+        Array.isArray(val.data) &&
+        val.data.some((item: any) => Boolean(item && typeof item === 'object' && 'previous_balance' in item))
+      ) {
+        seilKeysToScrub.push({
+          key: k,
+          data: stripPrivateSeilPeriodFieldsList(val.data),
+          timestamp: val.timestamp || Date.now(),
+        });
       }
     });
     for (const k of keysToDelete) {
       await cacheStore.removeItem(k);
       removedKeys.push(k);
+    }
+    for (const entry of seilKeysToScrub) {
+      await cacheStore.setItem(entry.key, {
+        data: entry.data,
+        timestamp: entry.timestamp,
+      });
     }
   } catch (error) {
     console.warn('[OfflineStore] Failed to purge auth caches:', error);
@@ -264,6 +340,28 @@ export async function purgeAuthCaches(): Promise<string[]> {
     for (const k of clearPrivilegedFinancialStorageKeys(window.localStorage)) {
       removedKeys.push(k);
     }
+    try {
+      for (let i = 0; i < window.localStorage.length; i++) {
+        const storageKey = window.localStorage.key(i);
+        if (
+          storageKey &&
+          (storageKey === 'cached_seils' ||
+            storageKey === 'cached_seil_periods' ||
+            storageKey.endsWith(':cached_seils') ||
+            storageKey.endsWith(':cached_seil_periods'))
+        ) {
+          const raw = window.localStorage.getItem(storageKey);
+          if (!raw) continue;
+          const parsed = JSON.parse(raw);
+          if (
+            Array.isArray(parsed) &&
+            parsed.some((item) => Boolean(item && typeof item === 'object' && 'previous_balance' in item))
+          ) {
+            window.localStorage.setItem(storageKey, JSON.stringify(stripPrivateSeilPeriodFieldsList(parsed)));
+          }
+        }
+      }
+    } catch {}
   }
   return removedKeys;
 }
@@ -493,7 +591,9 @@ export async function prepareMutation(item: OutboxItem, optimistic: boolean) {
       };
 
       const cached = await getCache<any[]>(cacheKey);
-      const list = Array.isArray(cached) ? [newPeriod, ...cached] : [newPeriod];
+      const list = Array.isArray(cached)
+        ? [stripPrivateSeilPeriodFields(newPeriod), ...stripPrivateSeilPeriodFieldsList(cached)]
+        : [stripPrivateSeilPeriodFields(newPeriod)];
       stage(cacheKey, list);
 
       synthesizedResponse = newPeriod;
@@ -504,7 +604,7 @@ export async function prepareMutation(item: OutboxItem, optimistic: boolean) {
       const cached = await getCache<any[]>(cacheKey);
       if (Array.isArray(cached)) {
         const updated = cached.map((p) =>
-          p.id === periodId ? { ...p, ...body, _isOffline: true } : p
+          p.id === periodId ? stripPrivateSeilPeriodFields({ ...p, ...body, _isOffline: true }) : stripPrivateSeilPeriodFields(p)
         );
         stage(cacheKey, updated);
       }
@@ -671,10 +771,13 @@ export async function prewarmOfflineDatabase(): Promise<void> {
       'Content-Type': 'application/json',
     };
 
-    // 1. Fetch & cache Seil periods
+    // 1. Fetch & cache Seil periods (public metadata only; never persist previous_balance)
+    scrubLegacySeilStorageKey(mirror, 'cached_seils');
+    scrubLegacySeilStorageKey(mirror, 'cached_seil_periods');
     const seilsRes = await fetch(`${API_BASE_URL}/api/seil-periods`, { headers: publicHeaders });
     if (seilsRes.ok) {
-      const seils = await seilsRes.json();
+      const rawSeils = await seilsRes.json();
+      const seils = Array.isArray(rawSeils) ? stripPrivateSeilPeriodFieldsList(rawSeils) : rawSeils;
       await warm('/api/seil-periods', seils);
       try { mirror.setItem('cached_seil_periods', JSON.stringify(seils)); } catch {}
 
