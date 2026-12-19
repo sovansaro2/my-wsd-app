@@ -30,7 +30,11 @@ import { useLanguage } from '../contexts/LanguageContext';
 import { api } from '../lib/apiClient';
 import { FRONTEND_PAYMENT_SAFETY } from '../lib/envIsolation';
 import { purgeStalePaymentCaches } from '../lib/offlineStore';
-import { DEV_PAYMENTS_DISABLED_MESSAGE_KM } from '../../shared/paymentSafety';
+import {
+  DEV_PAYMENTS_DISABLED_CODE,
+  DEV_PAYMENTS_DISABLED_MESSAGE_KM,
+  PAYMENT_CONFIG_UNAVAILABLE_MESSAGE_KM,
+} from '../../shared/paymentSafety';
 import { FONT_EMBED_CSS } from '../lib/fontEmbed';
 import {
   buildDynamicKhqrPayload,
@@ -223,13 +227,18 @@ export default function DonationsPage({
   const [viewTab, setViewTab] = useState<'donate' | 'history' | 'verify'>('donate');
 
   const [serverPaymentsEnabled, setServerPaymentsEnabled] = useState<boolean>(false);
+  const [configDisabledCode, setConfigDisabledCode] = useState<string | null>(
+    envPaymentsEnabled ? null : DEV_PAYMENTS_DISABLED_CODE
+  );
   const [khqrConfig, setKhqrConfig] = useState<MonasteryKhqrConfig>(EMPTY_KHQR_CONFIG);
   const [configDraft, setConfigDraft] = useState<MonasteryKhqrConfig>(EMPTY_KHQR_CONFIG);
   const [showConfigModal, setShowConfigModal] = useState(false);
   const [savingConfig, setSavingConfig] = useState(false);
   const [decodingQrSlot, setDecodingQrSlot] = useState<'KHR' | 'USD' | null>(null);
 
-  const paymentsDisabled = !envPaymentsEnabled || !serverPaymentsEnabled;
+  const isEnvPaymentBlocked = !envPaymentsEnabled || configDisabledCode === DEV_PAYMENTS_DISABLED_CODE;
+  const paymentsDisabled = isEnvPaymentBlocked || !serverPaymentsEnabled;
+  const canAdminConfigureKhqr = isAdmin && !isEnvPaymentBlocked;
 
   const [selectedFund, setSelectedFund] = useState<MeritFund | null>(null);
   const [currency, setCurrency] = useState<DonationCurrency>('KHR');
@@ -301,6 +310,7 @@ export default function DonationsPage({
       if (!envPaymentsEnabled) {
         await purgeStalePaymentCaches().catch(() => {});
         setServerPaymentsEnabled(false);
+        setConfigDisabledCode(DEV_PAYMENTS_DISABLED_CODE);
         setKhqrConfig(EMPTY_KHQR_CONFIG);
         setConfigDraft(EMPTY_KHQR_CONFIG);
         setSelectedFund(null);
@@ -313,16 +323,26 @@ export default function DonationsPage({
       if (cfg && cfg.payments_enabled === true && cfg.is_active === true) {
         const mapped = mapServerConfig(cfg);
         setServerPaymentsEnabled(Boolean(mapped.paymentsEnabled));
+        setConfigDisabledCode(null);
         setKhqrConfig(mapped);
         setConfigDraft(mapped);
       } else {
+        const disabledCode =
+          typeof cfg?.disabled_code === 'string' && cfg.disabled_code.trim()
+            ? cfg.disabled_code.trim()
+            : 'PAYMENT_CONFIG_UNAVAILABLE';
         setServerPaymentsEnabled(false);
+        setConfigDisabledCode(disabledCode);
         setKhqrConfig(EMPTY_KHQR_CONFIG);
         setConfigDraft(EMPTY_KHQR_CONFIG);
         setSelectedFund(null);
-        setShowConfigModal(false);
+        if (disabledCode === DEV_PAYMENTS_DISABLED_CODE) {
+          setShowConfigModal(false);
+        }
         setQrDataUrl('');
-        return;
+        if (disabledCode === DEV_PAYMENTS_DISABLED_CODE) {
+          return;
+        }
       }
 
       if (localStorage.getItem('access_token')) {
@@ -604,7 +624,7 @@ export default function DonationsPage({
 
   const handleSaveKhqrConfig = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (paymentsDisabled) {
+    if (!canAdminConfigureKhqr) {
       setShowConfigModal(false);
       showToast(DEV_PAYMENTS_DISABLED_MESSAGE_KM);
       return;
@@ -635,6 +655,7 @@ export default function DonationsPage({
       });
       const mapped = mapServerConfig(saved);
       setServerPaymentsEnabled(Boolean(mapped.paymentsEnabled));
+      setConfigDisabledCode(mapped.paymentsEnabled ? null : 'PAYMENT_CONFIG_UNAVAILABLE');
       setKhqrConfig(mapped);
       setConfigDraft(mapped);
       setShowConfigModal(false);
@@ -749,9 +770,9 @@ export default function DonationsPage({
             {isAdmin && (
               <button
                 type="button"
-                disabled={paymentsDisabled}
+                disabled={!canAdminConfigureKhqr}
                 onClick={() => {
-                  if (paymentsDisabled) return;
+                  if (!canAdminConfigureKhqr) return;
                   setConfigDraft(khqrConfig);
                   setShowConfigModal(true);
                 }}
@@ -774,7 +795,11 @@ export default function DonationsPage({
                 role="status"
                 className="wsd-matte-card rounded-[14px] px-4 py-3 text-center text-xs sm:text-sm font-medium text-[var(--wsd-text-secondary)]"
               >
-                {DEV_PAYMENTS_DISABLED_MESSAGE_KM}
+                {isEnvPaymentBlocked
+                  ? DEV_PAYMENTS_DISABLED_MESSAGE_KM
+                  : isKm
+                    ? PAYMENT_CONFIG_UNAVAILABLE_MESSAGE_KM
+                    : 'KHQR donation configuration is not set up or temporarily unavailable.'}
               </div>
             )}
 

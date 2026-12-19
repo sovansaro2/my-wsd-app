@@ -6,6 +6,8 @@ import { getServerPaymentSafety, type PaymentSafetyDecision } from '../config';
 import { appendCachedNotification } from './notifications';
 import {
   DEV_PAYMENTS_DISABLED_CODE,
+  PAYMENT_CONFIG_UNAVAILABLE_CODE,
+  PAYMENT_CONFIG_UNAVAILABLE_MESSAGE_KM,
   buildPaymentsDisabledErrorPayload,
   getSanitizedInactivePaymentConfig,
   sanitizeDonationConfigForSafety,
@@ -115,21 +117,26 @@ export function createDonationsRouter(deps: DonationsRouterDependencies = {}): R
         .maybeSingle();
 
       if (error || !data) {
-        return res.json(getSanitizedInactivePaymentConfig(null));
+        return res.json(getSanitizedInactivePaymentConfig(PAYMENT_CONFIG_UNAVAILABLE_CODE));
       }
 
-      return res.json(sanitizeDonationConfigForSafety(data, safety));
+      const sanitized = sanitizeDonationConfigForSafety(data, safety);
+      if (!sanitized.is_active || !sanitized.payments_enabled) {
+        return res.json(getSanitizedInactivePaymentConfig(PAYMENT_CONFIG_UNAVAILABLE_CODE));
+      }
+
+      return res.json(sanitized);
     } catch {
-      return res.json(getSanitizedInactivePaymentConfig(null));
+      return res.json(getSanitizedInactivePaymentConfig(PAYMENT_CONFIG_UNAVAILABLE_CODE));
     }
   });
 
   // Strict fail-closed payment kill-switch middleware for ALL other payment endpoints.
   // Runs BEFORE authentication, authorization, input parsing, database access, or external calls.
   router.use((_req, res, next) => {
+    res.setHeader('Cache-Control', 'private, no-store');
     const safety = resolveSafety();
     if (!safety.paymentsEnabled) {
-      res.setHeader('Cache-Control', 'no-store');
       return res.status(403).json(buildPaymentsDisabledErrorPayload());
     }
     return next();
@@ -265,6 +272,24 @@ export function createDonationsRouter(deps: DonationsRouterDependencies = {}): R
     };
 
     try {
+      // Fail closed if Production KHQR config is missing, inactive, or unusable
+      const safety = resolveSafety();
+      const { data: cfgData, error: cfgError } = await resolveAdminClient()
+        .from('donation_khqr_config')
+        .select('*')
+        .eq('id', 'default')
+        .maybeSingle();
+
+      const sanitizedCfg = sanitizeDonationConfigForSafety(cfgData, safety);
+      if (cfgError || !sanitizedCfg.is_active || !sanitizedCfg.payments_enabled) {
+        return res.status(503).json({
+          code: PAYMENT_CONFIG_UNAVAILABLE_CODE,
+          detail: PAYMENT_CONFIG_UNAVAILABLE_MESSAGE_KM,
+          message: PAYMENT_CONFIG_UNAVAILABLE_MESSAGE_KM,
+          payments_enabled: false,
+        });
+      }
+
       let { data, error } = await resolveAdminClient()
         .from('online_donations')
         .insert([record])
@@ -343,10 +368,12 @@ export function createDonationsRouter(deps: DonationsRouterDependencies = {}): R
     };
 
     try {
+      // Atomic conditional update: only transition receipts that are still `pending`
       let { data, error } = await resolveAdminClient()
         .from('online_donations')
         .update(updates)
         .eq('id', id)
+        .eq('status', 'pending')
         .select();
 
       if (error && (error.code === '42501' || error.message?.includes('row-level security'))) {
@@ -354,6 +381,7 @@ export function createDonationsRouter(deps: DonationsRouterDependencies = {}): R
           .from('online_donations')
           .update(updates)
           .eq('id', id)
+          .eq('status', 'pending')
           .select();
         data = retry.data;
         error = retry.error;
@@ -369,6 +397,27 @@ export function createDonationsRouter(deps: DonationsRouterDependencies = {}): R
       if (data && data[0]) {
         return res.json(data[0]);
       }
+
+      const { data: existing, error: lookupError } = await resolveAdminClient()
+        .from('online_donations')
+        .select('id, status')
+        .eq('id', id)
+        .maybeSingle();
+
+      if (lookupError) {
+        return res.status(503).json({
+          code: 'DONATION_UPDATE_FAILED',
+          detail: 'មិនអាចធ្វើបច្ចុប្បន្នភាពស្ថានភាពបរិច្ចាគបានទេ',
+        });
+      }
+
+      if (existing) {
+        return res.status(409).json({
+          code: 'DONATION_STATUS_ALREADY_FINALIZED',
+          detail: 'វិក្កយបត្រនេះត្រូវបានផ្ទៀងផ្ទាត់រួចហើយ',
+        });
+      }
+
       return res.status(404).json({ detail: 'រកមិនឃើញទិន្នន័យបរិច្ចាគនេះទេ' });
     } catch {
       return res.status(503).json({
@@ -378,35 +427,60 @@ export function createDonationsRouter(deps: DonationsRouterDependencies = {}): R
     }
   });
 
-  // DELETE donation record (Admin, or owner while still pending; Production only)
+  // DELETE donation record (Admin, or owner while still pending via atomic conditional delete)
   router.delete('/:id', authGuard, async (req, res) => {
     const { id } = req.params;
     const isAdmin = isVerifiedAdminSession(req.user as any);
     const userId = req.user?.id;
 
     try {
-      if (!isAdmin) {
-        const { data: existing, error: fetchError } = await resolveAdminClient()
+      if (isAdmin) {
+        let { data, error } = await resolveAdminClient()
           .from('online_donations')
-          .select('id, user_id, status')
+          .delete()
           .eq('id', id)
-          .maybeSingle();
-
-        if (fetchError) {
+          .select('id');
+        if (error && (error.code === '42501' || error.message?.includes('row-level security'))) {
+          const retry = await resolveDirectClient()
+            .from('online_donations')
+            .delete()
+            .eq('id', id)
+            .select('id');
+          data = retry.data;
+          error = retry.error;
+        }
+        if (error) {
           return res.status(503).json({
             code: 'DONATION_DELETE_FAILED',
             detail: 'មិនអាចលុបវិក្កយបត្រនេះបានទេ',
           });
         }
-
-        if (!existing || existing.user_id !== userId || existing.status !== 'pending') {
-          return res.status(403).json({ detail: 'អ្នកមិនមានសិទ្ធិលុបវិក្កយបត្រនេះទេ' });
+        if (!data || data.length === 0) {
+          return res.status(404).json({ detail: 'រកមិនឃើញទិន្នន័យបរិច្ចាគនេះទេ' });
         }
+        return res.json({ success: true });
       }
 
-      let { error } = await resolveAdminClient().from('online_donations').delete().eq('id', id);
+      if (!userId) {
+        return res.status(403).json({ detail: 'អ្នកមិនមានសិទ្ធិលុបវិក្កយបត្រនេះទេ' });
+      }
+
+      let { data, error } = await resolveAdminClient()
+        .from('online_donations')
+        .delete()
+        .eq('id', id)
+        .eq('user_id', userId)
+        .eq('status', 'pending')
+        .select('id');
       if (error && (error.code === '42501' || error.message?.includes('row-level security'))) {
-        const retry = await resolveDirectClient().from('online_donations').delete().eq('id', id);
+        const retry = await resolveDirectClient()
+          .from('online_donations')
+          .delete()
+          .eq('id', id)
+          .eq('user_id', userId)
+          .eq('status', 'pending')
+          .select('id');
+        data = retry.data;
         error = retry.error;
       }
 
@@ -415,6 +489,10 @@ export function createDonationsRouter(deps: DonationsRouterDependencies = {}): R
           code: 'DONATION_DELETE_FAILED',
           detail: 'មិនអាចលុបវិក្កយបត្រនេះបានទេ',
         });
+      }
+
+      if (!data || data.length === 0) {
+        return res.status(403).json({ detail: 'អ្នកមិនមានសិទ្ធិលុបវិក្កយបត្រនេះទេ' });
       }
 
       return res.json({ success: true });

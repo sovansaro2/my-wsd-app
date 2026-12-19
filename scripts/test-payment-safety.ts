@@ -7,6 +7,7 @@
 import assert from 'node:assert/strict';
 import http from 'node:http';
 import express from 'express';
+import { Hono } from 'hono';
 import {
   DEV_SUPABASE_PROJECT_REF,
   DEV_SUPABASE_URL,
@@ -14,6 +15,7 @@ import {
 import {
   DEV_PAYMENTS_DISABLED_CODE,
   DEV_PAYMENTS_DISABLED_MESSAGE_KM,
+  PAYMENT_CONFIG_UNAVAILABLE_CODE,
   evaluateFrontendPaymentSafety,
   evaluateServerPaymentSafety,
   isPaymentApiPath,
@@ -21,6 +23,8 @@ import {
   sanitizeDonationConfigForSafety,
 } from '../shared/paymentSafety';
 import { createDonationsRouter } from '../server/routers/donations';
+import { createWorkerDonationsRoutes } from '../worker/routes/donations';
+import type { HonoBindings } from '../worker/types';
 import { getServerPaymentSafety } from '../server/config';
 import {
   purgeStalePaymentStorageKeys,
@@ -635,6 +639,412 @@ async function runTests() {
       });
       assert.equal(qr, '');
     }
+  });
+
+  await test('10. Worker Donation API (Production mode): all 6 endpoints, KHR/USD KHQR, missing-config bootstrap & private no-store', async () => {
+    let configRow: Record<string, any> | null = null;
+    const donationsStore: Record<string, any>[] = [];
+    const notificationsStore: Record<string, any>[] = [];
+    let dbCallCount = 0;
+
+    const createStatefulMockDb = () => ({
+      from: (table: string) => {
+        dbCallCount += 1;
+        const filters: Array<{ col: string; val: any }> = [];
+        let op: 'select' | 'insert' | 'update' | 'upsert' | 'delete' = 'select';
+        let payload: any = null;
+
+        const execute = async () => {
+          if (table === 'donation_khqr_config') {
+            if (op === 'upsert') {
+              const row = Array.isArray(payload) ? payload[0] : payload;
+              configRow = { ...row };
+              return { data: configRow, error: null };
+            }
+            const idFilter = filters.find((f) => f.col === 'id');
+            const match = configRow && (!idFilter || configRow.id === idFilter.val) ? configRow : null;
+            return { data: match, error: null };
+          }
+          if (table === 'app_notifications') {
+            if (op === 'insert') {
+              const rows = Array.isArray(payload) ? payload : [payload];
+              notificationsStore.push(...rows);
+              return { data: rows, error: null };
+            }
+            return { data: notificationsStore, error: null };
+          }
+          if (table === 'online_donations') {
+            if (op === 'insert') {
+              const rows = (Array.isArray(payload) ? payload : [payload]).map((r, i) => ({
+                id: `don-${donationsStore.length + i + 1}`,
+                ...r,
+              }));
+              donationsStore.unshift(...rows);
+              return { data: rows, error: null };
+            }
+            if (op === 'update') {
+              const matched = donationsStore.filter((r) => filters.every((f) => r[f.col] === f.val));
+              for (const row of matched) {
+                Object.assign(row, payload);
+              }
+              return { data: matched.map((r) => ({ ...r })), error: null };
+            }
+            if (op === 'delete') {
+              const deleted: any[] = [];
+              for (let i = donationsStore.length - 1; i >= 0; i -= 1) {
+                if (filters.every((f) => donationsStore[i][f.col] === f.val)) {
+                  deleted.push({ id: donationsStore[i].id });
+                  donationsStore.splice(i, 1);
+                }
+              }
+              return { data: deleted, error: null };
+            }
+            const matched = donationsStore.filter((r) => filters.every((f) => r[f.col] === f.val));
+            return { data: matched.map((r) => ({ ...r })), error: null };
+          }
+          return { data: null, error: null };
+        };
+
+        const chain: any = {
+          select: () => chain,
+          eq: (col: string, val: any) => {
+            filters.push({ col, val });
+            return chain;
+          },
+          order: () => chain,
+          limit: () => chain,
+          insert: (rows: any) => {
+            op = 'insert';
+            payload = rows;
+            return chain;
+          },
+          update: (upd: any) => {
+            op = 'update';
+            payload = upd;
+            return chain;
+          },
+          upsert: (rows: any) => {
+            op = 'upsert';
+            payload = rows;
+            return chain;
+          },
+          delete: () => {
+            op = 'delete';
+            return chain;
+          },
+          maybeSingle: async () => {
+            const res = await execute();
+            if (Array.isArray(res.data)) {
+              return { data: res.data[0] ?? null, error: res.error };
+            }
+            return res;
+          },
+          then: (resolve: any, reject: any) => execute().then(resolve, reject),
+        };
+        return chain;
+      },
+    });
+
+    const prodSafety = evaluateServerPaymentSafety(
+      {
+        WSD_APP_ENV: 'production',
+        WSD_EXPECTED_SUPABASE_REF: 'syntheticprodref0001',
+        SUPABASE_URL: SYNTHETIC_PROD_URL,
+      },
+      { isolationOk: true, resolvedProjectRef: 'syntheticprodref0001' }
+    );
+    assert.equal(prodSafety.paymentsEnabled, true);
+
+    const USERS: Record<string, any> = {
+      'tok-admin': { id: 'admin-1', email: 'admin@synthetic.test', role: 'admin', admin_session_verified: true },
+      'tok-user-a': { id: 'user-a', email: 'a@synthetic.test', role: 'user' },
+      'tok-user-b': { id: 'user-b', email: 'b@synthetic.test', role: 'user' },
+    };
+
+    const mockAuth = async (c: any, next: any) => {
+      const token = (c.req.header('authorization') || '').replace(/^Bearer\s+/i, '');
+      const u = USERS[token];
+      if (!u) return c.json({ detail: 'Unauthorized' }, 401);
+      c.set('user', u);
+      return next();
+    };
+    const mockAdmin = async (c: any, next: any) => {
+      const u = c.get('user');
+      if (!u || u.role !== 'admin') return c.json({ detail: 'Forbidden' }, 403);
+      return next();
+    };
+
+    const app = new Hono<HonoBindings>();
+    app.route(
+      '/api/donations',
+      createWorkerDonationsRoutes({
+        getPaymentSafety: () => prodSafety,
+        getAdminClient: () => createStatefulMockDb(),
+        requireAuth: mockAuth,
+        requireAdmin: mockAdmin,
+      })
+    );
+
+    const req = (path: string, init: RequestInit = {}) =>
+      app.fetch(new Request(`https://prod.example.test${path}`, init), {} as WorkerEnv);
+
+    // 1. Missing Production DB config returns PAYMENT_CONFIG_UNAVAILABLE (NOT DEV_PAYMENTS_DISABLED)
+    const missingCfgRes = await req('/api/donations/config');
+    assert.equal(missingCfgRes.status, 200);
+    const missingCfg = await missingCfgRes.json();
+    assert.equal(missingCfg.is_active, false);
+    assert.equal(missingCfg.payments_enabled, false);
+    assert.equal(missingCfg.disabled_code, PAYMENT_CONFIG_UNAVAILABLE_CODE);
+
+    // 1b. Direct POST /api/donations CANNOT bypass missing or inactive payment config (503 PAYMENT_CONFIG_UNAVAILABLE)
+    const bypassPostRes = await req('/api/donations', {
+      method: 'POST',
+      headers: { Authorization: 'Bearer tok-user-a', 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        fund_key: 'electricity',
+        fund_label: 'Electricity',
+        amount: 20000,
+        currency: 'KHR',
+        donor_name: 'Bypass Attempt',
+      }),
+    });
+    assert.equal(bypassPostRes.status, 503);
+    assert.equal((await bypassPostRes.json()).code, PAYMENT_CONFIG_UNAVAILABLE_CODE);
+    assert.equal(donationsStore.length, 0, 'Zero receipts may be inserted when KHQR config is unavailable');
+
+    // 2. Non-admin cannot PUT /config (403); Admin CAN bootstrap missing Production config
+    const userCfgRes = await req('/api/donations/config', {
+      method: 'PUT',
+      headers: { Authorization: 'Bearer tok-user-a', 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        bakong_account_id: 'synthetic_temple@aclb',
+        merchant_name: 'SYNTHETIC MONASTERY',
+        merchant_city: 'Phnom Penh',
+        acleda_account: '000000000',
+      }),
+    });
+    assert.equal(userCfgRes.status, 403);
+
+    const adminCfgRes = await req('/api/donations/config', {
+      method: 'PUT',
+      headers: { Authorization: 'Bearer tok-admin', 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        bakong_account_id: 'synthetic_temple@aclb',
+        merchant_name: 'SYNTHETIC MONASTERY',
+        merchant_city: 'Phnom Penh',
+        phone_number: '000000000',
+        acleda_account: '000000000',
+      }),
+    });
+    assert.equal(adminCfgRes.status, 200);
+    assert.ok((adminCfgRes.headers.get('cache-control') || '').includes('private'));
+    assert.ok((adminCfgRes.headers.get('cache-control') || '').includes('no-store'));
+    const savedCfg = await adminCfgRes.json();
+    assert.equal(savedCfg.is_active, true);
+    assert.equal(savedCfg.payments_enabled, true);
+
+    // Verify GET /config now returns active config & KHR/USD dynamic KHQR generation succeeds
+    const activeCfgRes = await req('/api/donations/config');
+    const activeCfg = await activeCfgRes.json();
+    assert.equal(activeCfg.is_active, true);
+    assert.equal(activeCfg.payments_enabled, true);
+
+    const qrConfig = {
+      isActive: true,
+      paymentsEnabled: true,
+      bakongAccountId: activeCfg.bakong_account_id,
+      merchantName: activeCfg.merchant_name,
+      merchantCity: activeCfg.merchant_city,
+      phoneNumber: activeCfg.phone_number,
+      acledaAccount: activeCfg.acleda_account,
+    };
+    const khrQr = buildDynamicKhqrPayload({
+      config: qrConfig,
+      amount: 20000,
+      currency: 'KHR',
+      billNumber: 'WSD-SYN-KHR',
+      paymentSafety: prodSafety,
+    });
+    const usdQr = buildDynamicKhqrPayload({
+      config: qrConfig,
+      amount: 12.5,
+      currency: 'USD',
+      billNumber: 'WSD-SYN-USD',
+      paymentSafety: prodSafety,
+    });
+    assert.ok(khrQr.includes('5303116'), 'KHR KHQR must encode currency 116');
+    assert.ok(khrQr.includes('540520000'), 'KHR KHQR must encode exact Tag 54 amount 20000');
+    assert.ok(usdQr.includes('5303840'), 'USD KHQR must encode currency 840');
+    assert.ok(usdQr.includes('540512.50'), 'USD KHQR must encode exact Tag 54 amount 12.50');
+
+    // 3. Slip image validation rejects invalid data URL (400)
+    const badSlipRes = await req('/api/donations', {
+      method: 'POST',
+      headers: { Authorization: 'Bearer tok-user-a', 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        fund_key: 'electricity',
+        fund_label: 'ភ្លើង',
+        amount: 20000,
+        currency: 'KHR',
+        donor_name: 'Donor A',
+        slip_image: 'data:text/html;base64,PHNjcmlwdD4=',
+      }),
+    });
+    assert.equal(badSlipRes.status, 400);
+
+    // 4. POST /api/donations succeeds for all 4 fund categories (KHR & USD) with valid slip
+    const validSlip = 'data:image/png;base64,iVBORw0KGgo=';
+    const createdIds: string[] = [];
+    for (const [idx, fund] of (['electricity', 'food', 'construction', 'supplies'] as const).entries()) {
+      const token = idx < 2 ? 'tok-user-a' : 'tok-user-b';
+      const postRes = await req('/api/donations', {
+        method: 'POST',
+        headers: { Authorization: `Bearer ${token}`, 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          fund_key: fund,
+          fund_label: fund,
+          amount: idx % 2 === 0 ? 50000 : 12.5,
+          currency: idx % 2 === 0 ? 'KHR' : 'USD',
+          donor_name: `Synthetic Donor ${idx + 1}`,
+          slip_image: validSlip,
+        }),
+      });
+      assert.equal(postRes.status, 201);
+      assert.ok((postRes.headers.get('cache-control') || '').includes('private'));
+      assert.ok((postRes.headers.get('cache-control') || '').includes('no-store'));
+      const rec = await postRes.json();
+      assert.equal(rec.status, 'pending');
+      createdIds.push(rec.id);
+    }
+
+    // 5. Cross-user receipt isolation on GET /api/donations (even with ?scope=all)
+    const userAListRes = await req('/api/donations?scope=all', {
+      headers: { Authorization: 'Bearer tok-user-a' },
+    });
+    assert.equal(userAListRes.status, 200);
+    assert.ok((userAListRes.headers.get('cache-control') || '').includes('private'));
+    assert.ok((userAListRes.headers.get('cache-control') || '').includes('no-store'));
+    const userAList = await userAListRes.json();
+    assert.equal(userAList.length, 2);
+    assert.ok(userAList.every((r: any) => r.user_id === 'user-a'));
+
+    const adminListRes = await req('/api/donations?scope=all', {
+      headers: { Authorization: 'Bearer tok-admin' },
+    });
+    assert.equal(adminListRes.status, 200);
+    assert.equal((await adminListRes.json()).length, 4);
+
+    // 6. PUT /:id/status: non-admin denied (403); admin approves user-a's first donation (200)
+    const nonAdminStatus = await req(`/api/donations/${createdIds[0]}/status`, {
+      method: 'PUT',
+      headers: { Authorization: 'Bearer tok-user-a', 'Content-Type': 'application/json' },
+      body: JSON.stringify({ status: 'approved' }),
+    });
+    assert.equal(nonAdminStatus.status, 403);
+
+    const adminApprove = await req(`/api/donations/${createdIds[0]}/status`, {
+      method: 'PUT',
+      headers: { Authorization: 'Bearer tok-admin', 'Content-Type': 'application/json' },
+      body: JSON.stringify({ status: 'approved', admin_note: 'Verified synthetic' }),
+    });
+    assert.equal(adminApprove.status, 200);
+    assert.ok((adminApprove.headers.get('cache-control') || '').includes('no-store'));
+    assert.equal((await adminApprove.json()).status, 'approved');
+
+    //    - Concurrent / duplicate transition on already-finalized receipt MUST return 409
+    const duplicateTransition = await req(`/api/donations/${createdIds[0]}/status`, {
+      method: 'PUT',
+      headers: { Authorization: 'Bearer tok-admin', 'Content-Type': 'application/json' },
+      body: JSON.stringify({ status: 'rejected', admin_note: 'Race overwrite attempt' }),
+    });
+    assert.equal(duplicateTransition.status, 409);
+    assert.equal((await duplicateTransition.json()).code, 'DONATION_STATUS_ALREADY_FINALIZED');
+
+    //    - Non-existent receipt ID returns 404
+    const missingTransition = await req('/api/donations/does-not-exist/status', {
+      method: 'PUT',
+      headers: { Authorization: 'Bearer tok-admin', 'Content-Type': 'application/json' },
+      body: JSON.stringify({ status: 'approved' }),
+    });
+    assert.equal(missingTransition.status, 404);
+
+    // 7. Atomic conditional DELETE /:id:
+    //    - User A CANNOT delete their own already-approved donation (403)
+    const delApproved = await req(`/api/donations/${createdIds[0]}`, {
+      method: 'DELETE',
+      headers: { Authorization: 'Bearer tok-user-a' },
+    });
+    assert.equal(delApproved.status, 403);
+
+    //    - User A CANNOT delete User B's pending donation (403)
+    const delOtherUser = await req(`/api/donations/${createdIds[2]}`, {
+      method: 'DELETE',
+      headers: { Authorization: 'Bearer tok-user-a' },
+    });
+    assert.equal(delOtherUser.status, 403);
+
+    //    - User A CAN delete their own still-pending donation (200)
+    const delOwnPending = await req(`/api/donations/${createdIds[1]}`, {
+      method: 'DELETE',
+      headers: { Authorization: 'Bearer tok-user-a' },
+    });
+    assert.equal(delOwnPending.status, 200);
+    assert.ok((delOwnPending.headers.get('cache-control') || '').includes('private'));
+
+    //    - Admin CAN delete an approved donation (200)
+    const adminDel = await req(`/api/donations/${createdIds[0]}`, {
+      method: 'DELETE',
+      headers: { Authorization: 'Bearer tok-admin' },
+    });
+    assert.equal(adminDel.status, 200);
+
+    assert.ok(dbCallCount > 0);
+  });
+
+  await test('11. Worker Donation API (DEV mode): zero DB calls across all 6 endpoints', async () => {
+    let devDbCalls = 0;
+    const devSafety = evaluateServerPaymentSafety({
+      WSD_APP_ENV: 'dev',
+      SUPABASE_URL: DEV_SUPABASE_URL,
+      WSD_EXPECTED_SUPABASE_REF: DEV_SUPABASE_PROJECT_REF,
+    });
+    const app = new Hono<HonoBindings>();
+    app.route(
+      '/api/donations',
+      createWorkerDonationsRoutes({
+        getPaymentSafety: () => devSafety,
+        getAdminClient: () => {
+          devDbCalls += 1;
+          throw new Error('DB must never be called in DEV mode');
+        },
+      })
+    );
+
+    const cfgRes = await app.fetch(new Request('https://dev.example.test/api/donations/config'), {} as WorkerEnv);
+    assert.equal(cfgRes.status, 200);
+    const cfg = await cfgRes.json();
+    assert.equal(cfg.disabled_code, DEV_PAYMENTS_DISABLED_CODE);
+    assert.equal(cfg.is_active, false);
+
+    for (const [method, path] of [
+      ['PUT', '/api/donations/config'],
+      ['GET', '/api/donations'],
+      ['POST', '/api/donations'],
+      ['PUT', '/api/donations/don-1/status'],
+      ['DELETE', '/api/donations/don-1'],
+    ] as const) {
+      const res = await app.fetch(
+        new Request(`https://dev.example.test${path}`, {
+          method,
+          headers: { 'Content-Type': 'application/json' },
+          body: method === 'GET' || method === 'DELETE' ? undefined : JSON.stringify({}),
+        }),
+        {} as WorkerEnv
+      );
+      assert.equal(res.status, 403, `DEV Worker ${method} ${path} must return 403`);
+      assert.equal((await res.json()).code, DEV_PAYMENTS_DISABLED_CODE);
+    }
+    assert.equal(devDbCalls, 0, 'Zero DB calls permitted in DEV mode');
   });
 
   console.log(`\nAll ${passed} DEV Payment Safety & Isolation tests passed.`);

@@ -21,6 +21,9 @@ import {
 export const DEV_PAYMENTS_DISABLED_CODE = 'DEV_PAYMENTS_DISABLED' as const;
 export const DEV_PAYMENTS_DISABLED_MESSAGE_KM =
   'មុខងារបរិច្ចាគត្រូវបានផ្អាកជាបណ្ដោះអាសន្ន។' as const;
+export const PAYMENT_CONFIG_UNAVAILABLE_CODE = 'PAYMENT_CONFIG_UNAVAILABLE' as const;
+export const PAYMENT_CONFIG_UNAVAILABLE_MESSAGE_KM =
+  'ការកំណត់ KHQR សម្រាប់ការបរិច្ចាគមិនទាន់ត្រូវបានដំឡើង ឬមិនអាចប្រើបានបណ្ដោះអាសន្ន។' as const;
 
 export type PaymentEnvironmentClassification = 'dev' | 'production' | 'unknown';
 
@@ -282,12 +285,16 @@ export function evaluateFrontendPaymentSafety(
 export function getSanitizedInactivePaymentConfig(
   disabledCode: string | null = DEV_PAYMENTS_DISABLED_CODE
 ): SanitizedDonationConfigResponse {
+  const message =
+    disabledCode === PAYMENT_CONFIG_UNAVAILABLE_CODE
+      ? PAYMENT_CONFIG_UNAVAILABLE_MESSAGE_KM
+      : DEV_PAYMENTS_DISABLED_MESSAGE_KM;
   return {
     id: 'disabled',
     is_active: false,
     payments_enabled: false,
     disabled_code: disabledCode,
-    message: DEV_PAYMENTS_DISABLED_MESSAGE_KM,
+    message,
     bakong_account_id: '',
     merchant_name: '',
     merchant_city: '',
